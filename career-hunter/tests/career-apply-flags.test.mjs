@@ -6,6 +6,7 @@
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Lane APPLY-I (Roger, 2026-11-21: "we are going to have some flags like run in foreground and stop before submit. or approve submit automatically"): How Career fills in a form and the standing self-identification answers, through Career's real routes over HTTP on a made-up person's real store. The three settings start on Roger's defaults (like a person, in front, stop before Submit), save with Undo, and refuse an unknown choice and Behind with Like a person; the packet carries them as task.flags under its digest, and the approval screen says each in words, its last line saying Career presses Submit once when he chose it. Veteran and disability status save as Yes, No or blank (anything else refused, Undo puts them back) and reach the packet as selfid.veteran and selfid.disability (yes, no; no fact when blank), citizenship as eligibility.citizenship. The sync records Submitted by Career after your approval only with the employer's confirmation verified, Career's own Submit not seen as Not seen yet with its words, the job page's line when he used the mouse, and the kernel's note about his clipboard on the receipt. Red before lane APPLY-I: no flags in the answers, the packet or the review; veteran_status a refused standing answer; the sync refused submitted_by_career as a result that differs from the approval.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | 1.76.6: gender, Hispanic or Latino and race are closed standing answers that reach the packet as the kernel's selfid.gender, selfid.hispanic and selfid.race words; a wrong choice is refused and a blank one is no fact.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | 1.76.12: an approval that never started is replaced by a newer approval of other documents (stopped, with its reason); a started run still refuses another packet with run_conflict.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: a blank self-identification answer is no fact and the kernel asks the person (it no longer means Career declines); Prefer not to say is a choice for veteran, disability, gender, Hispanic or Latino and race and the three new answers (sexual orientation, transgender, pronouns), saved as written and never a packet fact, since the kernel takes only its own self-identification answers; the new answers are closed to their choices. The Saved answers page says what Blank and Prefer not to say do. Red on 1.80.5 (Prefer not to say refused).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,7 +99,7 @@ test('veteran and disability status are Yes, No or blank, undo, and reach the pa
   const blank = await save(dana.sub, { standing: { disabilityStatus: '' } });
   const without = await facts();
   assert.equal(without['selfid.veteran'], 'no');
-  assert.equal('selfid.disability' in without, false, 'a blank answer is declined on the form');
+  assert.equal('selfid.disability' in without, false, 'a blank answer is no fact: the kernel asks the person');
   const undone = await save(dana.sub, { undo: blank.body.undo });
   assert.equal(undone.body.standing.disabilityStatus, 'No', 'Undo puts it back');
 });
@@ -119,8 +120,28 @@ test('gender, Hispanic or Latino and race are closed choices, reach the packet i
   assert.equal((await facts())['selfid.race'], 'two-or-more');
   await save(roger.sub, { standing: { gender: '', race: '' } });
   const declined = await facts();
-  assert.equal('selfid.gender' in declined || 'selfid.race' in declined, false, 'a blank answer is declined on the form');
+  assert.equal('selfid.gender' in declined || 'selfid.race' in declined, false, 'a blank answer is no fact');
   assert.equal(declined['selfid.hispanic'], 'no');
+});
+
+test('1.80.7: Prefer not to say is a choice for every self-identification answer and the three new ones, and none of them reaches the packet as a fact', async () => {
+  const noa = h.person('noa-selfid');
+  const chose = { gender: 'Prefer not to say', race: 'Prefer not to say', hispanicLatino: 'Prefer not to say', veteranStatus: 'Prefer not to say', disabilityStatus: 'Prefer not to say',
+    sexualOrientation: 'Prefer not to say', transgender: 'Prefer not to say', pronouns: 'Prefer not to say' };
+  const saved = await save(noa.sub, { standing: chose });
+  assert.equal(saved.code, 200, JSON.stringify(saved.body));
+  for (const [key, value] of Object.entries(chose)) assert.equal(saved.body.standing[key], value, key);
+  const kept = JSON.parse(fs.readFileSync(path.join(noa.dir, 'apply_profile.json'), 'utf8'));
+  assert.deepEqual([kept.sexual_orientation, kept.transgender, kept.pronouns, kept.gender], ['Prefer not to say', 'Prefer not to say', 'Prefer not to say', 'Prefer not to say']);
+  const slots = async () => (await h.call('GET', '/apply-review/7', null, noa.sub)).body.facts.map((f) => f.slot);
+  assert.deepEqual((await slots()).filter((slot) => slot.startsWith('selfid.')), [], 'the kernel takes only its own answers: Prefer not to say is no fact');
+  const set = await save(noa.sub, { standing: { gender: 'Female', sexualOrientation: 'Bisexual', transgender: 'No', pronouns: 'She/her' } });
+  assert.equal(set.code, 200, JSON.stringify(set.body));
+  assert.deepEqual((await slots()).filter((slot) => slot.startsWith('selfid.')), ['selfid.gender'], 'sexual orientation, transgender and pronouns are never packet facts');
+  for (const wrong of [{ sexualOrientation: 'Straight' }, { transgender: 'Maybe' }, { pronouns: 'he/him' }, { gender: 'Prefer not' }]) {
+    const refused = await save(noa.sub, { standing: wrong });
+    assert.equal(refused.code, 400, JSON.stringify(wrong) + ' is closed to its choices');
+  }
 });
 
 /** The Saved answers page as Career serves it, every Career call going to the real routes as `sub`. */
@@ -151,7 +172,7 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       const checked = (name) => tab.locator(`input[name="${name}"]:checked`).getAttribute('value');
       assert.deepEqual([await checked('flagInput'), await checked('flagWindow'), await checked('flagSubmit')], ['person-like', 'foreground', 'stop-before-submit']);
       assert.equal(await tab.locator('input[name="flagWindow"][value="background"]').isDisabled(), true, 'Behind only with Fast');
-      assert.match(await tab.locator('label[for="veteranStatus"]').innerText(), /Blank means Career declines the veteran question on the form/);
+      assert.match(await tab.locator('label[for="veteranStatus"]').innerText(), /Blank: Career never answers it for you, and asks you when the form requires it\. Prefer not to say: Career picks the form’s own choice for not saying\./);
       await tab.locator('input[name="flagInput"][value="fast"]').check();
       await tab.locator('#flagsSaved', { hasText: 'Saved.' }).waitFor();
       await tab.locator('input[name="flagWindow"][value="background"]:not([disabled])').check();

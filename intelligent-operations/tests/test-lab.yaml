@@ -1,5 +1,7 @@
 # CHANGE LOG
 # 48 | maintainer@emeraldcoastsystemsgroup.com | 1.9.8 (NAV-02): register operations-nav-phone (tests/operations-nav-phone.test.cjs: single-row phone horizontal scrollable navigation and tab strips with >=44px nowrap touch targets, <=60px primary nav height, active-item reveal and zero document overflow at 412x915 and 360x800, plus embedded phone and 1440x900 desktop checks).
+# 49 | maintainer@emeraldcoastsystemsgroup.com | Register summary-tools-routes (tests/summary-tools-routes.test.cjs: mounted HTTP route, forced-RLS ownership isolation, and 401 refusal coverage for ops-response-plans GET /summary/responses and ops-anomalies GET /summary/anomalies).
+# 50 | maintainer@emeraldcoastsystemsgroup.com | Register ops-handoffs on swarm-handoff and operator-workspace, and ops-investigations on investigation-handoff and operator-workspace.
 # 47 | maintainer@emeraldcoastsystemsgroup.com | 1.9.7 (R21): register response-manifest-diff (tests/response-manifest.test.cjs: deterministic response-plan manifest builder, bounded line-by-line unified diff, plan-to-plan comparison, explicit non-authorization notice, XSS-safe textContent diff rendering, stale-response guard, 403 refusal clearing, and 1440x900/412x915 layout fit).
 # 46 | maintainer@emeraldcoastsystemsgroup.com | 1.9.6 (R14): register kubernetes-node-alerts (tests/node-alerts.test.cjs: kubernetes-node alert schema/intake, Alertmanager ingest mapping, OTLP telemetry & evidence inventory facts, temporal graph RUNS_ON correlation, historical as-of fidelity, automatic tick correlation, sandbox replay, and Systems/Explorer UI projection).
 # 45 | maintainer@emeraldcoastsystemsgroup.com | 1.9.5 (Option 1 — Ticket + Per-User Workspace + Workflow): register ops-specialist-workflow (tests/ops-specialist-workflow.test.cjs: untrimmed >4,000-char packets up to 64 KiB on ops-specialist tickets, getAcceptedWork digest verification, confirmed Stop ticket cancellation, access-clear safety, and ops-concierge chat window) replacing ops-chat-turn-contract, and update ops-one-chat-window for ops-concierge.
@@ -215,6 +217,7 @@ cases:
     expected:
       - Exactly one confirmed delivery per plan and peer.
       - A received delegation starts one investigation and never an action.
+      - GET /api/intelligent-operations/delegations (ops-handoffs) lists only caller-scoped delegations and receipts.
     prerequisites: [runner:node-test, service:postgres-disposable-35689, dependency:playwright, browser:chromium]
     sideEffects: none
     isolation: { mode: disposable, cleanup: Drop the fixture database and role. }
@@ -580,7 +583,7 @@ cases:
 
   - id: investigation-handoff
     name: Preprocessed canonical investigation handoff
-    purpose: Prove reservation ownership, single canonical creation, immutable workspace input and truthful cohort-linked workflow counts.
+    purpose: Prove reservation ownership, single canonical creation, immutable workspace input and truthful cohort-linked workflow counts, including ops-investigations (GET /api/intelligent-operations/investigations).
     level: integration
     runner: { kind: node-test, scope: package, files: [tests/investigations.test.cjs] }
     expected:
@@ -588,7 +591,7 @@ cases:
       - Unknown creation results stay held and lost link acknowledgements reconcile without duplicate effects.
       - Only owned preprocessed files and exact digests enter workflow dispatch.
       - Only a failed or cancelled ticket can be investigated again; one new ticket per request wave, the same sealed bytes, earlier attempts kept, another person opens nothing.
-      - Listed investigations carry their alert label; the evidence card offers Investigate again only after a failed or cancelled ticket.
+      - Listed investigations (ops-investigations on GET /api/intelligent-operations/investigations) carry their alert label; the evidence card offers Investigate again only after a failed or cancelled ticket.
       - Completed AI outputs require canonical receipts; accepted reports do not establish infrastructure recovery.
     prerequisites: [runner:node-test, service:postgresql]
     sideEffects: none
@@ -717,7 +720,7 @@ cases:
       - Source and event selectors retain exact identities and unsafe source text cannot execute.
       - Desktop and phone views fit the viewport; stale ticket responses cannot restore withdrawn data.
       - With more than 1,000 tickets of other applications the incident card still lists the Operations tickets, and both incident lists name them by their alert.
-      - Browsing and navigation issue no mutation request.
+      - Browsing and navigation issue no mutation request; workspace reads cover ops-handoffs (GET /delegations) and ops-investigations (GET /investigations).
     prerequisites: [runner:node-test, browser:chromium, dependency:playwright]
     sideEffects: none
     isolation: { mode: disposable, cleanup: Close the local fixture server and browser. }
@@ -1055,5 +1058,18 @@ cases:
     prerequisites: [runner:node-test, dependency:playwright, browser:chromium]
     sideEffects: none
     isolation: { mode: disposable, cleanup: "Close the headless Chromium browser and loopback fixture server." }
+    limits: { timeoutMs: 120000, maxMemoryMb: 512 }
+    installation: never
+  - id: summary-tools-routes
+    name: Mounted response-plan and anomaly summary tool routes
+    purpose: "Exercise GET /api/intelligent-operations/summary/responses (ops-response-plans) and GET /api/intelligent-operations/summary/anomalies (ops-anomalies) over the mounted Express router and disposable forced-RLS PostgreSQL with seeded owner records, firing-first ordering, cross-owner isolation, and 401 unauthenticated refusals."
+    level: integration
+    runner: { kind: node-test, scope: package, files: [tests/summary-tools-routes.test.cjs] }
+    expected:
+      - "GET /summary/responses returns the caller's saved plans, approvals, and execution recovery state with executionAuthorized false, returns empty for another owner, and refuses unauthenticated callers with 401."
+      - "GET /summary/anomalies returns the caller's baselines ordered firing-first by score magnitude, returns empty for another owner, and refuses unauthenticated callers with 401."
+    prerequisites: [runner:node-test, service:postgres-disposable-35689, dependency:express, dependency:js-yaml]
+    sideEffects: none
+    isolation: { mode: disposable, cleanup: "Drop the fixture database and role and close the loopback servers." }
     limits: { timeoutMs: 120000, maxMemoryMb: 512 }
     installation: never

@@ -18,6 +18,8 @@
 # 14 | maintainer@emeraldcoastsystemsgroup.com | Shopping 1.5.0: register shopping-order (the order made from the list, on the compiled routes, with the native kernel's Walmart answer and with a rail; the grocery chain through the tools' own endpoints) and shopping-order-browser (Order on the List screen in Chromium at 412x915).
 # 15 | maintainer@emeraldcoastsystemsgroup.com | Add explicit installation: never on shopping-order and align shopping-order-browser sideEffects/cleanup with the kernel catalog loader contract.
 # 16 | maintainer@emeraldcoastsystemsgroup.com | Shopping 1.5.1: replace retired shopping-chat-markdown with shopping-one-chat-window (Chromium proof of the kernel's one chat window on shopping-chat.html and Today's Shopping screen).
+# 17 | maintainer@emeraldcoastsystemsgroup.com | Register suggest-from-history: behaviour coverage of the suggest-from-history tool and compiled GET /api/purchasing/suggestions route (owner-scoped ordering, cross-shopper isolation, read-only admission, 401 refusal).
+# 18 | maintainer@emeraldcoastsystemsgroup.com | Register search-products, compare-prices, scan-deals, and explain-pick on routes-money-handoff and not-connected so tool-level searches find their compiled route and UI coverage.
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -107,7 +109,7 @@ cases:
     installation: never
   - id: routes-money-handoff
     name: Server-priced lines and the confirmation-gated checkout
-    purpose: Drive the compiled Shopping routes with an in-memory pool and a recording Walmart provider through pricing, totals, ownership, the chat checkout proposal and the confirmed hand-off.
+    purpose: Drive the compiled Shopping routes with an in-memory pool and a recording Walmart provider through pricing, totals, ownership, the chat checkout proposal and the confirmed hand-off, covering search-products (GET /search), compare-prices (GET /search), scan-deals (GET /deals), and explain-pick (POST /chat).
     level: integration
     runner:
       kind: node-test
@@ -119,6 +121,7 @@ cases:
       - Another shopper's list is 403 before any provider call and cannot be checked out; an anonymous caller is 401 before any query.
       - A chat checkout returns a proposal with the integer-cent total and neither builds the deep link nor writes shop_purchase_history; POST /checkout builds it once and records the exact total.
       - Under the native read-only admission a fresh shopper's GET /cart answers 200 with listId null and creates nothing, every GET route answers without attempting a SQL write, and the list POST /lists creates is the one the next GET /cart reads.
+      - Tool endpoints for search-products and compare-prices (GET /api/purchasing/search?q=), scan-deals (GET /api/purchasing/deals), and explain-pick (POST /api/purchasing/chat with message) execute under the compiled router with auth and read-only admission enforced.
     prerequisites:
       - runner:node-test
     sideEffects: none
@@ -184,6 +187,32 @@ cases:
       timeoutMs: 120000
       maxMemoryMb: 1024
     installation: never
+  - id: shopping-suggestions
+    name: Suggest from history tool and route contract
+    purpose: >-
+      Drive the compiled GET /api/purchasing/suggestions route behind the suggest-from-history tool under
+      native read-only admission: verify owner-scoped ordering and 8-item cap, cross-shopper isolation,
+      empty history for new shoppers, and 401 refusal before any SQL query.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+        - tests/shopping-suggestions.test.js
+    expected:
+      - Manifest declares suggest-from-history backed by GET /api/purchasing/suggestions.
+      - Signed-in shoppers receive only their own buy_count >= 1 history ordered by buy_count DESC, updated_at ASC (capped at 8) with zero writes.
+      - Cross-shopper preferences never leak and unauthenticated callers receive 401 before any SQL query runs.
+    prerequisites:
+      - runner:node-test
+    sideEffects: none
+    isolation:
+      mode: disposable
+      fixtures:
+        - tests/shopping-routes-harness.js
+    limits:
+      timeoutMs: 15000
+    installation: never
   - id: audience-view
     name: Audience view contract
     purpose: >-
@@ -220,7 +249,7 @@ cases:
   - id: not-connected
     name: Walmart not connected
     purpose: >-
-      A refused Walmart call (HTTP 503) reads as not connected on the shopping page and the dashboard, and no comparison price is invented.
+      A refused Walmart call (HTTP 503) reads as not connected on the shopping page and the dashboard, and no comparison price is invented; covers the client flows behind search-products, compare-prices, and scan-deals.
     level: unit
     runner:
       kind: node-test

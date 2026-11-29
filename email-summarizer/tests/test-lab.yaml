@@ -18,6 +18,7 @@
 # 14 | maintainer@emeraldcoastsystemsgroup.com | 1.6.1: mail-store expects the paged listing (keyset pages, ties once, non-inbox mail left out, a still-filling copy answering with its reach, live Gmail pages by token, a foreign cursor refused); mail-store-browser expects the Inbox to ask for 50, follow the before/skip cursor as the end comes into view, count what is loaded, say how far the copy reaches, and offer "Turn it back on" for a suspended job; outlook-mailbox expects one Graph page per pageOutlookInbox call.
 # 15 | maintainer@emeraldcoastsystemsgroup.com | 1.6.2: mail-store expects the demo mailbox rows (planted once, listed, read by id, per person).
 # 16 | maintainer@emeraldcoastsystemsgroup.com | 1.6.3: mail-store expects the demo mailbox to answer a call naming Google, never another mailbox or a reconnect, and to have today's events.
+# 17 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tools email-digest and social-post on their backing cases digest-seal and social-rules (AGY-24).
 # 17 | maintainer@emeraldcoastsystemsgroup.com | 1.6.4: digest-seal replaces session-crypto: the kernel seals the day summary.
 # 18 | maintainer@emeraldcoastsystemsgroup.com | 1.6.6: the mail copy turns itself on for a connected Gmail; nothing to press, and a person's own stop stands.
 # 19 | maintainer@emeraldcoastsystemsgroup.com | 1.6.8 (UX audit 2026-11-06): surface-provider and mailbox-connect expect the one-primary connect empty state and its sheet (no Mail connections link, no /utilities path), My Day's local-time greeting, hidden switch, fallback from a saved mailbox that is not connected and greyed skeleton, and the Inbox search's real scope; mail-store-browser expects the phone list-detail with Back, the centred no-mailbox state, a not-connected search that keeps Connect, the Outlook search reason and the 44px controls; social-desk-browser expects the Engage and Go Live screens of the audit.
@@ -46,8 +47,8 @@ cases:
       timeoutMs: 15000
     installation: safe-smoke
   - id: digest-seal
-    name: Digest sealed by the kernel
-    purpose: Exercise the compiled digest seal and POST /summary against a double of the kernel's personal-data seal.
+    name: Digest sealed by the kernel (email-digest)
+    purpose: Exercise the compiled digest seal, email-digest (GET /api/email/digest), and POST /summary against a double of the kernel's personal-data seal.
     level: unit
     runner:
       kind: node-test
@@ -298,8 +299,8 @@ cases:
       timeoutMs: 15000
     installation: never
   - id: social-rules
-    name: Social desk rules and publish paths
-    purpose: Exercise the posting plan, post normalization and every channel's publish, identity, Engage and reply path with a recording fetch under OSHAL_EGRESS=kernel - no network, database, accounts or credentials.
+    name: Social desk rules and publish paths (social-post)
+    purpose: Exercise social-post (POST /api/email-social/posts), the posting plan, post normalization and every channel's publish, identity, Engage and reply path with a recording fetch under OSHAL_EGRESS=kernel - no network, database, accounts or credentials.
     level: unit
     runner:
       kind: node-test

@@ -12,6 +12,8 @@
  * 10 | maintainer@emeraldcoastsystemsgroup.com | The smart build (design apply-smart-design-2026-11-26, 2.0): the task carries assist, What Career does by itself on an employer's site, from the person's five switches (career-apply-help.js), under the approval digest, so a switch changed after approval does not reach that run; with every switch off, and for a caller that gives no switches, the task carries no assist at all and is the task before the switches. Its mail codes part names the only senders a code may come from: the approved site's own domain, and the job site's sending domains when its rules name them (a `mail` list, kept out of the rules the kernel reads). The review says each switch in one sentence (assistLines, and assistLinesAny for a sheet of several jobs) and, in one line, what Career does and does not do with a sign-in and a code on this run (handsLine).
  * 11 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5 (BAE Systems' BrassRing Acknowledgment page, whose signature line is Full Legal Name and Date): the Attestations words on the approval screen, on and off, say the signature switch also covers an application's signature line that asks for the name and the date, such as an acknowledgment, so they stay true now that BrassRing's rules name that line.
  * 12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (answers from the person's record before asking): the task's answers carry, after Saved answers and a site's letter box, the record's answers to questions the person's runs met (material.recordAnswers from career-apply-question-bank.js, each under its exact question id), under the approval digest; the review lists them as fromRecord with the rule that gave each. input() takes a shorter wait for one person's turn (waitMs, below the 30 minutes of a single run): Fill in several gives its runs five minutes, so a job waiting for something only the person can give pauses by itself and the queue goes on with no page open (the kernel's own bound; a package cannot cancel a person's ticket).
+ * 14 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0 (the owner, 2026-11-28: "please dont let old processes submit half-assed answers"): withAnswers() gives an approved task its answers as the person's Saved answers and record give them now, in the order build() puts them (Saved answers, then a site's letter box with the letter that was approved, then the record's answers), with everything else exactly as approved (documents, facts, roles, education, Attestations, How Career fills in a form, the site's rules, What Career does by itself), and its packet digest; a job approved before the person's latest change keeps its packet, and Fill in several approves it again with these answers before its first start when they differ.
+ * 15 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: a site's rules carry no decline wordings (career-apply-sites.js), and withAnswers() leaves out the `decline` list an approval made before then carried, so a job approved into Fill in several before 1.80.7 is approved again without it before its first start (the kernel chose a site's decline option for every self-identification question the person had not answered). A task whose rules hold none is the task it was, with its digest. A standing self-identification answer of Prefer not to say is no fact, like a blank one.
  */
 'use strict';
 const queue=require('./career-submission-queue'),roles=require('./career-resume-roles'),sites=require('./career-apply-sites'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help');
@@ -28,7 +30,7 @@ const FACT_SLOTS=[['name.first','firstName'],['name.middle','middleName'],['name
  ['address.state','state'],['address.state_abbrev','stateAbbrev'],['address.postal','postalCode'],['address.country','country'],['links.linkedin','linkedin'],
  ['links.website','website'],['links.github','github'],['eligibility.authorized','workAuthorization'],['eligibility.sponsorship','sponsorship']];
 const STANDING_SLOTS=[['source.heard','heard'],['phone.type','phoneType'],['eligibility.citizenship','citizenship']];
-/** His standing self-identification answers, as the kernel takes them (apply_selfid.rs), and no fact for a blank one (declined). */
+/** His standing self-identification answers, as the kernel takes them (apply_selfid.rs); a blank one, and Prefer not to say, is no fact (the kernel takes only its own answers). */
 const SELFID_SLOTS=[['selfid.veteran','veteranStatus'],['selfid.disability','disabilityStatus'],['selfid.hispanic','hispanicLatino'],['selfid.gender','gender'],['selfid.race','race']];
 const SELFID_VALUES={yes:'yes',no:'no',male:'male',female:'female',white:'white','black or african american':'black',asian:'asian',
  'american indian or alaska native':'american-indian','native hawaiian or other pacific islander':'pacific-islander','two or more races':'two-or-more'};
@@ -199,6 +201,27 @@ function build(material){
  const binding={...task,documents:documents.map(({id,name,type,sha256})=>({id,name,type,sha256}))};
  return {site,task,links,packetDigest:queue.jsonDigest(binding)};
 }
+/**
+ * @description An approved task with the answers the person's Saved answers and record give its questions now, put in the
+ * order build() puts them: Saved answers, a site's letter box (the letter as approved, unless he keeps his own answer for
+ * that box), then the record's answers. Everything else is the task as approved: its documents, facts, roles, education,
+ * Attestations, How Career fills in a form, the site's rules (less any decline wordings an older approval carried) and
+ * What Career does by itself. The same answers give the same packet digest as the approval. @param {object} task An approved input's task (documents with base64 or bytes).
+ * @param {{answers:object[],recordAnswers:object[]}} material Saved answers' list and the record's answers now.
+ * @returns {{task:object,packetDigest:string}}
+ */
+function withAnswers(task,material){
+ const kept=answers(material.answers),letters=new Set((COVER_BOXES[task.rules?.id]||[]).map(([label,type])=>answerIds.questionId(label,type)));
+ for(const item of task.answers||[])if(letters.has(item.id)&&!kept.some(saved=>saved.id===item.id))kept.push(item);
+ for(const item of answers(material.recordAnswers))if(!kept.some(saved=>saved.id===item.id))kept.push(item);
+ const documents=task.documents.map(({id,name,type,sha256,base64,bytes})=>({id,name,type,sha256,bytes:Buffer.isBuffer(bytes)?bytes:Buffer.from(String(base64||''),'base64')}));
+ // The site's decline wordings an approval made before 1.80.7 carried never reach a run: the kernel chose one for every
+ // self-identification question the person had not answered.
+ const rules=task.rules&&'decline' in task.rules?Object.fromEntries(Object.entries(task.rules).filter(([key])=>key!=='decline')):task.rules;
+ const next={postingId:task.postingId,url:task.url,documents,facts:task.facts,roles:task.roles,education:task.education,answers:kept.slice(0,200),
+  attest:task.attest,flags:task.flags,rules,...(task.assist?{assist:task.assist}:{})};
+ return {task:next,packetDigest:queue.jsonDigest({...next,documents:documents.map(({id,name,type,sha256})=>({id,name,type,sha256}))})};
+}
 const SLOT_LABELS={'name.first':'First name','name.middle':'Middle name','name.last':'Last name','name.full':'Full name','email':'Email','phone':'Phone',
  'phone.type':'Phone type','address.line1':'Address','address.line2':'Address line 2','address.city':'City','address.state':'State','address.state_abbrev':'State abbreviation','address.postal':'Postal code',
  'address.country':'Country','links.linkedin':'LinkedIn','links.website':'Website','links.github':'GitHub','eligibility.authorized':'Authorized to work',
@@ -270,4 +293,4 @@ function input({id,attempt,expiresAt,task,waitMs}){
  if(Buffer.byteLength(JSON.stringify(value))>MAX_INPUT)fail('packet_too_large','These documents are too large to send to your computer (1 MB in all).');
  return value;
 }
-module.exports={BOUNDS,MIME,siteFor:sites.siteFor,siteRules:sites.siteRules,documentName,facts,recordedDate,packetRoles,education,answers,build,review,input,handsLine};
+module.exports={BOUNDS,MIME,siteFor:sites.siteFor,siteRules:sites.siteRules,documentName,facts,recordedDate,packetRoles,education,answers,build,review,input,handsLine,withAnswers};

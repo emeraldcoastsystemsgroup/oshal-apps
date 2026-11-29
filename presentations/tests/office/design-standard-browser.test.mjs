@@ -6,6 +6,7 @@
  * 5 | maintainer@emeraldcoastsystemsgroup.com | The concierge pane is the kernel's one chat window (kernel 00c62f98; Roger, 2026-11-16: every concierge is the core Jarvis chat window, with its model menu). The phone's Concierge sheet holds the window, with its message box and the kernel's live Summarize starter above it, where a tap at its centre lands on it (still no greyed RP-ALL-01 placeholder); on a desktop the Concierge tab opens the window in the docked pane beside the canvas, and the window's composer is pinned near the bottom of the right rail while its own conversation absorbs the scroll, with no outer rail, page or window scrollbar. The old pane's hidden stand-in box is not what a person types in, so it is no longer measured.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | The concierge each case opens is asserted by its address (the coordinator's rule after Roger's 2026-11-17 02:22Z report, where a concierge opened as another application's): the one chat window, /api/jarvis/?concierge=presentations&bot=deck-builder, read with scripts/one-chat-window/today-host.mjs windowAddress. concierge-entry-browser.test.mjs opens AI Office inside Today.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | 2.20.8: AI Office lays itself out around the one chat window. A new case proves that Generate a draft sits above the window, which reaches the rail's bottom on a desktop, and still writes its starter sentence into the window's own message box with the focus there (through the pane's stand-in box); that the phone's Concierge sheet (412x915) is as tall as a sheet may be and the window takes all of it under that row; and that the window's own Close closes the sheet and keeps the editor (on 2.20.7 it did nothing in the sheet). The phone sheet's tap on the Summarize starter and the desktop composer's place at the rail's bottom with no page scrollbar pass on 2.20.8 (red on 2.20.7: a 308 px window whose composer covered the starter, and the window's composer 64 px above the rail's bottom on a page 1 px taller than the screen).
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | Keep the phone export contract aligned with the implemented RTF download alongside Word, PDF, plain text and editable project.
  */
 import{test}from'node:test';import assert from'node:assert/strict';import{createRequire}from'node:module';
 import{fixture}from'./fixture.mjs';
@@ -79,7 +80,7 @@ test('phone: Format, Insert, Concierge, More and Export open as opaque sheets th
  await page.locator('#office-export').tap();await openLayer(page).waitFor();
  assert.equal(await page.locator('dialog.ds-layer[open] [data-ds-not-yet]').count(),0,'Export has no planned placeholders');
  const exportNames=await page.locator('dialog.ds-layer[open] .office-export-name').allTextContents();
- assert.deepEqual(exportNames,['Word file (.docx)','PDF (.pdf)','Plain text (.txt)','Editable project (.json)']);
+ assert.deepEqual(exportNames,['Word file (.docx)','PDF (.pdf)','Plain text (.txt)','Editable project (.json)','Rich text (.rtf)']);
  await backStaysInApp(page);
 });
 

@@ -21,6 +21,7 @@
 # 20 | maintainer@emeraldcoastsystemsgroup.com | RP-LORA-01: register photo-upload unit/HTTP bounds and extend workspace-foundation with multi-photo crop and caption upload in Step 2 Dataset.
 # 21 | maintainer@emeraldcoastsystemsgroup.com | 1.10.5: register one-chat-window (every concierge entry on LoRA Studio, standalone and as Create's LoRA screen, opens LoRA Studio's own chat window bound to lora-director and closes cleanly) and restate workspace-foundation for LoRA Studio's closed-by-default concierge pane.
 # 22 | maintainer@emeraldcoastsystemsgroup.com | 1.10.6: register tool-parity covering CREATE-TOOL-LORA-01, -02, -05, and -13 (real compiled routes + Chromium desktop and phone UI).
+# 23 | maintainer@emeraldcoastsystemsgroup.com | Register schedule-route covering the mounted /api/lora/schedule Express router (createLoraScheduleRoutes) and manifest schedule wiring.
 version: 1
 cases:
   - id: character-required-fields
@@ -454,4 +455,21 @@ cases:
       mode: disposable
       cleanup: Close the owned browser contexts and loopback fixture. Only synthetic data is used.
     limits: {timeoutMs: 120000, maxMemoryMb: 1536}
+    installation: never
+
+  - id: schedule-route
+    name: Mounted /api/lora/schedule service route contract
+    purpose: Verify the compiled createLoraScheduleRoutes Express router mounted at /api/lora/schedule refuses direct HTTP POST, non-POST methods, and subpaths with 404 scheduler_only and zero SQL, ticket, or worker side effects while manifest wiring binds lora-autonomous-overnight to runLoraOvernightSchedule.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/lora-schedule-route.test.mjs]}
+    expected:
+      - Manifest binds /api/lora/schedule (auth service) to createLoraScheduleRoutes and lora-autonomous-overnight (runsAs system) to runLoraOvernightSchedule.
+      - POST /api/lora/schedule answers 404 scheduler_only and non-POST methods or subpaths answer 404 with zero SQL, ticket, or worker calls.
+      - runLoraOvernightSchedule settles cleanly with zero dispatches when no autonomous characters are enabled.
+    prerequisites: [runner:node-test, dependency:express, dependency:js-yaml]
+    sideEffects: none
+    isolation:
+      mode: disposable
+      cleanup: Close the loopback HTTP server; no database or worker is contacted.
+    limits: {timeoutMs: 15000, maxMemoryMb: 512}
     installation: never

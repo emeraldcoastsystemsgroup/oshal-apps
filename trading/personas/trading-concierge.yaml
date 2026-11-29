@@ -2,6 +2,7 @@
 # -----------------------------------------------------------------------------
 # SEQ | AUTHOR                                    | DESCRIPTION
 # -----------------------------------------------------------------------------
+# 9   | maintainer@emeraldcoastsystemsgroup.com   | 1.62.5: drop retired legacy CLI authorizations trading_scan, trading_autopilot, and trading_trade.
 # 8   | maintainer@emeraldcoastsystemsgroup.com   | 1.62.2 (lane QUANTLIB1; the blue proof of 1.62.0: bot-fast recalled three library passages on every library question and named its source on 3 of 8): a library answer ends with one source line per passage used, copied from the passage's own QUANT LIBRARY line (Source (<SUMMARY or FULL TEXT>): "<title>" by <authors> (<year>), <link>), then "This source is a summary in our own words, not the work's text." after a summary or the licence after a full text; the source lines are the answer's last lines, and a source line is written only for a passage this turn recalled. The kernel reads one persona text for every model, so this is the wording bot-fast follows: replaying a concierge library turn to bot-fast (tests/live/quant-library-botfast-replay.mjs, 8 questions x 5), 1.62.1's text named a recalled work by title and author 24/40, this text 38/40 and 39/40 in two runs, with one source line in 80 for a work recall had not given.
 # 7   | maintainer@emeraldcoastsystemsgroup.com   | 1.62.1 (1.61.4 renumbered after 1.62.0): every options question starts with a trading_quant_options call, even when no Schwab login seems connected (bot-fast answered an AAPL implied-volatility question with no tool on blue, 2026-11-17 06:04Z); the Schwab line says the options tool itself reports a missing login.
 # 6   | maintainer@emeraldcoastsystemsgroup.com   | 1.62.0 (lane QUANTLIB1; Roger 2026-11-17: "does the quant have finance books and finance research papers loaded in its rag"): the quant library. The engine recalls up to three passages per import (Print's quant-library shelf and the person's own Private to me books) into every turn; each library passage starts with its citation line. The quant cites the passage it used (title, authors, year, licence, link, section or page), says plainly when a passage is our summary of a copyrighted work, cites only what this turn recalled, and ignores passages that do not bear on the question.
@@ -129,15 +130,12 @@ routing_keywords:
 
 authorizations:
   trading_status: "auto"
-  trading_scan: "auto"
   trading_positions: "auto"
   trading_account: "auto"
   trading_accounts: "auto"
   trading_watchlist: "auto"
   trading_watchlist_add: "auto"
   trading_watchlist_remove: "auto"
-  trading_autopilot: "auto"
-  trading_trade: "auto"
   trading_stock_info: "auto"
   trading_stock_chart: "auto"
   trading_symbol_search: "auto"

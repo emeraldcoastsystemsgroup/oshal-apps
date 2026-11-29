@@ -1,6 +1,8 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Lane APPLY-BATCH (Roger, 2026-11-21: "i really need to be able to post 200 resumes by monday ... these local jobs will fill up fast"): Fill in several on my Chrome, the person's own queue of assisted applications, apply-batch.json beside apply-runs.json in his store. Each job in it is one approved run (career-apply-runs, one packet and digest per job, exactly as a single approval), and the queue starts the next job only when the one on his computer has ended: submitted, stopped, failed, paused, or Ready at Review that he left open with Next job. A run waiting for him (sign-in, a question card) keeps the queue waiting. No other run of his may be on the computer when the next starts, so two never run at once. A job whose 24-hour approval ended is not started (it asks for approval again); a job applied meanwhile is skipped. At most 50 jobs wait at once. Every change is under one lock file, so a second tab, a reload or a retry never starts a job twice; the queue survives a reload and a kernel restart because the next advance reads it from the store and resumes.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0: WAIT_MS, five minutes, the wait for the person each run of the queue is approved with (career-apply-packet.js input waitMs): a job waiting for a sign-in, a check or a question nobody answers pauses by itself and the queue starts the next, with no page open.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me: the queue as the pages read it names who approved each job (by, 'apply-for-me' when the person's Apply for me setting approved it), so the panel and the job's page can say so.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Every new entry names who put its job in line (BY): 'you' for the person's own press, 'apply-for-me', or 'answers-to-review' for a job Answers to review put back after a question it waited on was answered; until now a put-back looked like the person's own press. careerOwn() is whether Career put the job in line on its own, which the employer limit holds at its start; an entry with no marker (a queue kept before this) reads as Career's own. STARTED: a job's places in the queue once it started, which count against its employer's limit. Old queues stay readable: the marker is not required.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -17,6 +19,20 @@ const QUEUE_STATES=new Set(['running','paused','stopped','done']);
 /** A run of his that is on the computer now. */
 const ON_COMPUTER=new Set(['queued','running','waiting','ready']);
 const DONE=['applied','interview','offer','rejected'];
+/**
+ * Who put a job in line, kept on its entry (by): the person's own press, their Apply for me setting, or Answers to review
+ * putting back a job that waited on a question it answered. Only Apply for me's is also kept on the run (career-apply-runs).
+ */
+const BY=Object.freeze({you:'you',forMe:'apply-for-me',putBack:'answers-to-review'});
+/**
+ * @description Whether Career put this job in line on its own, so the employer limit holds it at its start; a job the person
+ * approved by hand (by you) is theirs. An entry with no marker was kept before the person's own press was marked and may be
+ * either, so it reads as Career's own: a wrong guess there costs the person one Approve again, while a wrong start sends an
+ * application that cannot be taken back. @param {object} entry @returns {boolean}
+ */
+const careerOwn=entry=>entry.by!==BY.you;
+/** A job's places in the queue once it started: they count against its employer's limit until it ends unsent. */
+const STARTED=new Set(['submitted','filling','needs-you','ready']);
 const fail=(code,message,status=409)=>{throw new queue.SubmissionError(code,message,status);};
 const iso=now=>new Date(now).toISOString();
 const words=(value,limit=600)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,limit):'';
@@ -81,8 +97,8 @@ function counts(entries){
  */
 function publicQueue(state){
  if(!state)return null;
- const entries=state.entries.map(({postingId,runId,ticketId,title,company,site,host,state:at,reason,active,expired,startedAt,endedAt})=>
-  ({postingId,runId,ticketId:ticketId||null,title,company,site,host,state:at,reason,active,expired:expired===true,startedAt:startedAt||null,endedAt:endedAt||null}));
+ const entries=state.entries.map(({postingId,runId,ticketId,title,company,site,host,state:at,reason,active,expired,startedAt,endedAt,by})=>
+  ({postingId,runId,ticketId:ticketId||null,title,company,site,host,state:at,reason,active,expired:expired===true,startedAt:startedAt||null,endedAt:endedAt||null,...(by?{by}:{})}));
  return {id:state.id,state:state.state,reason:state.reason||'',createdAt:state.createdAt,updatedAt:state.updatedAt,most:MOST,entries,
   counts:counts(state.entries),current:entries.find(entry=>entry.active)||null,room:Math.max(0,MOST-open(state).length)};
 }
@@ -106,4 +122,4 @@ function fromRun(run){
  return {state,reason,ended};
 }
 function end(entry,state,reason,now){Object.assign(entry,{state,reason:words(reason),active:false,endedAt:iso(now)});}
-module.exports={FILE,MOST,WAIT_MS,ON_COMPUTER,DONE,read,write,locked,open,publicQueue,fromRun,end,words,iso,fail};
+module.exports={FILE,MOST,WAIT_MS,ON_COMPUTER,DONE,BY,STARTED,careerOwn,read,write,locked,open,publicQueue,fromRun,end,words,iso,fail};

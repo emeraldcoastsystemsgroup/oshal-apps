@@ -3,6 +3,7 @@
  * -----------------------------------------------------------------------------
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | 1.79.2: an embedded Greenhouse form opens at job-boards.greenhouse.io (boards.greenhouse.io answers a 301 there, another origin), and the approval screen names that host.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5: the signature switch's off sentence on the approval screen says it also covers an application's signature line that asks for the name and the date, such as an acknowledgment (BrassRing's rules name one).
  * 6 | maintainer@emeraldcoastsystemsgroup.com | The smart build (design apply-smart-design-2026-11-26, 2.0): the approval screen says what Career does by itself on this site, one sentence for each of his five switches, that a check is always his, and what Career does with a sign-in and a code.
  * 5 | maintainer@emeraldcoastsystemsgroup.com | 1.72.0: the approval screen names the Word file it uploads as the résumé for upload forms (the parse résumé): Résumé for upload forms (Word) · version …, and Career uploads the résumé for upload forms (Word). Red before: Résumé (Word) and the Word résumé.
@@ -163,7 +164,7 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       [`dana-send-generic-${label}`, { url: 'https://jobs.example.com/apply/7' }, ['Career has no rules for this site, so it types your record only into fields whose words say exactly what they are, asks you everything else, and moves pages only with Next or Continue.'],
         'Career stops before any button that sends the application. You press it.', 'This employer’s own site · jobs.example.com'],
       [`dana-send-embed-${label}`, { url: 'https://careers.example-freight.com/jobs/office-manager?gh_jid=4567', company: { atsType: 'greenhouse', atsToken: 'examplefreight' }, atsJobId: '4567' },
-        ['careers.example-freight.com shows the Greenhouse form; Career opens that form at boards.greenhouse.io.'], 'Career stops at the employer’s Review page. You press Submit.', 'Greenhouse · boards.greenhouse.io']];
+        ['careers.example-freight.com shows the Greenhouse form; Career opens that form at job-boards.greenhouse.io.'], 'Career stops at the employer’s Review page. You press Submit.', 'Greenhouse · job-boards.greenhouse.io']];
     for (const [sub, options, lines, stop, site] of cases) {
       h.person(sub, options);
       const { page, context } = await open(sub, size, ['holds-person-mark', 'browser-apply']);

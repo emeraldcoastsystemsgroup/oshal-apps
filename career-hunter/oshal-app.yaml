@@ -4,6 +4,19 @@
 # -----------------------------------------------------------------------------
 # 207 | maintainer@emeraldcoastsystemsgroup.com | Unreleased (lane CAREER-LOCATION): career_resume_patch sets a job's location
 # 206 | maintainer@emeraldcoastsystemsgroup.com | Unreleased (lane CAREER-CONCURRENT): staticFiles lists tools/career-pending-writes.js, the door every Career page's changes go through, so a change made while a résumé is written waits and saves by itself
+# 245 | maintainer@emeraldcoastsystemsgroup.com | 1.80.9: a salary question answered the way best practice says, from the range the employer lists (CHANGELOG.md 245)
+# 244 | maintainer@emeraldcoastsystemsgroup.com | 1.80.8: a question the person's record answers is answered while the form is open (CHANGELOG.md 244)
+# 243 | maintainer@emeraldcoastsystemsgroup.com | 1.80.7: Career never answers with something the person did not give: self-identification only from their standing answers (CHANGELOG.md 243)
+# 242 | maintainer@emeraldcoastsystemsgroup.com | 1.80.6: Fill in several never starts a job past the per-employer limit, and the Answers to review put-back honours it (CHANGELOG.md 242)
+# 241 | maintainer@emeraldcoastsystemsgroup.com | 1.80.5: a newer approval replaces a paused run, and Go on on the replaced run refuses with words (CHANGELOG.md 241)
+# 240 | maintainer@emeraldcoastsystemsgroup.com | 1.80.4: contact consents are the person's own standing answers: text messages, other roles and WhatsApp (CHANGELOG.md 240)
+# 239 | maintainer@emeraldcoastsystemsgroup.com | 1.80.3: the record answers more of Answers to review; a list of check boxes is one question (CHANGELOG.md 239)
+# 238 | maintainer@emeraldcoastsystemsgroup.com | 1.80.2: an employer's receipt keeps its job applied, however much of it describes the interviews to come (CHANGELOG.md 238)
+# 237 | maintainer@emeraldcoastsystemsgroup.com | 1.80.1: the résumé's jobs come from the record, each once with its recorded dates, or no résumé is written (CHANGELOG.md 237)
+# 236 | maintainer@emeraldcoastsystemsgroup.com | 1.80.0: Apply for me; every approval checks the documents against the record (CHANGELOG.md 236)
+# 235 | maintainer@emeraldcoastsystemsgroup.com | 1.79.3: the code a site sends after Submit (CHANGELOG.md 235)
+# 234 | maintainer@emeraldcoastsystemsgroup.com | 1.79.2: Greenhouse and Ashby forms open at the address that answers the form (CHANGELOG.md 234)
+# 233 | maintainer@emeraldcoastsystemsgroup.com | 1.79.1: Answers to review settles what the record answers; two standing answers (CHANGELOG.md 233)
 # 232 | maintainer@emeraldcoastsystemsgroup.com | 1.79.0: Answers to review (CHANGELOG.md 232)
 # 217 | maintainer@emeraldcoastsystemsgroup.com | 1.76.10 (CHANGELOG.md 217)
 # 218 | maintainer@emeraldcoastsystemsgroup.com | 1.76.11 (CHANGELOG.md 218)
@@ -41,14 +54,6 @@
 # 193 | maintainer@emeraldcoastsystemsgroup.com | 1.68.24: Work history has Years by skill (CHANGELOG.md 193)
 # 192 | maintainer@emeraldcoastsystemsgroup.com | 1.68.23: career total held to the roles' dates (CHANGELOG.md 192)
 # 191 | maintainer@emeraldcoastsystemsgroup.com | 1.68.22: résumés state the person's own years by skill (CHANGELOG.md 191)
-# 190 | maintainer@emeraldcoastsystemsgroup.com | 1.68.21: résumé reviewer reads the career record (CHANGELOG.md 190)
-# 189 | maintainer@emeraldcoastsystemsgroup.com | 1.68.20: Word, RTF and PDF résumé and letter pipeline in pure-stdlib OOXML (CHANGELOG.md 189)
-# 188 | maintainer@emeraldcoastsystemsgroup.com | 1.68.19: back to Review documents after editing a tailored résumé (CHANGELOG.md 188)
-# 187 | maintainer@emeraldcoastsystemsgroup.com | 1.68.18: tailored résumé editing reliability on My résumé (CHANGELOG.md 187)
-# 186 | maintainer@emeraldcoastsystemsgroup.com | 1.68.17: direct inline editing of tailored résumés and letters (CHANGELOG.md 186)
-# 185 | maintainer@emeraldcoastsystemsgroup.com | 1.68.16: the page reader refuses redirects to private addresses (CHANGELOG.md 185)
-# 184 | maintainer@emeraldcoastsystemsgroup.com | 1.68.15: résumé typography cleanup and per-skill tenure (CHANGELOG.md 184)
-# 183 | maintainer@emeraldcoastsystemsgroup.com | 1.68.14 (CHANGELOG.md 183)
 # 182 | maintainer@emeraldcoastsystemsgroup.com | 1.68.13: Work history places direct Tab in, Tab out and Add sub-engagement controls beside existing actions, preserving explicit one-level links, independent entries, drafts and revision-checked Save/Undo.
 # 181 | maintainer@emeraldcoastsystemsgroup.com | 1.68.12: explicitly group client engagements under one employer with revision-checked links, preserved independent records and consistent document indentation.
 # 180 | maintainer@emeraldcoastsystemsgroup.com | 1.68.11 (CHANGELOG.md 180)
@@ -135,7 +140,7 @@ description: >-
   Your main résumé is one record: edit it as a Word document on the My résumé page or job by job on Work history, and each shows what the other saved. Work history also holds your expanded experience: the client engagements you did under each job, and your client accounts.
   One concierge on every page, and through Jarvis, reads and changes anything in Career for you: your saved jobs and applications, your résumé and work history, your settings, the companies you want and your recruiters. A change to your résumé, and anything that spends or sends, waits for your approval, with Undo.
   The Download my data page lists every role, bullet, skill and history record Career keeps for you, with Download and Print.
-version: 1.79.0
+version: 1.80.9
 
 localEditing:
   itemId: master
@@ -335,6 +340,8 @@ guestTier: readonly
 
 # Bot & concierge architecture notes: see career-hunter/CHANGELOG.md.
 chatBot: career-concierge
+# The kernel's apply run asks it, as the person, for the record's answer to a new question.
+applyCardSettle: {path: /api/career-hunter/apply-settle}
 
 bots:
   - agentId: cb000000-0000-0000-0000-000000000005
@@ -1679,7 +1686,7 @@ schedules:
     route: /api/career-hunter/apply-batch/tick
     method: POST
     timeoutSeconds: 60
-    description: While Fill in several has jobs, start the next approved job once the one on your computer has ended, and keep the questions it met so later approvals answer them from your record. Does nothing when none wait.
+    description: While Fill in several has jobs, start the next approved job once the one on your computer has ended, and keep the questions it met so later approvals answer them from your record. With Apply for me on (Saved answers), also approve your next saved jobs under its rules into Fill in several and have the documents of the ones after them written. Does nothing when none wait and Apply for me is off.
 
 surface:
   ops: [context, custom, notify]

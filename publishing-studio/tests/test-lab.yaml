@@ -9,6 +9,8 @@
 # 8 | maintainer@emeraldcoastsystemsgroup.com | The concierge is the kernel's one chat window (kernel 00c62f98; Roger, 2026-11-16): document-handoff and workbench-browser ask in the window through the stand-in kernel of scripts/one-chat-window/kernel-window.mjs, and their expectations name what the window proves.
 # 9 | maintainer@emeraldcoastsystemsgroup.com | 0.5.4: register concierge-entries (every concierge entry a person sees in Publishing's own Today and alone, at 1440x900 and 412x915 with touch, on Your publications and on the open publication, opens Publishing's own chat window on screen, closes with its own Close and opens again).
 # 10 | maintainer@emeraldcoastsystemsgroup.com | 0.5.6: register tool-parity covering CREATE-TOOL-PUBLISHING-STUDIO-06, -07, and -15 across model operations, concierge tools, and real Chromium at 1440x900 and 412x915.
+# 11 | maintainer@emeraldcoastsystemsgroup.com | Register import-artifact-route covering publishing-import-artifact (POST /api/publishing-studio/assets/import-artifact) over forced-RLS PostgreSQL.
+# 12 | maintainer@emeraldcoastsystemsgroup.com | Register all 14 Tier-B publishing-studio tools across http-runtime and rp-pub-features so tool-level searches find their compiled route suites.
 version: 1
 cases:
   - id: editor-foundation
@@ -248,7 +250,9 @@ cases:
   - id: http-runtime
     name: Actual HTTP original SQL and kept native renderer source integration
     purpose: >-
-      Actual HTTP original SQL and kept native renderer source integration. Actual source fixtures name their grant/port/kept-run seams;
+      Actual HTTP original SQL and kept native renderer source integration covering publishing-list-documents,
+      publishing-list-assets, publishing-create-document, publishing-restore-revision, publishing-job-status,
+      and publishing-delete-document. Actual source fixtures name their grant/port/kept-run seams;
       this is not installed kernel or configured-provider acceptance.
     level: integration
     runner:
@@ -258,6 +262,7 @@ cases:
         - tests/http-runtime.test.mjs
     expected:
       - Required source assertions pass with genuine declared prerequisites; no skip or fallback.
+      - Tool routes publishing-list-documents, publishing-list-assets, publishing-create-document, publishing-restore-revision, publishing-job-status, and publishing-delete-document enforce owner isolation and revision integrity.
     prerequisites:
       - runner:node
       - runtime:express-multer
@@ -377,6 +382,7 @@ cases:
       - Pinned comments support replies, resolve and forced-RLS cross-user isolation while refusing missing targets with 404 publishing_comment_target_missing.
       - Social scheduling and immediate posting enforce confirmation (428), ready render (409), connected channel (409) and forced-RLS dispatch.
       - Item animations, timeline scrubbing and H.264 MP4 video export coexist with print PDF while refusing unknown presets (400) and unrendered video exports (409).
+      - Tool routes publishing-remove-background, publishing-resize-document, publishing-apply-brand-kit, publishing-list-comments, publishing-add-comment, publishing-social-post, publishing-render-video, and publishing-video-job-status execute over real SQL and engine paths with explicit refusals.
     prerequisites: [runner:node, browser:chromium, runtime:publishing-pinned-python, runtime:publishing-pinned-typst, service:disposable-postgres-35689, source:kernel-shared-ui]
     sideEffects: fixture-write
     isolation:
@@ -402,4 +408,26 @@ cases:
       mode: disposable
       cleanup: Remove only unique own fixture databases, roles, children and temporary directories; preserve shared PostgreSQL.
     limits: { timeoutMs: 240000, maxMemoryMb: 1536 }
+    installation: never
+  - id: import-artifact-route
+    name: Publishing import-artifact tool and mounted asset import route
+    purpose: >-
+      Drive POST /api/publishing-studio/assets/import-artifact behind publishing-import-artifact over
+      disposable forced-RLS PostgreSQL and an explicit artifact.exchange chunk fixture: verify PNG import,
+      idempotent replay, cross-owner 404 isolation, permission refusals, and 400/409 integrity checks.
+    level: integration
+    runner:
+      kind: node-test
+      scope: package
+      files: [tests/import-artifact-route.test.mjs]
+    expected:
+      - Manifest declares publishing-import-artifact backed by POST /api/publishing-studio/assets/import-artifact.
+      - Chunked PNG import stores byte-identical owned asset content (201), replays idempotently by requestKey, and isolates cross-owner reads (404).
+      - Invalid ref, unsupported MIME, and unknown fields refuse 400; digest drift refuses 409; denied asset.import refuses 403 and inactive actors refuse 401.
+    prerequisites: [runner:node-test, runtime:publishing-pinned-python, runtime:publishing-pinned-typst, service:disposable-postgres-35689]
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Remove only unique fixture database, role, engine child, and temp directory; preserve shared PostgreSQL.
+    limits: { timeoutMs: 120000, maxMemoryMb: 1536 }
     installation: never

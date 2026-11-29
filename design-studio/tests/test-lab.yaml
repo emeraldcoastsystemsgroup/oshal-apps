@@ -7,6 +7,7 @@
 # 2 | maintainer@emeraldcoastsystemsgroup.com | ADR-203 D7 (lane @ds-fab): the print set as data (STL parsed back and checked watertight, the set input and part meta refused by field, the sheet, BOM and manifest on disk), the print-set routes in the route suite, the Fabricate poster in the browser suite (made through the fixture's CAD Studio, unprintable parts listed, the hanger's one-file set, Send to printer), and one small part through the real CAD Studio engine image with its prerequisite named - it skips loudly with the reason when the image is absent.
 # 4 | maintainer@emeraldcoastsystemsgroup.com | BACKLOG B3/B15: document closed-spider body contract tickS & senses[].rateHz with missing: [] and honest reasoned-only closures + Pi bay thermal solve brief option across unit, route, surface and browser suites.
 # 5 | maintainer@emeraldcoastsystemsgroup.com | 0.4.14 (BACKLOG B12): register the check of Design Studio as a person who is not an administrator on a test slot (design-studio-nonadmin-live), the same check on a throwaway kernel with throwaway engines (design-studio-nonadmin-disposable), the ux-words case's new expectation that an engine nobody has asked yet reads waiting and raises no banner, and the model and route cases' new expectation that a bind cannot drop the bound parts.
+# 6 | maintainer@emeraldcoastsystemsgroup.com | Register design-list-projects, design-get-project, design-create-project, design-plan-phases, design-bind-artifact, design-close-phase, design-engine-order, design-order-status, design-set-mechanism, and design-phase-brief on routes-http.
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -196,6 +197,8 @@ cases:
       - "PUT /print-set/parts/plate with a box STL answers exported with the box's sha256; an open mesh answers unprintable '3 open edges'; an STL over 8 MiB is 413 stl_too_large; GET /print-set/plate.stl is model/stl, byte-equal, named <product>-plate.stl; set.json and ../set.json are 404."
       - "GET /mechanism is 404 no_mechanism with the brief's task before a save; PUT is 422 part_not_bound, unknown_motor or cycle by name and 400 bad_mechanism with the field, then 201 and 200 as revision 2; the lift example creates seven phases, two bindings and its mechanism with the task from its line; POST /plant-spec composes the spec from the reads (422 part_not_read, motor_not_read); the lift's body contract carries the one actuator from the row."
       - "0.4.14: POST /bind on Design answers 400 for a cad-models artifact without modelIds and 409 for an artifact of another kind with no list while a part is bound; the bound part stands."
+      - "Tool endpoints design-list-projects, design-get-project, design-create-project, design-plan-phases, and design-bind-artifact enforce auth, owner isolation, and revision checks over compiled routes."
+      - "Tool endpoints design-close-phase, design-engine-order, design-order-status, design-set-mechanism, and design-phase-brief validate phase closures, orders, mechanism joints, and phase briefs over compiled routes."
     prerequisites:
       - runner:node-test
       - fixture:core-checkout

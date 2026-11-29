@@ -3,6 +3,8 @@
 # 2 | maintainer@emeraldcoastsystemsgroup.com | 1.2.2: register phone-first-screen (lane mobilesweep1).
 # 3 | maintainer@emeraldcoastsystemsgroup.com | Register real source browser persistence, refusal and decoded desktop/phone artifact workflows.
 # 4 | maintainer@emeraldcoastsystemsgroup.com | Register explicit installed native-session acceptance for a dedicated empty original-owner account.
+# 5 | maintainer@emeraldcoastsystemsgroup.com | Register audio-tool-routes covering audio-editing-contract and audio-list-mixdowns over real SQLite, CAS, and DSP routes.
+# 6 | maintainer@emeraldcoastsystemsgroup.com | Register audio-list-projects, audio-read-project, audio-new-project, audio-apply-edits, audio-render-mixdown, audio-ingest-stem, audio-tts-generate, audio-live-modulate, audio-live-publish, and audio-concierge-adjust on audio-acceptance and audio-dev-shim.
 version: 1
 cases:
   - id: audio-acceptance
@@ -19,6 +21,8 @@ cases:
       - Role-based access control and personal-scope guards reject viewer mutations and caller-supplied tenant selectors.
       - Optimistic concurrency control rejects stale baseRevision edits with HTTP 409 revision_conflict.
       - Studio workbench UI adheres to OSHAL Screen Standard (data-theme="midnight", surface-themes.css, table.js, zero stray hex colors).
+      - Editor tool endpoints audio-list-projects, audio-read-project, audio-new-project, audio-apply-edits, audio-render-mixdown, and audio-ingest-stem enforce owner isolation, CAS deduplication, and revision checks.
+      - Voice and concierge tool endpoints audio-tts-generate, audio-live-modulate, audio-live-publish, and audio-concierge-adjust validate inputs and return bounded DSP outputs.
     prerequisites:
       - runner:node-test
     sideEffects: fixture-write
@@ -91,6 +95,7 @@ cases:
       - Every HTTP route and UI asset resolves to one unambiguous catalog permission binding in runner.js.
       - Project state and CAS blobs persist inside OSHAL_PACKAGE_DATA_DIR with zero writes to the package source directory.
       - Unprivileged calls fail closed with 403 application_resource_denied.
+      - Host-process runner bridge routes audio-list-projects, audio-read-project, audio-new-project, audio-apply-edits, audio-render-mixdown, and audio-concierge-adjust under declared bindings.
     prerequisites:
       - runner:node-test
     sideEffects: fixture-write
@@ -118,4 +123,29 @@ cases:
       mode: none
     limits:
       timeoutMs: 180000
+    installation: never
+  - id: audio-tool-routes
+    name: Audio editing contract and project mixdowns tool routes
+    purpose: >-
+      Drive GET /api/audio/editor/editing-contract and GET /api/audio/editor/projects/:id/mixdowns behind
+      audio-editing-contract and audio-list-mixdowns over real SQLite, CAS, and DSP mixdown rendering,
+      asserting contract shape, rendered mixdown listing, two-arm owner isolation, and 400/401 refusals.
+    level: integration
+    runner:
+      kind: node-test
+      scope: package
+      files:
+        - tests/audio-tool-routes.test.cjs
+    expected:
+      - Manifest declares audio-editing-contract and audio-list-mixdowns backed by their editor routes.
+      - GET /api/audio/editor/editing-contract returns the canonical contract to authorized callers and refuses unauthenticated (401) and scope-spoofed (400) requests.
+      - GET /api/audio/editor/projects/:id/mixdowns lists rendered owner mixdowns while isolating a different OIDC issuer (empty list) and refusing unauthenticated requests (401).
+    prerequisites:
+      - runner:node-test
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Closes the loopback HTTP server and deletes the unique temporary SQLite/CAS directory in test.after.
+    limits:
+      timeoutMs: 30000
     installation: never

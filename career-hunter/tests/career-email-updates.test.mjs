@@ -1,6 +1,7 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | An employer's automatic confirmation was recorded as a rejection and its job set to rejected (production, 2026-11-26: "Thank you for applying to <employer>!" three seconds after the application, and "Hello from <employer>! We have your application." five seconds before Career's own record of it). The reader now takes a confirmation as an acknowledgement, a rejection only from a statement, and nothing dated within five minutes of applied_at as a rejection of that application; the next read relabels a stored wrong event and puts its job back. Real SQLite with the engine's schema, the real state files, a scripted mailbox; the employers and the person are made up.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5 (production, 2026-11-27: six applications, all six employers confirmed within two seconds, two confirmations linked to nothing): a Workday-hosted confirmation whose words did not read as one, and a SmartRecruiters-hosted one that named the employer and no job. Both shapes link to the one application at that employer from that hour; two applications there leave the confirmation for review; a confirmation three hours later, and a rejection, interview or offer that names only the employer, link to nothing; the receipt words never turn a rejection into an acknowledgement; and the first check after the change reads again, once, the newest fifty messages it had linked to nothing, in the room its own reading leaves. The mailbox answers 404 for a message it does not hold, as Gmail does for a deleted one, and a fixture message may carry a From header (the reader does not read it).
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | 1.80.2 (production, 2026-11-28: an employer's Greenhouse-hosted receipt, "your application has been received!" followed by a "What to Expect" section about the hiring stages, moved its job from applied to interview). Made-up person, employer and role, with the receipt's subject and opening in the words it had and its stages written for this test; receipts in the wording patterns of Lever, Ashby, Workday and SmartRecruiters with stages of their own; real invitations (an invitation to interview, a request to choose a time or share availability, a scheduling link, a calendar invitation with its .ics part, a next step named outside a receipt); a receipt read through the real check and then an invitation two days later. A fixture message may carry other parts whole.
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,15 +12,15 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 const require=createRequire(import.meta.url),mail=require('../lib/career-email-updates'),board=require('../lib/career-board-state');
 const engine=readFileSync(new URL('../engine/jobhunter/db.py',import.meta.url),'utf8');
-const MINUTE=60000,DAY=86400000;
+const MINUTE=60000,HOUR=3600000,DAY=86400000;
 /** The two applications of 2026-11-26, with made-up employers: the first confirmation came three seconds after, the second five seconds before. */
 const LANTERN={id:11,company:'Lanternworks',title:'Platform Engineer',status:'applied',applied_at:'2026-11-26T06:10:00.000Z'};
 const QUILL={id:12,company:'Quillstone Inc',title:'Staff Software Engineer',status:'applied',applied_at:'2026-11-26 11:02:33'};
 const applied=job=>mail.timestamp(job.applied_at);
 const b64=text=>Buffer.from(text,'utf8').toString('base64url');
-/** One mailbox message as the mail API returns it: a subject, a snippet and plain or HTML parts. */
-function message(id,subject,at,{text='',html='',snippet='',from=''}={}){
-  const parts=[text&&{mimeType:'text/plain',body:{data:b64(text)}},html&&{mimeType:'text/html',body:{data:b64(html)}}].filter(Boolean);
+/** One mailbox message as the mail API returns it: a subject, a snippet, plain or HTML parts, and any other parts given whole (a calendar invitation, an attachment). */
+function message(id,subject,at,{text='',html='',snippet='',from='',parts:more=[]}={}){
+  const parts=[text&&{mimeType:'text/plain',body:{data:b64(text)}},html&&{mimeType:'text/html',body:{data:b64(html)}},...more].filter(Boolean);
   const headers=[{name:'Subject',value:subject},...(from?[{name:'From',value:from}]:[])];
   return {id,threadId:'t-'+id,internalDate:String(at),snippet,payload:{mimeType:'multipart/alternative',headers,parts}};
 }
@@ -393,4 +394,122 @@ test('the person\'s own status change still records itself, which is how the rep
   const writers=['lib','routes'].flatMap(folder=>require('node:fs').readdirSync(new URL('../'+folder+'/',import.meta.url)).filter(name=>name.endsWith('.js')).map(name=>folder+'/'+name))
     .filter(file=>/UPDATE user_signals SET status=(?:\?|@status)/.test(readFileSync(new URL('../'+file,import.meta.url),'utf8')));
   assert.deepEqual(writers.sort(),['lib/career-email-updates.js','lib/career-manual-submission.js','routes/career-board-routes.js'],'another file now writes a job status of its caller\'s choosing: if it can write "rejected", repair() in lib/career-email-updates.js must be able to tell that write from the mail reader\'s own');
+});
+
+/** 1.80.2: the application of 2026-11-28, made up. The employer's Greenhouse-hosted receipt came seconds after it. */
+const LARK={id:31,company:'Larkmoor Robotics',title:'Platform Engineer',status:'applied',applied_at:'2026-11-28T09:05:57.000Z'};
+/** The receipt's opening in the words it had, for a made-up person, employer and role. */
+const LARK_OPENING='Thank you for your interest in the Platform Engineer role at Larkmoor Robotics - your application has been received! ✅';
+/** Its "What to Expect" section, written for this test in the words such a section uses about the hiring stages. */
+const LARK_STAGES=['At Larkmoor Robotics, we take great care in hiring the best people, and we want you to know what comes next.',
+  'Application review: our recruiting team reads every application we receive. This can take up to two weeks.',
+  'Recruiter screen: if your experience aligns with the role, a recruiter will reach out to schedule a 30-minute phone interview.',
+  'Hiring manager interview: you will interview with the hiring manager to talk through your experience.',
+  'Technical interview: next step, interview with two engineers from the team about systems you have built.',
+  'Final interviews: we will invite you to a virtual onsite, where you will meet the team and interview with cross-functional partners.',
+  'Throughout the process our recruiting coordinator sends a calendar invitation for each interview.'];
+/** The receipt as Greenhouse sends it, in plain text and HTML with the snippet the mailbox gives; `stages` replaces its "What to Expect" section. */
+function larkReceipt(at,{id='lark-receipt',stages=LARK_STAGES}={}){
+  return message(id,'Thank you for applying to Larkmoor Robotics - Platform Engineer!',at,{from:'Larkmoor Robotics <no-reply@us.greenhouse-mail.io>',
+    snippet:'Hi Avery, '+LARK_OPENING+' What to Expect At Larkmoor Robotics, we take great care in hiring the…',
+    text:['Hi Avery,',LARK_OPENING,'What to Expect',...stages,'The Larkmoor Robotics Recruiting Team'].join('\n\n'),
+    html:'<div><p>Hi Avery,</p><p>'+LARK_OPENING+'</p><h3>What to Expect</h3><ul>'+stages.map(stage=>'<li>'+stage.replace(/^([^:]+):/,'<strong>$1:</strong>')+'</li>').join('')
+      +'</ul><p>The Larkmoor Robotics Recruiting Team</p></div>'});
+}
+/** Receipts in the wording other engines use, each with a paragraph about its own stages. */
+const OTHER_RECEIPTS=[
+  ['Lever','Thanks for applying to Larkmoor Robotics','Hi Avery,\n\nThank you for your application to Larkmoor Robotics for the Platform Engineer position. We’ve received your application and our team will review it shortly.\n\nWhat happens next? If there is a fit, our talent team will reach out to set up an interview. Our interview process usually includes a recruiter call, a technical interview with two engineers and a final interview with the hiring manager.'],
+  ['Ashby','Thank you for your application to Larkmoor Robotics','Hi Avery,\n\nThanks for applying to the Platform Engineer role at Larkmoor Robotics! We have received your application.\n\nHere is what to expect. Our team reviews every application. Next step: interview with a member of our recruiting team, followed by a technical interview with the team.'],
+  ['Workday','Thank you for your job application with us!','Dear Avery,\n\nThank you for taking the time to submit an application for Platform Engineer at Larkmoor Robotics! We just wanted to confirm that we have received it.\n\nNext steps: our recruiting team will review your qualifications. Selected candidates will be invited to schedule an interview with the hiring team.'],
+  ['SmartRecruiters','Thank you for applying to Larkmoor Robotics','Hi Avery,\n\nThank you for your interest in Larkmoor Robotics. We have received your application for Platform Engineer. If your experience is a good match, a member of our recruiting team will contact you to schedule an interview. Interviews are held by video with the hiring team.'],
+  ['the opening alone','Larkmoor Robotics - Platform Engineer','Hi Avery,\n\nYour application was submitted.\n\n'+LARK_STAGES.join('\n\n')]];
+/** Sentences a receipt's stages section may hold that use the interview and offer words about later stages. */
+const STAGE_WORDS=['Shortlisted candidates are invited to interview within two weeks.','You’ll be invited to interview if selected.',
+  'When you are invited to interview, you’ll receive a calendar invite.','Once you have been selected for an interview, our coordinator will reach out.',
+  'Please be patient as we schedule interviews over the coming weeks.','We aim to schedule interviews within two weeks of the posting closing.',
+  'Should your profile match, we would like to invite you to interview.','Step 3: Schedule your technical interview.',
+  'In the meantime, use the link below to view your application status.','Final step: an offer letter and a background check.',
+  'Larkmoor Robotics never asks for payment and never extends a job offer without an interview.','Any offer of employment depends on a background check.'];
+/** A calendar invitation as Google Calendar sends it for the named event: its own text, the text/calendar part and the invite.ics attachment, and no interview words. */
+const larkCalendarInvitation=(at,event='Larkmoor Robotics | Platform Engineer - Recruiter Screen')=>message('lark-calendar','Invitation: '+event+' @ Tue Dec 1, 2026 10am - 10:30am (CST)',at,{
+  text:'You have been invited by recruiting@larkmoor.example to the following event: '+event+'.',
+  parts:[{mimeType:'text/calendar',body:{data:b64('BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nSUMMARY:'+event+'\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')}},
+    {mimeType:'application/ics',filename:'invite.ics',body:{attachmentId:'invite-ics',size:612}}]});
+/** Real invitations in the wording patterns of the engines: an invitation to interview, a next step named outside a receipt, a request to choose a time or share availability, a scheduling link, a calendar invitation. */
+const INVITATIONS=[
+  ['Greenhouse',()=>message('i','Interview invitation: Platform Engineer at Larkmoor Robotics',0,{text:'Hi Avery,\n\nWe’d like to invite you to interview for the Platform Engineer role at Larkmoor Robotics. Please use the link below to select a time that works for you.'})],
+  ['an invitation that opens with thanks',()=>message('i','Larkmoor Robotics - Platform Engineer',0,{text:'Hi Avery,\n\nThank you for applying for the Platform Engineer role at Larkmoor Robotics. We have reviewed your application and we would like to invite you to interview with our team.'})],
+  ['Lever',()=>message('i','Next steps with Larkmoor Robotics',0,{text:'Hi Avery,\n\nNext step: interview with Priya, our engineering manager, for the Platform Engineer role at Larkmoor Robotics.'})],
+  ['Lever, after thanks',()=>message('i','Next steps with Larkmoor Robotics',0,{text:'Hi Avery,\n\nThank you for applying for the Platform Engineer position at Larkmoor Robotics. Next step: interview with Priya, our engineering manager. Please share your availability for next week.'})],
+  ['Ashby, a scheduling link',()=>message('i','Larkmoor Robotics - Platform Engineer',0,{text:'Hi Avery,\n\nThanks for your time so far. The team would love to meet you: https://calendly.com/larkmoor-recruiting/30min'})],
+  ['a scheduling link in HTML',()=>message('i','Larkmoor Robotics: Platform Engineer',0,{html:'<p>Hi Avery,</p><p>The team is ready for the next conversation. Find a slot <a href="https://larkmoor.goodtime.io/booking/7f3a?tz=America%2FChicago&amp;src=email">here</a>.</p>'})],
+  ['a calendar invitation',()=>larkCalendarInvitation(0)],
+  ['Workday',()=>message('i','Larkmoor Robotics: Platform Engineer',0,{text:'Dear Avery,\n\nThank you for your job application with us! Please share your availability for a 30-minute call with the hiring manager next week.'})],
+  ['SmartRecruiters',()=>message('i','Larkmoor Robotics - Platform Engineer',0,{text:'Hi Avery,\n\nGood news: you have been selected for a phone screen with our recruiting team. Please reply with a few times that work for you.'})]];
+/** The same message, dated. */
+const dated=(make,at)=>({...make(),internalDate:String(at)});
+
+test('an employer\'s receipt whose "What to Expect" section describes its interviews keeps the job applied',()=>{
+  // As it arrived (09:06 UTC, seconds after the application), and two days later, where only the words decide.
+  for(const at of [applied(LARK)+3000,applied(LARK)+2*DAY]){
+    const event=mail.match(larkReceipt(at),[LANTERN,LARK]);
+    assert.equal(event?.kind,'acknowledged',String(at));assert.equal(event.postingId,31);assert.equal(event.needsReview,false);
+    assert.equal(event.subject,'Thank you for applying to Larkmoor Robotics - Platform Engineer!');
+  }
+  // Its subject alone and its opening alone each say it is a receipt.
+  assert.equal(mail.reading('Thank you for applying to Larkmoor Robotics - Platform Engineer!','').kind,'acknowledged');
+  assert.equal(mail.reading('Larkmoor Robotics',['Hi Avery,',LARK_OPENING,'What to Expect',...LARK_STAGES].join('\n\n')).kind,'acknowledged');
+  // However much its stages section says about interviews and the offer, in the words such sections use.
+  for(const line of STAGE_WORDS)
+    assert.equal(mail.match(larkReceipt(applied(LARK)+3000,{stages:[...LARK_STAGES,line]}),[LARK])?.kind,'acknowledged',line);
+  // The other engines' receipts, each with a paragraph about its own stages.
+  for(const [engine,subject,text] of OTHER_RECEIPTS)
+    assert.equal(mail.match(message('r',subject,applied(LARK)+2000,{text}),[LARK])?.kind,'acknowledged',engine);
+  // A receipt is still a rejection when it states a decision.
+  assert.equal(mail.match(larkReceipt(applied(LARK)+2*DAY,{stages:['After careful consideration, we have decided not to move forward with your application.']}),[LARK]).kind,'rejected');
+});
+
+test('a real interview invitation still moves the job to interview',async()=>{
+  const at=applied(LARK)+2*DAY;
+  for(const [engine,make] of INVITATIONS){
+    const event=mail.match(dated(make,at),[LANTERN,LARK]);
+    assert.equal(event?.kind,'interview',engine);assert.equal(event.postingId,31,engine);
+  }
+  // In a receipt the subject's own words still count, and a receipt that asks to interview is an invitation.
+  assert.equal(mail.match(message('i','Interview invitation: Platform Engineer at Larkmoor Robotics',at,{text:'Hi Avery,\n\nThank you for applying! The team enjoyed reading about your work.'}),[LARK]).kind,'interview');
+  assert.equal(mail.match(larkReceipt(at,{stages:['We would like to schedule an interview with you next week. Please use the link below to choose a time.']}),[LARK]).kind,'interview');
+  // Receipt words after the opening do not make a message a receipt: its interview words count as before.
+  assert.equal(mail.match(message('i','Larkmoor Robotics - Platform Engineer',at,{text:'Hi Avery,\n\nNext step: interview with Priya, our engineering manager. '+'She leads the platform team and has been at Larkmoor Robotics for six years. '.repeat(6)+'We received your application on November 20.'}),[LARK]).kind,'interview');
+  // A link that is no scheduling page, and an invitation that names only the employer, move nothing.
+  assert.equal(mail.match(message('i','Larkmoor Robotics - Platform Engineer',at,{text:'Hi Avery, read about our teams: https://larkmoor.example/careers/interview-schedule-tips'}),[LARK]),null);
+  assert.equal(mail.match(larkCalendarInvitation(at,'Larkmoor Robotics Recruiter Screen'),[LARK]),null);
+  // Through the real check: the job moves to interview.
+  const person=store([LARK]);
+  try{await readAll(person,mailbox([larkCalendarInvitation(at)]),at+HOUR);assert.equal(person.status(31),'interview');}finally{person.close();}
+});
+
+test('a receipt followed later by an invitation moves the job to interview only on the invitation',async()=>{
+  const person=store([LARK]),calls=[];
+  try{
+    const receipt=larkReceipt(applied(LARK)+3000);
+    let result=await readAll(person,mailbox([receipt],calls),applied(LARK)+10*MINUTE);
+    assert.equal(result.status,'connected');
+    assert.equal(person.status(31),'applied','the receipt keeps the job applied');
+    assert.deepEqual(result.events.map(e=>[e.messageId,e.kind,e.postingId]),[['lark-receipt','acknowledged',31]]);
+    // Two days later the employer asks Avery to interview; the mailbox lists it first, beside the receipt it already read.
+    const invitation=message('lark-invitation','Interview invitation: Platform Engineer at Larkmoor Robotics',applied(LARK)+2*DAY,{
+      text:'Hi Avery,\n\nWe’d like to invite you to interview for the Platform Engineer role at Larkmoor Robotics. Please use the link below to select a time that works for you.'});
+    result=await readAll(person,mailbox([invitation,receipt],calls),applied(LARK)+2*DAY+HOUR);
+    assert.equal(person.status(31),'interview','the invitation moves it');
+    assert.deepEqual(mail.decorate(mail.read(person.dir),{id:31}).emailUpdates.map(e=>[e.messageId,e.kind]),[['lark-receipt','acknowledged'],['lark-invitation','interview']]);
+    assert.deepEqual(fetched(calls),['lark-receipt','lark-invitation'],'each message is read once');
+    assert.ok(calls.every(([,options])=>options.method==='GET'),'the mailbox is only read');
+  }finally{person.close();}
+});
+
+test('an offer made to the person is an offer, in a receipt too; an interview offered and thanks offered are not',()=>{
+  assert.equal(mail.match(about('Thank you for applying. We are delighted to extend you a formal offer for the Platform Engineer role.'),[LANTERN]).kind,'offer');
+  assert.equal(mail.match(about('We would like to offer you the Platform Engineer position, starting in January.'),[LANTERN]).kind,'offer');
+  assert.equal(mail.match(about('Thank you for applying. We are pleased to offer you an interview; please select a time below.'),[LANTERN]).kind,'interview');
+  assert.equal(mail.match(about('Thank you for applying. We would like to offer you our sincere thanks for your time. Unfortunately, we have decided to move forward with other candidates.'),[LANTERN]).kind,'rejected');
 });

@@ -6,6 +6,8 @@
 # 2 | maintainer@emeraldcoastsystemsgroup.com | 1.2.3: the family audience view registered beside the company one (ADR-164 D6); the audience-view case covers both and the browser fixture expects the same card under each.
 # 3 | maintainer@emeraldcoastsystemsgroup.com | Register the not-connected / honest-state surface test added with the native provider rails.
 # 4 | maintainer@emeraldcoastsystemsgroup.com | Register connect-copy: not-connected instructions name the Connect Slack button, never the /utilities path (sweep 8).
+# 5 | maintainer@emeraldcoastsystemsgroup.com | Register feeds-status: behaviour coverage of the feeds-status tool and compiled GET /api/feeds/status route (connected/disconnected ownership, 401 refusal, 500 error).
+# 6 | maintainer@emeraldcoastsystemsgroup.com | Register feeds-messages: behaviour coverage of the feeds-messages tool and compiled GET /api/feeds/messages route (AGY-24).
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -102,6 +104,54 @@ cases:
     expected:
       - Not connected hides liveToggle, syncBtn and gearBtn; connected shows them.
       - The drawer paints the panel over the page colour and has Done, no Save.
+    prerequisites:
+      - runner:node-test
+    sideEffects: none
+    isolation:
+      mode: none
+    limits:
+      timeoutMs: 15000
+    installation: never
+  - id: feeds-status
+    name: Feeds status tool and route contract
+    purpose: >-
+      Drive the compiled GET /api/feeds/status route behind the feeds-status tool: verify caller-scoped
+      connected and disconnected answers without leaking tokens, 401 refusal for unauthenticated callers
+      before any lookup, and 500 handling on backend failure.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+        - tests/feeds-status.test.js
+    expected:
+      - Manifest declares feeds-status backed by GET /api/feeds/status.
+      - Authenticated callers receive only their own Slack connection flag and settings, never another user's data or the raw access token.
+      - Unauthenticated callers receive 401 before token or settings lookups run, and backend errors return 500.
+    prerequisites:
+      - runner:node-test
+    sideEffects: none
+    isolation:
+      mode: none
+    limits:
+      timeoutMs: 15000
+    installation: never
+  - id: feeds-messages
+    name: Feeds messages tool and route contract
+    purpose: >-
+      Drive the compiled GET /api/feeds/messages route behind the feeds-messages tool: verify caller-scoped
+      indexed message reads with limit clamping and no token leakage, disconnected empty responses, 401
+      refusal for unauthenticated callers, and 500 handling on backend failure.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+        - tests/feeds-messages.test.js
+    expected:
+      - Manifest declares feeds-messages backed by GET /api/feeds/messages.
+      - Authenticated callers receive only their own indexed Slack messages with limit clamped to 500 and never receive raw tokens.
+      - Disconnected callers receive connected false with an empty list, unauthenticated callers receive 401 before querying, and backend errors return 500.
     prerequisites:
       - runner:node-test
     sideEffects: none

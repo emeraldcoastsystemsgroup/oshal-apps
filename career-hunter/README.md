@@ -114,7 +114,12 @@ of submitted applications, retains those applications for later updates, and nev
 owners' stores, sends mail or submits jobs. Exact employer/title matches can record acknowledgements,
 interviews, offers or rejections. An employer's confirmation that names the employer and no job is
 linked to the one application there whose applied_at is from an hour before the message to five
-minutes after it; a rejection, interview or offer still needs the title. Ambiguous matches remain
+minutes after it; a rejection, interview or offer still needs the title. An employer's receipt, a
+message whose subject or opening thanks the person for applying or says the application was received,
+keeps its job Applied however much of it describes the interviews and offer to come. An interview needs
+an invitation to the person: words that ask them to interview, to choose a time or to share their
+availability, a link to a scheduling page, a calendar invitation, or interview words in the subject;
+outside a receipt the interview words count anywhere. Ambiguous matches remain
 for review. Email receipts do not upgrade
 manual submission provenance to verified employer acceptance. Connection failures remain visible;
 open **Settings → Accounts** to connect or reconnect Gmail through native authorization.
@@ -1330,6 +1335,19 @@ naming the role and **Generate résumé & cover letter**, and review and sending
 (`lib/career-resume-roles.js`, the engine's rules, in `lib/career-application-draft.js`). A submitted application keeps its
 documents as the record. Guarded by `tests/career-resume-roles.test.mjs` and `tests/career-resume-current-role-route.test.mjs`.
 
+**Each job once, with its recorded dates (1.80.1).** The model writes the words; the record decides the jobs. Each entry the
+model (or the résumé reviewer) writes that is one recorded job, by its title and employer, or at that employer by its title
+shortened or lengthened, is written with that job's recorded title, employer and dates (in the résumé's date format, with the
+month only where the record has one), keeping its own bullets, so a job whose title the model shortened is never restored from
+the record beside the model's copy. An entry over several jobs, such as one "Early career" line for two early jobs, is written
+as one entry each with its own dates; the prompt no longer asks for such a line. Before any file is made, the packet writer
+checks the résumé against the recorded jobs once more (`engine/jobhunter/role_truth.py`): each job once (a copy under
+Additional Experience or Open Source too), each with its recorded dates. What the record cannot put
+right, such as a dated job at a recorded employer that is none of the jobs recorded there, stops the generation with the reason
+(`resume_record_mismatch`) and no file is written. `application.json` records the check as `role_truth`. Documents written
+before this release are written again before Fill in several approves them (documents revision 2). Guarded by
+`tests/career-resume-record-roles.test.mjs`.
+
 **Where each job is, and near me, on My jobs (1.67.4).** A saved job is a reference to its posting, so My jobs reads where it
 is from the posting every time it draws the list: the place the posting names (or **Location unknown**), **Fully remote**,
 **Hybrid** or **On-site** when the posting's own title or place says so (fully remote is the board's existing rule), and the miles
@@ -1447,7 +1465,8 @@ listed choices) and a **check** (arithmetic or a captcha) are never drafted and 
 Approve** and **Write my own** (`POST /answers-to-review/approve`) keep the answer in Saved answers under the question's exact
 words, the id the run looks up, the other ids its words take and its folded key (a check is never kept), put every job that
 stopped on it back in Fill in several approved again with its packet as it is now, and the page answers a card still waiting
-on the person's computer in their own session. The same question at another employer goes back with the saved answer by itself.
+on the person's computer in their own session. The same plain question at another employer goes back with the saved answer by
+itself; a written answer goes only to the jobs it was approved for (1.80.7), so another job waiting on it lists it again.
 **Skip** sets a question aside under Skipped (**Review again**). Saved answers has **Answer written questions without my
 review** (off by default): on, a ready draft is used straight away and listed as answered automatically, for a later change.
 The `career-answers-review` schedule (every five minutes, `runsAs: user`) calls `POST /answers-to-review/refresh` so all of
@@ -1455,6 +1474,218 @@ this goes on with no page open. Routes: `GET /answers-to-review-ui`, `GET /answe
 `/approve`, `/skip`, `/reopen` (`lib/career-answers-review-routes.js`), bound like their neighbours. Guarded by
 `tests/career-answers-review.test.mjs`, `tests/career-written-answers.test.mjs` and
 `tests/career-answers-review-browser.test.mjs` (1440x900 and 412x915).
+
+**Answers to review settles what the record answers (1.79.1).** Before a question is shown as the person's, each read and
+refresh of Answers to review offers it, for each job waiting on it, to Saved answers (an answer kept under an id the run looks
+the question up by, as at approval) and to the record rules on that job's own view of the person's store
+(`lib/career-answers-settle.js`, `lib/career-apply-record-person.js` `forJobs`). A question they settle for every waiting job is
+listed under **Answered automatically** with its answer, where it came from ("From your record", each job's own answer when
+they differ) and **Change answer** (the employer's own choices when it listed them); only questions nothing the person recorded
+answers are open, counted and held against their jobs. A job that ended waiting goes back in Fill in several once every
+question it waits on is settled or answered, exactly as an approval on the page puts jobs back; each question the record
+answered is kept in the question bank under the ids its cards named, so the next approval's packet carries the answer, and a
+card still waiting on the computer is answered by the page in the person's own session. A job that went back twice with the
+same answer and stopped on it again is the person's to answer. A record answer is never copied into Saved answers; the
+person's own answer wins over it.
+
+**A code a site sends after Submit (1.79.3).** When Career presses Submit after the person's approval and the employer's site
+then asks for a code it emailed (Greenhouse's security code, eight boxes above Submit application), the kernel's run finishes
+that step: with **Read a verification code from my mail** on, it reads the newest code from the approved senders that arrived
+after the press through `POST /apply-code`, types it and presses the step's Submit once more. A site's profile may name its job
+site's own sending domains beside its rules (`mail` in `lib/apply-profiles/<site>.json`, plain host names, ten at most), which
+the packet adds to the approved senders and keeps out of the rules the kernel reads; Greenhouse's is `greenhouse-mail.io`. When
+the mail cannot finish it, the run asks the person on a code card: **Answers to review** shows it under **Codes a site sent
+you** with the kernel's own words (the employer, the Chrome window, what Career presses) and a one-line box; **Enter code**
+gives the code to that card in the person's own session, and nothing keeps it (a code card is never learned as a question).
+Guarded by `tests/career-apply-sites.test.mjs`, `tests/career-apply-codes.test.mjs`, `tests/career-answers-review.test.mjs` and
+`tests/career-answers-review-browser.test.mjs`.
+
+Saved answers has two more standing answers, each **Ask me each time**, **No** or **Yes**: **Relatives working at the
+employer** (every employer's "Do you have any relatives currently working for X?" and "Are you related to anyone employed by
+X?") and **Three or more consecutive days off planned** ("Do you have more than 3 consecutive days scheduled off in the next
+120 days?", "Any planned time off in the next 3 months?"). Blank leaves those questions to the person. The record rules
+(`lib/career-apply-record-rules.js`) also answer the country the person lives in, the passport country (from citizenship), a
+list of "City, ST" locations, a yes-or-no time zone by region or US zone, an in-person interview (the person's since 1.80.7), Hybrid schedule and
+In-office days (from the Matching area, like the other office-days questions), arbitration agreements and a consent written
+into the question (under the Attestations switch, never one that asks about a conviction, a felony, a criminal record or an
+arrest), a province list for a person outside Canada (its Not applicable or Outside Canada choice), the zip or postal code
+and the e-mail; where the person found the job is asked before profile links. Start date, notice period and non-compete stay
+the person's. Guarded by `tests/career-apply-record-rules.test.mjs`, `tests/career-answers-review.test.mjs` and
+`tests/career-answers-review-browser.test.mjs`.
+
+**A list of check boxes is one question, and more of the record's answers (1.80.3).** The kernel raises a card for each check
+box of a "Select all that apply" list with the box's own words, so Answers to review used to list each choice ("U.S.
+permanent resident (Green Card holder)", "None of these apply to me") as a question of its own. Each job now keeps its
+questions in the order its run asked them, with the field kind each one's id names, and `lib/career-apply-record-groups.js`
+reads its lists of check boxes back as one question each: an ordinary choice is ticked or left as the record rules say, "None
+of the above" is ticked only when the record says no to every other choice it can see, and "Not applicable (I selected none of
+the above for the prior question)" follows the list before it. A job that goes back keeps its lists in the question bank for
+its employer (one employer however its boards spell it), so the next approval at that employer answers them; a "none" choice
+is never answered alone anywhere else. The record rules also answer: work authorization headings ("U.S. WORK AUTHORIZATION")
+and an employer's support to keep it (sponsorship); U.S. person statuses (a U.S. citizen is none of the others) and an export
+control list's citizen choice; a statement about a sanctioned country (before relocation); the person's own government
+service and a bare "Conflict of interest" heading (no, when no role of the record looks governmental); "City", the state or
+province, the zip of the residence and the working location as city and state; the highest degree's school, degree,
+discipline and end; a signature field (the full name, only under the signature switch) and today's date where the person
+lives; relocation assistance and relocation with no known distance (no: the Matching area never means moving); office days by
+the posting's own place, remote or not (`lib/career-job-place.js` `officeMiles`: its city point or the cities its place
+words name); travel by the new standing answer **Travel for work** (None, or up to 10, 25, 50, 75 or 100%; a first week or
+another short visit fits any choice but None); keeping the camera on in a video interview (the person's since 1.80.7); past employment at every employer
+a question names (one the record names only as a client or account stays the person's); LGBT2QIA+ (from the person's own
+answers since 1.80.7, never declined for them); a few-word consent or policy heading under the Attestations
+switch; and "Where have you learned about X?". A saved answer also answers the same question in other words (case,
+punctuation, "U.S." or "United States" and a few filler words aside, `lib/career-answers-settle.js` `sameWords`). Relatives of
+officials, a financial interest, suspension or debarment, earlier applications or interviews, a start date and essays stay
+the person's. An approval's answers put the questions that stopped this very job first (a packet holds 200, Saved answers
+first), and a job that went back twice and stopped again on a question is the person's only when its latest run carried the
+answer, or after four put-backs whatever it carried. Guarded by `tests/career-apply-record-rules.test.mjs`,
+`tests/career-apply-question-bank.test.mjs` and `tests/career-answers-review.test.mjs`.
+
+**Contact consents are the person's own answers (1.80.4).** Saved answers has three more standing answers, each closed to its
+choices: **Text messages about my applications** (Yes or No; `smsConsent`), **Employers may contact me about other roles** (Yes
+or No; `contactConsent`) and **WhatsApp** (I use WhatsApp or I don't use WhatsApp; `whatsapp`). The record rules answer a
+text-message consent ("I agree to receive text messages", "consent to SMS", "Text me about my application", "Mobile updates")
+from the first; a talent community, future or other roles, keeping the person's details for them, recruiters' outreach, job
+alerts and the employer's newsletter or marketing mail from the second (a consent that names both needs both); and WhatsApp from
+the third: without it, a WhatsApp consent or "Do you use WhatsApp?" is a no (or the list's own words for it), a preferred
+messaging app's list takes its None or Not applicable, and a box for a WhatsApp number is never typed by rule, so an optional one
+stays empty and a required one is the person's; with it, a WhatsApp consent follows the text-message answer. Since 1.80.7 Not
+chosen leaves every such consent to the person, and a recording consent is always theirs (both had been a no chosen for them);
+a yes that also agrees to terms or a privacy policy needs the
+Attestations terms switch, and no yes is given to a consent about a criminal record or to a box for a phone number. Guarded by
+`tests/career-apply-record-rules.test.mjs`, `tests/career-answers-review.test.mjs` and
+`tests/career-answers-review-browser.test.mjs`.
+
+**A newer approval replaces a paused run (1.80.5).** A job holds one assisted-application run at a time. A newer approval of
+other documents (the person's own, Fill in several's, Apply for me's, or the answers taken before a first start) replaces the
+run holding the job when nothing of it is on the computer and no Submit was pressed: an approval that never started ("Replaced
+by a newer approval before it started. Nothing was submitted.") and a run Career paused at its wait for the person ("Replaced by
+a newer approval while it was paused. Nothing was submitted."). The replaced run is stopped with those words and names the newer
+run (`replacedBy`, also on its stopped event); the newer run names it (`replaces`). A run that is queued, running, waiting for the
+person on the computer, or at Ready (filled, waiting for the person's own Submit) still holds the job, and another approval is
+refused with `run_conflict` until it ends or is stopped; so is one whose record says Submit was pressed. **Go on** on a replaced
+run is refused ("This application was replaced by a newer approval of the job, so it cannot go on. Nothing was submitted. Open
+the job again to go on with the newer approval."). Answers to review keeps the questions the replaced run raised with its job
+until the newer approval starts, so an answer given there goes with it; once answered, the job is not given it back again. Didn't
+go through lists the newer approval, not the run it replaced. Guarded by `tests/career-apply-replace.test.mjs`.
+
+**The limit on one employer holds in Fill in several and Answers to review (1.80.6).** **Most applications to one employer**
+(Apply for me's setting, 2 unless the person chose another, whether Apply for me is on or off) also holds where Career puts a
+job in line by itself. Before Fill in several starts a job Career put in line on its own (Apply for me, Answers to review
+putting it back, or an entry kept before entries were marked), it counts that employer's applications already sent and this
+queue's jobs already started there (submitted, on the computer, waiting for the person, at Review; an approval that ran out
+before it started is not one). When they fill the limit the job ends **skipped** with the jobs that fill it ("Career applies to
+at most 2 jobs at Example Data, and these fill it: Office Manager (sent), Operations Lead, Partner Programs (sent)."), its approval that never started is stopped with the same words (the job's page and Didn't go through say
+them), and the queue goes on to the next job. A job the person approved into Fill in several themselves is theirs and starts.
+Each new entry names who put it in line (`by`: `you`, `apply-for-me` or `answers-to-review`); an entry with no marker reads as
+Career's own, since a wrong skip costs one Approve again while a wrong start sends an application that cannot be taken back.
+Answers to review's put-back honours the limit too, also counting the queue's jobs waiting there and the ones it sends back
+first: a job past it is not put back, its paused run stays as it is, and the answer's card says "Not put back: <job> (<the
+same words>)."; such a job takes none of the ten a press or a refresh may put back (`lib/career-employer-limit.js`). Guarded
+by `tests/career-apply-employer-limit.test.mjs` and `tests/career-answers-review-browser.test.mjs` (1440x900 and 412x915).
+**Career never answers with something the person did not give (1.80.7).** Self-identification takes only the person's own
+standing answers on Saved answers. A blank one (**Ask me each time**) is never a decline: the record rules leave the question to
+the person, and the kernel, which is handed no decline wordings any more (no site profile in `lib/apply-profiles` names one, and
+an approval made before 1.80.7 loses its list before its first start, `career-apply-packet.js` `withAnswers`), asks the person
+for a required one and leaves an optional one blank. Each self-identification answer offers **Prefer not to say**, the person's
+own choice, which takes the form's prefer-not option (or "I don't wish to answer" in a box). Three new standing answers, each
+closed to its choices: **Sexual orientation** (`sexualOrientation`: Heterosexual/Straight, Gay or Lesbian, Bisexual, Another
+orientation, Prefer not to say), **Transgender** (`transgender`: No, Yes, Prefer not to say) and **Pronouns** (`pronouns`:
+He/him, She/her, They/them, Prefer not to say), kept as `sexual_orientation`, `transgender` and `pronouns`; none is a packet fact.
+The record rules map each to the form's own wording ("Heterosexual or straight", "Straight / Heterosexual", "No, I am not
+transgender", "He/Him/His", and Lever's pronoun check boxes, the person's own set ticked and the rest left), and answer
+"Do you identify as a member of the LGBTQ+ community?" yes when either answer says so and no only when both say no. Gay or
+Lesbian takes only a list's combined choice, Another orientation only a list that names no other orientation, a race "not
+Hispanic or Latino" only a person whose Hispanic or Latino answer is No, a transgender choice of a gender list only a person who
+said they are transgender, and the sex assigned at birth only a person who said they are not; "Are you transgender or
+non-binary?" is never a no, and needing an accommodation is no disability status. The same audit: how the person heard about
+the job is their own answer or theirs to give (no "Company careers website" for a person who gave none, nor a source their
+answer does not name); an "Other, please specify" box is no longer typed N/A; an in-person interview and keeping the camera on
+are the person's; a location list's North America or Americas is only for a person whose country is in it. Guarded by
+`tests/career-apply-record-rules.test.mjs`, `tests/career-apply-sites.test.mjs`, `tests/career-apply-packet.test.mjs`,
+`tests/career-apply-flags.test.mjs`, `tests/career-answers-review.test.mjs` and `tests/career-answers-review-browser.test.mjs`.
+
+**No answer the person never gave, from the sent-answers audit (1.80.7).** A pay figure is never copied into another question (the record
+rule that copied one saved figure into the others is gone; since 1.80.9 a pay question takes the answer best practice gives from the range the employer lists, below), and a pay figure the person gives, like a written answer, goes only to the jobs it
+was given or approved for, so another job's pay question is answered from that job's own posting or goes to Answers to review. A written answer is sent only for a job the person approved
+it for (`lib/career-apply-written.js`): an answer approved on Answers to review keeps the jobs it was approved for, an answer
+typed on a card the job it was typed for (`jobs` on the saved answer), and any other job's packet, the answers taken before a
+queued job's first start, the record's answers and Answers to review leave it to the person, who approves it again for that
+job; with **Answer written questions without my review** on, every job may use it. "Why us" is no longer the job's cover
+letter in Career's words. A text-message, talent-community, marketing or WhatsApp consent no standing answer settles, and every
+interview or call recording, is the person's. "Do you have experience with X?" is a yes only when the record names everything
+the question names, to its end, and such a question is never read as the job's office days; "First and Last Name" takes the
+whole name. Saved answers also has **Website** and **GitHub** (`website`, `github`), open boxes in the person's own words that reach
+the packet as `links.website` and `links.github`, ahead of any link the résumé record holds; blank, the question is the person's. Guarded by `tests/career-apply-record-rules.test.mjs`, `tests/career-apply-bank.test.mjs`,
+`tests/career-apply-for-me.test.mjs`, `tests/career-answers-review.test.mjs` and `tests/career-answers-review-browser.test.mjs`.
+
+**Answers from the record while the form is open (1.80.8).** When the kernel's run of an approved application meets a
+question nothing in its packet answers, it asks Career before it raises the card: `POST /apply-settle`, the route the manifest
+declares as `applyCardSettle`. Only the kernel's own run is answered (its `x-oshal-trigger: apply-run` mark; a browser's request
+is refused before anything is read), only for one of the person's own runs being filled in now, of that attempt and job, and a
+card whose id is the one the kernel derives from that run and the question's id. Career answers from the person's Saved
+answers first (every one of them, their answers given in Answers to review too, a written or pay answer only for the jobs it
+was given for), then the record rules, over that job's person view (`lib/career-apply-settle.js` over
+`lib/career-answers-settle.js`): the option's exact words for a list or the words for a box, and the rule that gave it. A fact
+the record does not hold, a check that a person is human and a month card are `none`, and the card waits for the person as
+before. Each answer given this way is listed under **Answered automatically** in Answers to review ("From your record" or
+"From your Saved answers"), where **Change answer** keeps the person's own words from then on, and is kept in the question bank
+so the next approval's packet carries it. Answers to review keeps at most 200 questions, the oldest answered from the record
+going first, so an open question is never pushed out. Logged: the run, the question's id, the status and the rule, never an
+answer. Guarded by `tests/career-apply-settle.test.mjs`; the kernel's side is the kernel's
+`crates/oshald/tests/orbit_apply_run_settle.rs`. An older kernel ignores `applyCardSettle`, and its runs raise their cards as
+before.
+
+**Salary questions answer from the range the employer lists (1.80.9).** The owner asked Career to answer salary the way best practice
+says, using the range the employer lists (research and sources: `oshal-handover/lanes/career-salary-answers-research-2026-11-28.md`).
+`lib/career-apply-salary.js` reads a posting's ranges once for the person view (`job.pay`): the form's own words first, then the posting's
+words (each range with the words that introduce it or a place said after it, its unit, its currency, base pay or on-target earnings, a contract
+rate), then the job row's range when the employer's listing filled it (never Career's own estimate, never an Ashby summary of several zones).
+The person's range is the one naming their city, else their state as a whole, else all other U.S. locations, else a national range, else the
+one range with no place; zones named only by number, other places only, or two different ranges for them mean none (an on-site job takes
+its own place's zone). Career asks three quarters of the way up the person's range, never above its top (the middle of a national range the
+posting says depends on location): a list takes the option that holds that figure, a box that takes only numbers the figure, any other box
+the figure to the top ("$188,000 - $200,000"), and "Does this range work for you?" Yes. With no range for the person a box takes "Open to
+discussing based on the full compensation package" and a list its negotiable choice; a number is theirs. Current or past pay, the least or
+most they would take, a contract rate the posting does not list, a number in another unit and total pay where only base pay is listed (in a
+number or a list) are always theirs, and so is every other pay question of a job they answered themselves; their own answer to the question
+itself always wins. Each answer says which range it came from, and Answers to review shows it under the answer, each job's own. Guarded by
+`tests/career-apply-salary.test.mjs` and `tests/career-apply-salary-review-browser.test.mjs`.
+
+**Apply for me (1.80.0).** Saved answers has an **Apply for me** card under How Career fills in a form. Its one switch is off
+by default, and its own words say that turning it on is the person's approval for each job Career picks under the rules the
+card lists, and that Submit follows their Submit setting (named as it is now). With it on, Career keeps Generate again and
+Fill in several fed from the person's saved jobs with no page open, in the `career-apply-queue` schedule's step
+(`POST /apply-batch/tick`; `lib/career-apply-for-me-step.js` after the queue moves on). It chooses saved jobs not applied, not
+in Fill in several and not ended in this run (since the switch was last turned on), inside the Matching rules: remote, or within
+the person's distance of home, never one that would mean moving; a role naming a place in another country than the person's
+is left out (`lib/career-job-country.js`), as is a posting with no online application (an address on a feed's placeholder
+host such as `www.ats.com`, a bare home page, or the employer's own home page). The rest go best fit first, the newest posting
+first among equal fits; the same employer with the same title is one job; **Most applications to one employer** (2 by
+default) counts the ones sent and waiting, with the employer's names folded ("Anduril" and "Anduril Industries" are one), so
+the best fits fill it; a Workday or BrassRing job waits ("Needs your account on Workday.") until **My Workday account is
+ready** or **My BrassRing account is ready** is on (`lib/career-apply-for-me.js`). Of the next 40 chosen jobs, one whose
+documents are not today's goes into Generate again; one whose documents are fresh is approved into Fill in several with its
+exact packet through the queue's own approval while fewer than five wait, logged by Apply for me on its run, in the queue and
+on the job's page. Each job left out is listed on My jobs > Didn't go through as "Not applied: <reason>". Fill in several or
+Generate again paused or stopped by the person gets nothing added, and while another Career run holds the person's store the
+tick answers `409 career_run_in_progress` (the kernel's scheduler records it as a skipped tick). Before a queued job's first
+start, a packet whose letter is dated an earlier day or whose documents were written under an older `DOCUMENTS_REVISION` is
+refused and written again; otherwise the job keeps its packet and is approved again with the answers the person's Saved
+answers and record give now when they differ. The setting is `apply_for_me` in `apply_profile.json`, the step's record
+`apply-for-me.json`. Guarded by `tests/career-apply-for-me-rules.test.mjs`, `tests/career-apply-for-me.test.mjs` and
+`tests/career-apply-for-me-browser.test.mjs` (1440x900 and 412x915).
+
+**Documents checked against the record before every approval (1.80.0).** No job is approved unless its résumé and cover
+letter match the person's own record. Every approval (Apply for me's, and the person's own press through `POST /apply-runs`,
+`POST /apply-batch` or Answers to review) runs `lib/career-documents-check.js` as its last check before the approval is
+recorded, and Fill in several runs it again before a queued job's first start. It reads the text the documents are rendered
+from (the packet's `application.json` and the letter's date in `CoverLetter.html`) against `career_db.json` as it is now:
+each role's dates as the résumé formats them, no role listed twice, the letter dated today in its zone, every years claim the
+person's own figure (`engine/jobhunter/documents_check.py` over `years_truth.enforce`, generation's own rule) and their name
+and email. A failure names the problems and puts the job in Generate again once; documents written again that still fail are
+refused with "Career’s documents did not match your record: <problems>" and listed on Didn't go through until documents that
+match clear it. A check that cannot run approves nothing. Guarded by `tests/career-documents-check.test.mjs`.
 
 **Expanded experience on Work history (1.68.4).** A person's client engagements and client accounts were always in their
 main résumé (`career_db.json`: `project_ledger`, each `{project, role, industry, duration_months, tech, public}`, and
@@ -1598,3 +1829,14 @@ kernel platform export).
 <!-- CHANGE LOG: 27 | maintainer@emeraldcoastsystemsgroup.com | Document 1.69.0: the swipe deck that is the phone layout of New matches (Pass, Save, a real Undo, More), the address /mobile handing off to it, and their guards. -->
 <!-- CHANGE LOG: 28 | maintainer@emeraldcoastsystemsgroup.com | Document 1.77.5: an employer's confirmation that names the employer and no job is linked to the one application there from that hour; a rejection, interview or offer still needs the job title. -->
 <!-- CHANGE LOG: 29 | maintainer@emeraldcoastsystemsgroup.com | Document 1.79.0: Answers to review, its drafts from the record, Approve putting jobs back in Fill in several, the switch, the schedule, the routes and their guards. -->
+<!-- CHANGE LOG: 30 | maintainer@emeraldcoastsystemsgroup.com | Document 1.79.1: Answers to review settles what Saved answers and the record answer before showing a question, puts a job whose every question is settled back in Fill in several, and lists record answers under Answered automatically; the two new standing answers and the record-rule wordings, and their guards. -->
+<!-- CHANGE LOG: 31 | maintainer@emeraldcoastsystemsgroup.com | Document 1.79.3: the code a site sends after Submit, read from the mail with the job site's own sending domains (`mail` in a profile) or typed on a code card on Answers to review, never kept. -->
+<!-- CHANGE LOG: 32 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.0: Apply for me, its setting and words, the rules that choose the next jobs, the step in the career-apply-queue tick, Didn't go through's not applied rows, the start-time refresh of old work, the documents checked against the record before every approval, and their guards. -->
+<!-- CHANGE LOG: 33 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.2: an employer's receipt keeps its job Applied however much of it describes the stages to come; an interview needs an invitation to the person, a scheduling link or a calendar invitation. -->
+<!-- CHANGE LOG: 34 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.3: a list of check boxes read back as one question and kept for its employer, the record rules' new wordings, Travel for work, a saved answer in other words, this job's questions first in its packet, the put-back limit counting only runs that carried the answer, and their guards. -->
+<!-- CHANGE LOG: 35 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.4: three contact standing answers on Saved answers (Text messages about my applications, Employers may contact me about other roles, WhatsApp), the consents and WhatsApp questions the record rules answer from them, and Not chosen leaving every answer as before. -->
+<!-- CHANGE LOG: 36 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.5: a newer approval replaces a paused run as it replaces one that never started, the states that still hold a job, Go on's refusal on a replaced run, the replaced run's questions kept with its job in Answers to review, Didn't go through listing the newer approval, and their guard. -->
+<!-- CHANGE LOG: 37 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.6: the limit on one employer holds where Career puts a job in line by itself, at the start in Fill in several and in Answers to review's put-back, the marker on each entry and the reading of an entry with none, and their guards. -->
+<!-- CHANGE LOG: 38 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.7: Career never answers with something the person did not give: self-identification only from the person's own standing answers (blank asks, Prefer not to say is their choice), the three new answers, no decline wordings handed to the kernel, the audit's other answers that are now the person's, and the sent-answers audit's: no pay figure by rule, a written answer only for the jobs it was approved for, no why-us letter, consents only from standing answers, and experience and name fixes. -->
+<!-- CHANGE LOG: 39 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.8: a question the person's record answers is answered while the form is open (POST /apply-settle, applyCardSettle), each answer listed under Answered automatically and kept in the question bank, and its guard. -->
+<!-- CHANGE LOG: 40 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.9: a salary question answers the way best practice says from the range the employer lists (lib/career-apply-salary.js): where the range comes from, which is the person's, the figure and the field, the no-range words, what stays the person's, and the range named on Answers to review. -->

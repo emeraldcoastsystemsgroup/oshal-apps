@@ -8,6 +8,7 @@
  * 2 | maintainer@emeraldcoastsystemsgroup.com | 1.70.0: a run approved but not started on the computer (its start was refused) reads Not started yet with Go on, instead of Opening the form forever.
  * 1 | maintainer@emeraldcoastsystemsgroup.com | 1.70.0 (Fill it in on my Chrome, design APPLY-ORBIT 5.1): what Step 3 · Send shows of an assisted application. Fill it in on my Chrome is offered when the person's Job Apply device (the one they chose, else their only connected Open Swarm Orbit computer that can) reports the feature browser-apply. Its approval screen lists the exact files with their versions and which one is uploaded, the facts Career may type, the jobs on this résumé with their dates (a year alone says Career asks for the months), education, the saved answers Career may use, the site, the computer and the stop at Review, then Approve and start. A run reads as one line each: Opening the form, Waiting for you to sign in, Uploading your résumé, My Information: 3 fixed, Needs your answer (the kernel's question card inline, read from GET /api/apply/cards in the person's own session: the card's exact words, its options or a text box, Keep this answer for next time, Answer and I'll answer it on the page; what he kept is handed to Career's POST /apply-runs/:id/kept), Ready for you to submit, Submitted by you, Not seen yet, Paused (Go on), Stopped (why); Stop ends it through the kernel's own ticket cancel.
  * 9 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0: answerCard(id, {option}|{answer}) gives a card the answer the person's own record settled (POST /apply-runs/:id/record-answers), in their own session, without Keep: it is read from the record again each time.
+ * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me: a run the person's Apply for me setting approved says so on the job's page, Approved by Apply for me with when, and Approved again with your answers as they are now when Fill in several approved the same packet again before it started.
  */
 (()=>{'use strict';
  const API='/api/career-hunter',MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -66,6 +67,12 @@
    :`<label>${esc(ask.question)}<textarea data-card-answer rows="2" maxlength="4000"></textarea></label>`;
   return `<div class="notice assist-card" data-card="${id}" role="group" aria-label="Needs your answer"><p><b>Needs your answer</b></p><p class="assist-question">${esc(view.cardText||ask.question)}</p>${input}<label class="choice"><input type="checkbox" data-card-keep><span>${esc(ask.keep||'Keep this answer for next time')}</span></label><div class="actions"><button type="button" class="btn primary" data-action="assist-answer" data-card="${id}">Answer</button><button type="button" class="btn" data-action="assist-on-page" data-card="${id}">${esc(ask.onPage||'I’ll answer it on the page')}</button></div></div>`;
  }
+ /** @description Who approved the run, when it was not the person's own press: their Apply for me setting. @param {object} run @returns {string} Markup, or ''. */
+ function approvedBy(run){
+  if(run.approvedBy!=='apply-for-me')return '';
+  const when=new Date(run.approvedAt),said=Number.isNaN(when.getTime())?'':' on '+when.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<p class="hint" id="assistBy">Approved by Apply for me${esc(said)}${run.approvedAgain==='answers'?', and approved again with your answers as they are now before it started':''}.</p>`;
+ }
  const HEADING={approved:'Not started yet',queued:'Opening the form',running:'Career is filling in the form',ready:'Ready for you to submit',
   submitted:'Submitted by you',not_seen:'Not seen yet',paused:'Paused',failed:'Your computer stopped',stopped:'Stopped'};
  /**
@@ -84,7 +91,7 @@
   const actions=[moving?btn('Stop','assist-stop'):'',run.status==='approved'&&!run.expired?btn('Go on','assist-go-on',true):again?btn('Go on — fill in again from where it was','assist-go-on',true):'',run.status==='not_seen'?btn('I applied','applied',true):'',
    ['stopped','failed','not_seen'].includes(run.status)||run.expired?btn('← Other ways to send','assist-other'):''].join('');
   const picture=run.status==='submitted'&&run.confirmationFile?`<figure><img style="max-width:100%" src="${API}/apply-runs/${encodeURIComponent(run.id)}/confirmation" alt="The employer’s confirmation"><figcaption>The employer’s confirmation, kept by Career.</figcaption></figure>`:'';
-  return `<section class="assist-run" id="assistRun" aria-live="polite"><h2 id="assistState">${esc(heading)}</h2>${line?`<p id="assistLine">${esc(line)}</p>`:''}${remembered}${pages}${cards.map(cardView).join('')}${picture}<div class="actions">${actions}</div><div id="applyReceiptHost"></div></section>`;
+  return `<section class="assist-run" id="assistRun" aria-live="polite"><h2 id="assistState">${esc(heading)}</h2>${line?`<p id="assistLine">${esc(line)}</p>`:''}${approvedBy(run)}${remembered}${pages}${cards.map(cardView).join('')}${picture}<div class="actions">${actions}</div><div id="applyReceiptHost"></div></section>`;
  }
  async function request(path,body){return window.CareerSubmit.request(path,body);}
  /** @description The job's latest run, or null. @param {number} postingId @returns {Promise<object|null>} */

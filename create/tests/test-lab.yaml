@@ -33,6 +33,7 @@
 # 28 | maintainer@emeraldcoastsystemsgroup.com | Register fourteen-module discovery parity and actual CAD/LoRA Home/New access, navigation and owner-summary guards without a browser, CAD engine or training job.
 # 29 | maintainer@emeraldcoastsystemsgroup.com | UX audit 2026-11-06 (create--create-editor): register the editor's app row, autosave, Insert, bar-only tool options, one Format inspector and 16 px offset browser proof at 412x915 touch and 1440x900.
 # 30 | maintainer@emeraldcoastsystemsgroup.com | UX audit 2026-11-06: New merges into Home as a sheet; register the Home cards unit case (meta in words, match counts, planned controls, Blank starts, skeletons) and restate the workspace and New expectations for the merged Home.
+# 31 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tools create-list-projects and create-export-document on their backing editor-api case (AGY-24).
 # 31 | maintainer@emeraldcoastsystemsgroup.com | Roger, 2026-11-17 02:22Z (production): register create-concierge-entry, Create's Image editor and Portrait screens inside the shipped Today page, where every concierge entry a person sees is pressed for real and must open the one chat window as that screen's own application's concierge.
 # 32 | maintainer@emeraldcoastsystemsgroup.com | 1.20.4: register editor-text-styling-browser (CREATE-TOOL-CREATE-04) covering text styling controls, double-click in-place canvas typing, PNG/SVG export, and concierge apply-edits.
 # 33 | maintainer@emeraldcoastsystemsgroup.com | Quote the case editor-flip-browser expected line in single quotes. The plain value held ": ", so the kernel's serde_yaml refused the whole catalog ("the catalog is not valid YAML") and this package's Test Lab showed no case; js-yaml and PyYAML refused it too. The text is unchanged and no case was added or removed.
@@ -764,8 +765,9 @@ cases:
   - id: editor-api
     name: Owned image project HTTP boundary
     purpose: >-
-      Exercise the compiled Express routes and raster normalization against isolated verified actors and a
-      transactional store double.
+      Exercise the compiled Express routes (including create-list-projects on GET /api/create/projects and
+      create-export-document on GET /api/create/projects/{id}/export) and raster normalization against isolated
+      verified actors and a transactional store double.
     level: integration
     runner:
       kind: external
@@ -774,7 +776,7 @@ cases:
         - tests/project-api.test.mjs
     expected:
       - A refused agent project answers 400 with the editor validator's reason in detail, before any query.
-      - Only the active framework actor establishes ownership, including multipart continuation.
+      - Only the active framework actor establishes ownership, including create-list-projects, create-export-document, and multipart continuation.
       - Invalid inputs, denied operations and failed transactions do not become successful writes.
     prerequisites:
       - runner:node

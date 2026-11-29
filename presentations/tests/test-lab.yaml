@@ -28,9 +28,39 @@
 # 24 | maintainer@emeraldcoastsystemsgroup.com | 2.20.11: extend transient-export.test.mjs to verify optional paragraph borderBottom, tabRight and native OOXML tab runs across DOCX, PDF and RTF exports.
 # 25 | maintainer@emeraldcoastsystemsgroup.com | 2.20.12 (CREATE-TOOL-PRESENTATIONS-08): register speaker-notes covering on-screen speaker notes under each slide, native PPTX notesSlide export/import, Edit & regenerate / reopen persistence, `page` patch and Guide `update_slide` contracts, and Chromium 1440x900 + 412x915 verification.
 # 26 | maintainer@emeraldcoastsystemsgroup.com | 2.20.13 (CREATE-TOOL-PRESENTATIONS-04, -15, -20): register tool-parity-22013 covering presentations-create-workbook real OOXML .xlsx generation, cover subtitle on screen and in exports/reopen/Guide set_subtitle, and Send to Slack UI + presentations-send-slack explicit confirmation contract.
+# 27 | maintainer@emeraldcoastsystemsgroup.com | Register office-editing-contract, office-list-documents, office-read-model-part, office-export-document, office-list-shares, office-collaborate-document, office-share-document, and office-revoke-share on read-does-not-write and office-rp-01-07.
 # -----------------------------------------------------------------------------
+# 28 | maintainer@emeraldcoastsystemsgroup.com | Register on-demand real-PDF Unicode acceptance; current silent substitution remains an explicit open review failure.
+# 29 | maintainer@emeraldcoastsystemsgroup.com | Strengthen the real PDF Unicode acceptance with embedded subset/pixel evidence, all Office kinds, concurrent isolation and explicit missing-glyph refusal.
 version: 1
 cases:
+  - id: pdf-unicode-export
+    name: Office PDF preserves visible Unicode text
+    purpose: >-
+      Run node presentations/tests/pdf-unicode-acceptance.mjs --execute with pinned
+      Office dependencies on NODE_PATH and Poppler tools available. Independently
+      decode actual Word/PowerPoint/Excel PDFs, embedded subsets and rendered glyph
+      pixels for ASCII, Latin, CJK, astral, Greek/Cyrillic and escaping controls.
+      Cover headers, footers, metadata, the workbook astral truncation boundary,
+      concurrent export isolation and explicit missing-glyph refusal.
+      OSHAL_OFFICE_PDF_ACCEPTANCE_OUTPUT optionally retains unique proof artifacts.
+    level: integration
+    runner:
+      kind: external
+      scope: package
+      files: [tests/pdf-unicode-acceptance.mjs]
+    expected:
+      - The actual ASCII PDF control decodes exactly, then Latin and CJK/astral text round-trip without silent question-mark substitution.
+      - Covering fonts are actually embedded as subsets and independent glyph rasters contain ink distinct from the question-mark control.
+      - All Office kinds and concurrent outputs retain their own Unicode maps; unknown glyphs refuse instead of silently corrupting text.
+      - A failure reports the input, independently decoded output and artifact hashes; it never skips an assertion or substitutes a renderer.
+    prerequisites: [runner:node, runtime:office-pinned-node-dependencies, runtime:poppler-pdftotext, runtime:poppler-pdffonts, runtime:poppler-pdftoppm, runtime:poppler-pdfinfo]
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Remove only the unique temporary directory unless an explicit proof output root retains its new unique child. No account, database or provider is used.
+    limits: {timeoutMs: 60000, maxMemoryMb: 512}
+    installation: never
   - id: routing-words
     name: AI Office routing words
     purpose: Keep the words people use for a PowerPoint deck or a Word document declared on deck-builder, which holds the create tools.
@@ -732,6 +762,7 @@ cases:
       - Mobile view reflows Word pages to frame width without mutating the document model, supports editing and restores page layout when switched off.
       - Two-person forced-RLS sharing enforces view, comment and edit roles, blocks cross-tenant access, revokes cleanly and records immutable access audit entries.
       - Leaving the editor page (pagehide, phone and desktop) runs its cleanup without an error; the concierge, the document session and the editor foundation are released and no page error is reported (2.20.7).
+      - Tool routes for office-collaborate-document, office-list-shares, office-share-document, and office-revoke-share enforce role bounds, owner isolation, and revision checks.
     prerequisites:
       - runner:node
       - runtime:chromium
@@ -747,8 +778,9 @@ cases:
   - id: read-does-not-write
     name: Presentations GET routes never write SQL or mirror files
     purpose: >-
-      Drive every Presentations GET route (editor documents list, document read, model-part, selection-part, shares, export,
-      revision content, permissions, editing-contract, home-summary, smoke, and legacy section reads) against a reader-admitted
+      Drive every Presentations GET route (office-list-documents, document read, office-read-model-part,
+      selection-part, office-list-shares, office-export-document, revision content, permissions,
+      office-editing-contract, home-summary, smoke, and legacy section reads) against a reader-admitted
       SQL harness and mounted OSHAL_PACKAGE_DATA_DIR mirror.
     level: unit
     runner:
@@ -760,6 +792,7 @@ cases:
       - Every GET route executes under BEGIN READ ONLY with zero INSERT, UPDATE, DELETE, CREATE, ALTER, or advisory lock statements.
       - Collaborator mirror revisions are overlaid in memory on GET without backfilling SQL or mutating mirror files on disk.
       - Owner document reads, missing-document 404s, share listings, and txt/pptx exports write zero office_editor_share_audit or office_editor_exports rows.
+      - Read-only tool routes office-editing-contract, office-list-documents, office-read-model-part, office-export-document, and office-list-shares answer cleanly with zero SQL mutations.
     prerequisites:
       - runner:node-test
     sideEffects: none

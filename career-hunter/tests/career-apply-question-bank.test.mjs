@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (design career-self-improving-applications-2026-11-27 part 3): lib/career-apply-question-bank.js on a made-up person's real store folder. Proved: the questions the job on the computer waits on are recovered from the kernel's work record as Career keeps it (the waiting words and the open card ids), each under the exact question id whose card id the kernel derives from that run, a question whose words hold " / " included, and nothing a card id does not confirm; questions are kept once each with their longest options and the jobs they stopped; the answers the record gives them skip what Saved answers already answer, give an option's exact words, and leave a bot check and an unsettled question out; the cards a page reads are answered only when they are this run's.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: the questions that stopped this very job come first in its approval's answers (the packet keeps 200), a saved answer kept in other words answers the same question, a list of check boxes a run waited on is kept for the job's employer and answered as one question at that employer only (never a "none" choice alone elsewhere), and a run's cards that are one list's choices are answered as the list; the kept lists never make the bank too large to read. Each case fails on 1.80.2.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,4 +73,49 @@ test('the cards a page reads are kept and answered only when they are this run\'
   const out = bank.cardAnswers(folder, { id: RUN, postingId: 7 }, cards, PERSON);
   assert.deepEqual(out, [{ card: mine, option: 0, rule: 'eligibility-authorized' }], 'the other run\'s card and the bot check get nothing');
   assert.deepEqual(bank.read(folder).questions.map((item) => item.text).sort(), [AUTHORIZED, 'What is 2 + 2?'].sort(), 'this run\'s two questions are kept; the other run\'s card is not');
+});
+
+test('1.80.3: the questions that stopped this job come first, and a saved answer in other words answers the same question', () => {
+  const folder = dir('this-job-first'), others = Array.from({ length: 3 }, (_, n) => `Are you willing to relocate to office number ${n}?`), mine = 'Are you authorized to work in the U.S.?';
+  bank.remember(folder, others.map((text) => ({ id: ids.questionId(text, 'radio'), text })), 7);
+  bank.remember(folder, [{ id: ids.questionId(mine, 'select'), text: mine, options: ['Yes', 'No'] }], 8);
+  assert.equal(bank.answersFor(folder, { ...PERSON, postingId: 8 }, new Set())[0]?.text, mine, 'job 8\'s own question before the older questions of job 7');
+  assert.equal(bank.answersFor(folder, { ...PERSON, postingId: 7 }, new Set())[0]?.text, others[0]);
+  const savedOnly = { ...PERSON, standing: {}, saved: [{ text: 'Are you currently authorized to work in the United States?', value: 'Yes' }] };
+  assert.deepEqual(bank.answersFor(folder, savedOnly, new Set()).find((item) => item.text === mine), { id: ids.questionId(mine, 'select'), text: mine, value: 'Yes', rule: 'saved-answer-same-words' });
+});
+
+test('1.80.3: a list of check boxes a run waited on is kept for its employer and answered as one question there only', () => {
+  const folder = dir('lists'), RUN_A = '22222222-2222-4333-8444-555555555555';
+  const choices = ['Ordinarily a resident of Russia or Belarus and not willing to relocate for a Example Data role', 'None of the above', 'U.S. citizen', 'U.S. permanent resident (Green Card holder)',
+    'None of these apply to me', 'Not applicable (i.e., I selected “none of the above” for the prior question)'];
+  const text = `Example Data asks you in Approvals: ${choices.join(' / ')}. Career types your answer in for you.`;
+  const run = { id: RUN_A, postingId: 8, company: 'Example Data', live: { reason: { kind: 'question', text }, cards: choices.map((one) => card(RUN_A, one, 'checkbox')) } };
+  const waited = bank.waiting(run);
+  assert.equal(waited.length, choices.length);
+  bank.remember(folder, waited, run.postingId, run.company);
+  const kept = (words) => bank.read(folder).questions.find((item) => item.text === words).lists['example data'];
+  assert.deepEqual(kept('None of the above'), [choices.slice(0, 2)], 'its own list, for its employer');
+  assert.deepEqual(kept(choices.at(-1)), [choices.slice(0, 2), choices.slice(2)], 'its own list and the one before it, which it answers by');
+  const citizen = { ...PERSON, standing: { ...PERSON.standing, citizenship: 'U.S. citizen' } };
+  const value = (person, words) => bank.answersFor(folder, person, new Set()).find((item) => item.text === words)?.value;
+  const there = { ...citizen, job: { ...citizen.job, company: 'Example Data Inc' } };
+  assert.deepEqual(choices.map((one) => value(there, one)), ['No', 'Yes', 'Yes', 'No', 'No', 'Yes'], 'one question each list, at the same employer however spelled');
+  const elsewhere = { ...citizen, job: { ...citizen.job, company: 'Sample Freight' } };
+  assert.deepEqual([value(elsewhere, 'None of the above'), value(elsewhere, choices.at(-1)), value(elsewhere, 'U.S. permanent resident (Green Card holder)')], [undefined, undefined, 'No'],
+    'another employer: no "none" choice alone, a status anywhere');
+  const cards = choices.map((one) => ({ id: card(RUN_A, one, 'checkbox'), questionId: ids.questionId(one, 'checkbox'), question: one, options: [] }));
+  assert.deepEqual(bank.cardAnswers(dir('cards-lists'), run, cards, citizen).map((item) => item.answer), ['No', 'Yes', 'Yes', 'No', 'No', 'Yes'], 'a run\'s cards that are one list\'s choices, answered as the list');
+});
+
+test('1.80.3: the kept lists never make the bank too large to read: the oldest questions\' lists go first', () => {
+  const folder = dir('bounded'), long = (n, m) => `Choice ${n}-${m} ` + 'x'.repeat(280);
+  const items = Array.from({ length: 500 }, (_, n) => ({ id: ids.questionId(`Question ${n}`, 'checkbox'), text: `Question ${n}`, type: 'checkbox',
+    lists: [Array.from({ length: 20 }, (_, m) => long(n, m)), [`Question ${n}`, ...Array.from({ length: 19 }, (_, m) => long(n, m + 20))]] }));
+  for (const employer of ['Example One', 'Example Two', 'Example Three']) bank.remember(folder, items, 7, employer);
+  assert.ok(fs.statSync(path.join(folder, bank.FILE)).size <= 768 * 1024, 'within the bank\'s own limit');
+  const kept = bank.read(folder).questions;
+  assert.equal(kept.length, 500, 'every question kept');
+  assert.deepEqual(Object.keys(kept.at(-1).lists).sort(), ['example one', 'example three', 'example two'], 'the newest keeps its lists');
+  assert.deepEqual(kept[0].lists, {}, 'the oldest gave its lists up first');
 });

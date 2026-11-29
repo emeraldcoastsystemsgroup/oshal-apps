@@ -6,6 +6,7 @@
  * 2026-08-06 00:10:00 | maintainer@emeraldcoastsystemsgroup.com   | Mutation-proof the catalog gate against version/source drift, missing and phantom entries, duplicate ids, and the retired schema URL using isolated temporary stores; prove every package job waits for both store contract gates.
  * 2026-09-16 00:00:00 | maintainer@emeraldcoastsystemsgroup.com   | Require the catalog-parity job to run the dependency-mirror mutation suite too, so the guard that keeps marketplace.json's dependency block generated cannot be dropped from CI without this suite going red.
  * 2026-09-16 12:00:00 | maintainer@emeraldcoastsystemsgroup.com   | The fixture carries the audit binding a real entry has, plus mutation cases for a drifted and a missing record — the exact shape that let calendar 1.1.0 ship against a 1.0.0 stamp and made every install of it fail closed while this gate stayed green.
+ * 2026-11-28 03:32:00 | maintainer@emeraldcoastsystemsgroup.com   | Add mutation tests for manifest-to-catalog description parity (AGY-14): drifted catalog or manifest descriptions across plain, folded, literal, and quoted YAML scalars, missing descriptions, scoped/self-expiring exemptions, and full-store parity against js-yaml.
  */
 
 import test from 'node:test';
@@ -14,7 +15,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalogProblems, CURRENT_SCHEMA } from './check-catalog.mjs';
+import {
+  catalogProblems, CURRENT_SCHEMA, DESCRIPTION_PARITY_EXEMPT, readManifestDescription,
+} from './check-catalog.mjs';
 
 const AUDIT_SHA = 'a'.repeat(40);
 
@@ -33,6 +36,7 @@ function createFixture(t) {
     'name: example',
     'suite: ai-engineering # reviewed shelf',
     'displayName: Example App',
+    'description: Example application for catalog parity checks.',
     'version: 1.2.3',
     'source:',
     '  type: git-subdir',
@@ -56,6 +60,7 @@ function createFixture(t) {
       name: 'example',
       suite: 'ai-engineering',
       displayName: 'Example App',
+      description: 'Example application for catalog parity checks.',
       version: '1.2.3',
       source: { ...SOURCE },
       audit: { record: 'audits/example.json', sourceSha: AUDIT_SHA },
@@ -153,4 +158,76 @@ test('a missing audit record fails the gate', (t) => {
   const { root } = createFixture(t);
   fs.rmSync(path.join(root, 'audits', 'example.json'));
   assert.deepEqual(checkFixture(root), ['example: audits/example.json is missing']);
+});
+
+test('catalog description drift from manifest fails closed', (t) => {
+  const { root, marketplace, writeMarketplace } = createFixture(t);
+  marketplace.apps[0].description = 'Stale catalog summary that drifted from the manifest.';
+  writeMarketplace();
+  const problems = checkFixture(root);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^example: catalog description differs from example\/oshal-app\.yaml description/);
+});
+
+test('manifest description drift fails closed across folded, literal, and double-quoted YAML scalars', (t) => {
+  const cases = [
+    ['folded', 'description: >-\n  Example application for\n  catalog parity checks.', 'description: >-\n  Example application with\n  drifted manifest text.'],
+    ['literal', 'description: |-\n  Example application for\n  catalog parity checks.', 'description: |-\n  Example application with\n  drifted literal text.'],
+    ['double-quoted', 'description: "Example application for catalog parity checks."', 'description: "Drifted \\"quoted\\" manifest text."'],
+  ];
+  for (const [label, matchingBlock, driftedBlock] of cases) {
+    const { root } = createFixture(t);
+    const manifestPath = path.join(root, 'example', 'oshal-app.yaml');
+    const base = fs.readFileSync(manifestPath, 'utf8');
+    fs.writeFileSync(manifestPath, base.replace(/^description:.*$/m, matchingBlock));
+    assert.deepEqual(checkFixture(root), [], `${label} scalar matching normalized text should pass`);
+    fs.writeFileSync(manifestPath, base.replace(/^description:.*$/m, driftedBlock));
+    const problems = checkFixture(root);
+    assert.equal(problems.length, 1, `${label} scalar drift must fail`);
+    assert.match(problems[0], /catalog description differs from example\/oshal-app\.yaml description/);
+  }
+});
+
+test('missing manifest or catalog description fails closed', (t) => {
+  const { root, marketplace, writeMarketplace } = createFixture(t);
+  delete marketplace.apps[0].description;
+  writeMarketplace();
+  assert.deepEqual(checkFixture(root), ['example: marketplace.json entry has no description']);
+
+  marketplace.apps[0].description = 'Example application for catalog parity checks.';
+  writeMarketplace();
+  const manifestPath = path.join(root, 'example', 'oshal-app.yaml');
+  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, 'utf8').replace(/^description:.*\n/m, ''));
+  assert.deepEqual(checkFixture(root), ['example/oshal-app.yaml has no top-level description']);
+});
+
+test('description parity exemptions apply only to the named package and fail once resolved', (t) => {
+  const { root, marketplace, writeMarketplace } = createFixture(t);
+  const exempt = { example: 'Temporary exemption for test.' };
+  const resolvedProblems = catalogProblems(root, { checkGeneratedReadme: false, descriptionExempt: exempt });
+  assert.equal(resolvedProblems.length, 1);
+  assert.match(resolvedProblems[0], /listed in DESCRIPTION_PARITY_EXEMPT but manifest and catalog descriptions now agree/);
+
+  marketplace.apps[0].description = 'Differing description while exempt.';
+  writeMarketplace();
+  assert.deepEqual(catalogProblems(root, { checkGeneratedReadme: false, descriptionExempt: exempt }), []);
+  assert.equal(
+    catalogProblems(root, { checkGeneratedReadme: false, descriptionExempt: { other: 'Unrelated.' } }).length,
+    1,
+    'an unrelated exemption must never hide drift on another package',
+  );
+});
+
+test('readManifestDescription parses every manifest in the store and live store passes description parity', () => {
+  const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  assert.deepEqual(catalogProblems(repositoryRoot), []);
+  const marketplace = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'marketplace.json'), 'utf8'));
+  for (const app of marketplace.apps) {
+    const manifestText = fs.readFileSync(path.join(repositoryRoot, app.source.path, 'oshal-app.yaml'), 'utf8');
+    const parsed = readManifestDescription(manifestText);
+    assert.ok(parsed && parsed.length > 0, `${app.name} manifest description must parse non-empty`);
+    if (!Object.hasOwn(DESCRIPTION_PARITY_EXEMPT, app.name)) {
+      assert.equal(parsed, app.description.replace(/\s+/g, ' ').trim(), `${app.name} description parity`);
+    }
+  }
 });

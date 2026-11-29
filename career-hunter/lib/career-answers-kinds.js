@@ -1,5 +1,6 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (design career-self-improving-applications-2026-11-27 part 4, written questions): what kind of question an employer's form asked, read the same way for a card and for the words a run waited with. A check that a person is human (arithmetic, captcha words) is a check: never drafted, never kept for reuse. A fact no record holds (start date, notice period, time off, a non-compete, pay) or a question with listed options is a plain question for the person. A question that asks for prose (Tell us about, Describe, Why, What platform have you built, Have you owned ... If so, When working on ...) is a written question Career drafts from the record. A month card (In which month of 2012 did you start as ...) fills the record and stays the job page's. key() is the same question at any employer: its words folded (accents, case, punctuation) and digested, with no field type. idsFor() gives the question ids a run looks up for those words (career-apply-answers questionId), exactId() the one the kernel's card id names (career-apply-sync cardId).
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: kindOfId() names the field kind an exact question id stands for (a check box among them, so a list of check boxes is known as one), and liveIds() the ids and kinds of the questions a waiting run's open cards confirm (the kernel's card id for that run and id), as the question bank reads them.
  */
 'use strict';
 const crypto=require('node:crypto');
@@ -72,4 +73,14 @@ function exactId(run,card,text){
  for(const kind of KINDS){const id=questionId(clean(text),kind);if(cardId(run,id)===card)return id;}
  return '';
 }
-module.exports={KINDS,norm,clean,kindOf,key,waiting,idsFor,exactId};
+/** @description The field kind an exact question id names for these words, or ''. @param {string} text @param {string} id @returns {string} */
+const kindOfId=(text,id)=>(id&&KINDS.find(kind=>questionId(clean(text),kind)===id))||'';
+/**
+ * @description The ids and kinds of these words among a waiting run's open cards: each kind whose id's card (the kernel's
+ * derivation from this run and that id) is open. @param {object} run Career's run (id, live.cards). @param {string} text @returns {{id:string,kind:string}[]}
+ */
+function liveIds(run,text){
+ const cards=new Set(Array.isArray(run?.live?.cards)?run.live.cards:[]);if(!run?.id||!cards.size)return [];
+ return KINDS.map(kind=>({id:questionId(clean(text),kind),kind})).filter(one=>cards.has(cardId(run.id,one.id)));
+}
+module.exports={KINDS,norm,clean,kindOf,key,waiting,idsFor,exactId,kindOfId,liveIds};

@@ -4,6 +4,7 @@
 # 35 | maintainer@emeraldcoastsystemsgroup.com | 1.7.0: the 21 Study Lab lessons are real videos taught by the app's monsters: directed voices, a rigged fur puppet, chalk writing and math that move on the spoken word (scripts/lesson-studio). The retired videos were five still cards read by a flat synthesizer. Videos stream with byte ranges from lasting storage (routes/education-prep-media.js), because a package reply stops at 8 MiB and every package file is copied into every sandbox: each installation runs scripts/lesson-studio/install-videos.py. The lesson list shows posters. No contract change.
 # 34 | maintainer@emeraldcoastsystemsgroup.com | 1.6.0: shared SAT/ACT question bank, private transactional answer ledger, progress dashboard, Test Prep Coach and eight additional Jarvis tools; saved topic lessons and optional personalized training with review progress.
 # 34 | maintainer@emeraldcoastsystemsgroup.com | 1.5.0: SAT/ACT Study Lab, original practice curriculum, private saved sessions and captioned videos.
+# 37 | maintainer@emeraldcoastsystemsgroup.com | Align manifest description with marketplace.json.
 # -----------------------------------------------------------------------------
 # SEQ | AUTHOR | DESCRIPTION
 # -----------------------------------------------------------------------------
@@ -102,17 +103,9 @@ rating:
       degrade: template
 displayName: Little Monsters
 description: >-
-  Voice-first ADHD study companion for K-12 students. SAT and ACT Study Lab
-  provides a student progress dashboard, shared question bank, private answer and timing records,
-  saved topic training packs, timed diagnostics, focused practice, and shortcut lessons
-  taught on video by the app's monsters at /api/education/test-prep. Record lectures, then
-  make flashcards, a practice quiz or a summary of the lecture as a PDF from
-  them; read the student's class textbooks (list their books, read a chapter,
-  make chapter flashcards and a lesson summary); keep the student's classes,
-  schedule and action items (reminders) on
-  their school calendar; and chat with a Socratic tutor grounded only in
-  caller-owned or teacher/admin-approved class material through per-material
-  RAG collections.
+  SAT and ACT Study Lab with a shared question bank, private answer and timing history, progress
+  dashboard, saved topic training, monster-taught lesson videos and a Jarvis study coach, plus
+  class lectures, flashcards and tutoring.
 version: 1.9.5
 lastingStorage: true
 chatBot: class-tutor # Concierge the cockpit offers beside this application's screens.

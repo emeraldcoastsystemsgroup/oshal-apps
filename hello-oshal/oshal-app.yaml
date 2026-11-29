@@ -3,6 +3,7 @@
 # SEQ | AUTHOR | DESCRIPTION
 # -----------------------------------------------------------------------------
 # 1 | maintainer@emeraldcoastsystemsgroup.com | 1.2.5 (concierge audit T15, the store's PENDING list): the example's concierge is jarvis's oshal-assistant, the platform assistant, instead of the platform general-bot, which holds none of an application's data. It still declares no bot and no dependency: borrowed by name exactly as the general-bot reference it replaces: the shell resolves a chatBot the package does not declare the way /api/swarm/bots/{selector}/ask does (kernel ui_applications.rs borrowed_concierge), so no dependency is added. A Jarvis request that names this application now stays with the assistant (kernel jarvis_routing.rs owner_of keeps a request whose application's concierge is the assistant) instead of going to general-bot. No route or permission change.
+# 2 | maintainer@emeraldcoastsystemsgroup.com | Align description with the two declared route modules (/api/hello-oshal and /api/hello-oshal/_smoke) and one ribbon tile.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # OSHAL app package — hello-oshal (the minimal working example)
@@ -24,7 +25,7 @@ rating:
   memoryMb: { low: 32, high: 128, basis: declared }
   features: []   # no model in the loop (T0)
 displayName: Hello OSHAL
-description: The minimal working OSHAL app package — one JSON route, one themed ribbon surface.
+description: The minimal working example — two route modules (one application route plus the /_smoke readiness route) and one ribbon tile. Copy it to start a new extension.
 version: 1.2.5
 status: active
 scope: person
@@ -80,7 +81,8 @@ ui:
       iframeUrl: /api/hello-oshal/app
       section: top
 
-# One route module, compiled JS, mounted in-process at activation.
+# Two route modules, compiled JS, mounted in-process at activation: the service-authenticated
+# readiness probe (/_smoke) and the example application route (/api/hello-oshal).
 # NOTE: this example sets requiresAuth: false so it's trivially reachable in a demo.
 # Real apps should leave requiresAuth on (the default).
 routes:

@@ -1,6 +1,7 @@
 # CHANGE LOG
 # 1 | maintainer@emeraldcoastsystemsgroup.com | Native concierge: read through the route-backed world-* tools, take entity ids exactly as world-entities lists them (it invented world:topic:nvda for the tracked world:ticker:nvda) and answer in prose instead of printing a tool call. Guarded by scripts/check-store-bots.test.mjs.
 # 2 | maintainer@emeraldcoastsystemsgroup.com | Time and freshness come from the turn: the kernel's ON SCREEN NOW block carries the current UTC time and the World screen's figures with its "Last pull:" note. The concierge gave a wrong time and called stale sources fresh (live 2026-10-11: last pull 12:08 UTC, read at 22:10 UTC); it now answers the time from that line and says how old the last pull is.
+# 3 | maintainer@emeraldcoastsystemsgroup.com | 1.4.9: replace retired legacy world_* CLI tool authorizations with the route-backed world-* API tools.
 name: world-analyst
 role: World Intelligence Analyst
 agent_id: b00d0000-0000-0000-0000-000000000001
@@ -93,13 +94,12 @@ routing_keywords:
   - market sentiment
 
 authorizations:
-  world_sentiment: "auto"
-  world_metric: "auto"
-  world_neighbors: "auto"
-  world_pulls: "auto"
-  world_entities: "auto"
+  world-entities: "auto"
+  world-sentiment: "auto"
+  world-metric: "auto"
+  world-pulls: "auto"
+  world-neighbors: "auto"
   world_ingest: "auto"
-  world_contribute: "auto"
   read_file: "auto"
   write_file: "off"
   bash: "off"

@@ -10,6 +10,7 @@
 # 5 | maintainer@emeraldcoastsystemsgroup.com | Asked to set up and start a paper strategy, the concierge said it had no way to. It now creates, starts and stops local paper accounts (simulated, no broker) after the person agrees, reads whether the person's paper schedule has run; the Trading page switches that schedule on for an armed account, so the chat is the whole setup.
 # 6 | maintainer@emeraldcoastsystemsgroup.com | Roger: the point is to create a strategy and activate it just by speaking to a bot. The concierge now runs a saved strategy on a paper account (trading_paper_strategy) after designing and saving it with the person; real accounts stay the owner's own steps.
 # 8 | maintainer@emeraldcoastsystemsgroup.com | The Quant desk's pool widened to about 3,400 names: the analyst can narrow it to an industry or theme, and says plainly what the pool can and cannot show about Congress and crypto.
+# 9 | maintainer@emeraldcoastsystemsgroup.com | 1.62.5: drop retired legacy CLI authorizations trading_scan, trading_autopilot, and trading_trade.
 # 7 | maintainer@emeraldcoastsystemsgroup.com | Roger: is anything assessing stocks and finding winners? The analyst now reads the Quant desk, gives ranks with their reasons and always says what the history test and forward scoreboard show. A rank is never an instruction.
 #
 # Trading analyst — the stock-trading swarm (ADR-052).
@@ -39,15 +40,12 @@ agent_id: a0000000-0000-0000-0000-000000000046
 # oshal-tools MCP bridge. The reason-only DECISION contract below still governs its output.
 authorizations:
   trading_status: "auto"
-  trading_scan: "auto"
   trading_positions: "auto"
   trading_account: "auto"
   trading_accounts: "auto"
   trading_watchlist: "auto"
   trading_watchlist_add: "auto"
   trading_watchlist_remove: "auto"
-  trading_autopilot: "auto"
-  trading_trade: "auto"
   trading_stock_info: "auto"
   trading_stock_chart: "auto"
   trading_symbol_search: "auto"

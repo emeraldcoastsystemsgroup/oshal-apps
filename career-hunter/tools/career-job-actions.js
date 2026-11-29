@@ -23,6 +23,7 @@
  * 16 | maintainer@emeraldcoastsystemsgroup.com | Bound preparation writes and admitted-parent opens; uncertain writes require an explicit read before retry, without a navigation fallback.
  * 15 | maintainer@emeraldcoastsystemsgroup.com | Save acknowledges only its favorite write; fit checks and document preparation stay explicit existing actions.
  * 24 | maintainer@emeraldcoastsystemsgroup.com | Lane CAREER-CONCURRENT (Roger, 2026-11-25: "when im batch running resumes and trying to look for jobs i cant post them .. hit save... ect.."): batch.promote and batch.prepare are promote and prepare sent as batch work (careerBatch), for My jobs' bulk queue: tools/career-pending-writes.js makes a person's own Save, status and Generate wait while a résumé is written and save by themselves, and batch work keeps its own waiting instead. Prepare application's 15-second deadline for an unanswered promotion stops once the door says the promotion is waiting to save (careerWaiting), so a promotion pressed during a résumé lands instead of being cancelled. Guard: tests/career-concurrent-writes.test.mjs.
+ * 25 | maintainer@emeraldcoastsystemsgroup.com | A résumé the packet writer refused because it did not match the person's record (reason resume_record_mismatch, the engine's role_truth check) says so and what to do: "The résumé Career wrote did not match your record, so Career did not save it. Use Regenerate to write it again."
  */
 (function(root){
   'use strict';
@@ -150,6 +151,7 @@
   function message(reason){
     if(reason==='already_submitted')return 'This job is recorded as submitted. Its submission documents are read-only.';
     if(reason==='preparation_failed')return 'Document generation failed. Use Regenerate to try again.';
+    if(reason==='resume_record_mismatch')return 'The résumé Career wrote did not match your record, so Career did not save it. Use Regenerate to write it again.';
     if(['experience_selection_invalid','experience_selection_changed','experience_unavailable'].includes(reason))return 'Your other experience changed or could not be loaded. Reopen preparation and select its current entries.';
     if(reason==='model_identity_unavailable')return 'The scoring configuration could not be verified. Retry when the Career service is available.';
     if(reason==='model_identity_mismatch')return 'The scoring model changed during this request. Please retry to use the current configuration.';

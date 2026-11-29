@@ -6,18 +6,43 @@
  * 5 | maintainer@emeraldcoastsystemsgroup.com | The smart build (design apply-smart-design-2026-11-26, 2.0): What Career does by itself on an employer's site, five switches kept as apply_help beside the Attestations and read with the rest (career-apply-help.js; all on unless he switched one off). setHelp changes them with the revision the page read and keeps Undo, as the Attestations do.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Career banks card answers itself now (career-apply-sync.js), from runs that may end in any order, so a kept answer replaces the one saved for its question only when it was given later: an answer older than the saved one changes nothing, and a newer one replaces it with the earlier file kept for Undo, as every save does.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review: an answer approved there is kept here by its question (saveReviewed): the exact words, the question id the run looks up, the other ids the same words take (also: another field kind, or the same question at another employer) and the folded key of its words, from review or answered automatically, replacing a saved answer under any of those ids, with Undo. One switch beside the Attestations, kept as written_answers.auto and off unless he switched it on (setWritten): Answer written questions without my review.
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.1 (the owner, 2026-11-28: "there should be a screen for me to fill this information out"): two more standing answers, Relatives working at the employer and Three or more consecutive days off planned (Yes, No or blank, kept as relatives_at_employer and planned_time_off), each closed to its choices; career-apply-record-rules.js answers the relatives and time-off questions of every employer from them, and a blank one leaves those questions to him. A refusal names the answer it refuses. They are not packet facts (standingFacts is unchanged), so no packet of a person who never set them changes.
+ * 9 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me: the person's Apply for me setting (career-apply-for-me.js: on, the most applications to one employer, which account sites are ready, when it was switched on) is kept here as apply_for_me beside the other Saved answers and read with the rest; setApplyForMe changes it with the revision the page read and keeps Undo, as the other switches do. It is not a packet fact, so no packet changes when it does.
+ * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: one more standing answer, Travel for work (None, Up to 10%, Up to 25%, Up to 50%, Up to 75%, Up to 100%, or blank; kept as travel_for_work), closed to its choices; career-apply-record-rules.js answers an employer's travel questions from it (a share of the time it covers, a first week or another short visit for any choice but None), and a blank one leaves them to the person. Not a packet fact.
+ * 11 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.4 (the owner, 2026-11-28: "i dont have whatsapp and i do consent to being contacted. i do consent to receiving text messages"): three more standing answers, each closed to its choices: Text messages about my applications (Yes, No; kept as sms_consent), Employers may contact me about other roles (Yes, No; contact_consent: talent communities, future and other roles, recruiters, job alerts and the employer's newsletter or marketing mail) and WhatsApp (I use WhatsApp, I don't use WhatsApp; whatsapp). career-apply-record-rules.js answers those consents and WhatsApp questions from them; a blank one answers them as before (no to the text-message, talent-community and marketing consents it already answered). Not packet facts (standingFacts is unchanged).
+ * 12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the owner, 2026-11-28: Career answered "I prefer not to say" to his sexual orientation and transgender questions, which he never answered): a blank self-identification answer no longer means Career declines the question; it means Career asks the person. Three more standing self-identification answers, each closed to its choices: Sexual orientation (Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation, Prefer not to say; kept as sexual_orientation), Transgender (No, Yes, Prefer not to say; transgender) and Pronouns (He/him, She/her, They/them, Prefer not to say; pronouns). Veteran, disability, gender, Hispanic or Latino and race also take Prefer not to say, the person's own choice to decline. None of them is a packet fact (the kernel takes only its own selfid answers, and Prefer not to say is none of them), so standingFacts is unchanged.
+ * 13 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the sent-answers audit, 2026-11-28: an essay kept on one application was sent again on another without the owner's review): an answer approved on Answers to review keeps the jobs it was approved for (`jobs`, posting ids, at most fifty), and the jobs of the answer it replaces while the words are the same; career-apply-written.js sends a written or pay answer only to them. read() gives them back with the rest. A written or pay answer kept on an application card keeps the job it was given for (keep(): the run's job, from career-apply-sync keepCards), so it is sent again only on that job; the same answer kept again for another job is not a new approval of it.
+ * 14 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the lead, 2026-11-28: the owner gave his website and GitHub address in his own words, and Saved answers had no place for them): two open-text standing answers, Website and GitHub, kept as website and github at the top of apply_profile.json, where normalizeAutofillProfile already reads a person's links, so they reach the packet as links.website and links.github (the facts a site's rules and the record rules' profile-link answers read) ahead of the résumé record's. A blank one is no fact, and the question is the person's.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const queue=require('./career-submission-queue'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help');
+const queue=require('./career-submission-queue'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help'),forMe=require('./career-apply-for-me');
 const FILE='apply_profile.json',MAX_BYTES=512*1024,MAX_ANSWERS=200,MAX_VALUE=2000,MAX_TEXT=500;
 const STANDING=[['workAuthorization','work_authorization'],['sponsorship','requires_sponsorship'],['heard','how_heard'],['phoneType','phone_type'],
  ['veteranStatus','veteran_status'],['disabilityStatus','disability_status'],['citizenship','citizenship'],
- ['gender','gender'],['hispanicLatino','hispanic_latino'],['race','race']];
-/** Self-identification standing answers and the only words each may hold; a blank one is declined on the form. */
-const CLOSED={veteranStatus:['Yes','No'],disabilityStatus:['Yes','No'],hispanicLatino:['Yes','No'],gender:['Male','Female'],
- race:['White','Black or African American','Asian','American Indian or Alaska Native','Native Hawaiian or Other Pacific Islander','Two or more races']};
-const ID=/^question:[a-f0-9]{64}$/,HASH=/^[a-f0-9]{64}$/,KEY=/^k:[a-f0-9]{32}$/,BACKUPS='apply-profile-backups',KEEP_BACKUPS=10,MAX_ALSO=8;
+ ['gender','gender'],['hispanicLatino','hispanic_latino'],['race','race'],
+ ['relativesAtEmployer','relatives_at_employer'],['plannedTimeOff','planned_time_off'],['travel','travel_for_work'],
+ ['smsConsent','sms_consent'],['contactConsent','contact_consent'],['whatsapp','whatsapp'],
+ ['sexualOrientation','sexual_orientation'],['transgender','transgender'],['pronouns','pronouns'],
+ // Profile links in the person's own words, kept where normalizeAutofillProfile reads them (the packet's links.website and links.github).
+ ['website','website'],['github','github']];
+/** The self-identification choice a person makes to decline a question; a blank answer is never read as it. */
+const PREFER_NOT='Prefer not to say';
+/** Standing answers closed to their choices: self-identification (a blank one leaves the question to the person, and Prefer
+ * not to say is their own choice to decline it), relatives at the employer, planned time off and travel for work (a blank one
+ * leaves the question to the person), and the contact consents and WhatsApp (a blank one leaves Career's answers as they were). */
+const CLOSED={veteranStatus:['Yes','No',PREFER_NOT],disabilityStatus:['Yes','No',PREFER_NOT],hispanicLatino:['Yes','No',PREFER_NOT],gender:['Male','Female',PREFER_NOT],
+ race:['White','Black or African American','Asian','American Indian or Alaska Native','Native Hawaiian or Other Pacific Islander','Two or more races',PREFER_NOT],
+ sexualOrientation:['Heterosexual/Straight','Gay or Lesbian','Bisexual','Another orientation',PREFER_NOT],transgender:['No','Yes',PREFER_NOT],
+ pronouns:['He/him','She/her','They/them',PREFER_NOT],
+ relativesAtEmployer:['Yes','No'],plannedTimeOff:['Yes','No'],travel:['None','Up to 10%','Up to 25%','Up to 50%','Up to 75%','Up to 100%'],
+ smsConsent:['Yes','No'],contactConsent:['Yes','No'],whatsapp:['I use WhatsApp',"I don't use WhatsApp"]};
+/** What a refusal calls each closed answer. */
+const CLOSED_NAMES={veteranStatus:'Veteran status',disabilityStatus:'Disability status',hispanicLatino:'Hispanic or Latino',gender:'Gender',race:'Race',
+ sexualOrientation:'Sexual orientation',transgender:'Transgender',pronouns:'Pronouns',
+ relativesAtEmployer:'Relatives working at the employer',plannedTimeOff:'Three or more consecutive days off planned',travel:'Travel for work',
+ smsConsent:'Text messages about my applications',contactConsent:'Employers may contact me about other roles',whatsapp:'WhatsApp'};
+const ID=/^question:[a-f0-9]{64}$/,HASH=/^[a-f0-9]{64}$/,KEY=/^k:[a-f0-9]{32}$/,BACKUPS='apply-profile-backups',KEEP_BACKUPS=10,MAX_ALSO=8,MAX_JOBS=50;
 /** Where a kept answer came from: a card's Keep, this page, Answers to review, or a draft used without review. */
 const SOURCES=new Set(['card','review','automatic']);
 const ATTEST=[['terms','terms'],['selfIdSignature','self_id_signature']];
@@ -41,18 +66,20 @@ function load(dir){
 const revisionOf=text=>crypto.createHash('sha256').update(text).digest('hex');
 /** @description The other question ids a kept answer also answers, at most eight, never its own. @param {object} item @returns {string[]} */
 const alsoOf=item=>[...new Set((Array.isArray(item?.also)?item.also:[]).filter(id=>ID.test(id)&&id!==item.id))].slice(0,MAX_ALSO);
+/** @description The jobs an answer was approved for on Answers to review (posting ids), at most fifty, the latest kept. @param {*} list @returns {number[]} */
+const jobsOf=list=>[...new Set((Array.isArray(list)?list:[]).filter(Number.isSafeInteger))].slice(-MAX_JOBS);
 /**
  * @description The person's Saved answers: the standing ones and every kept answer, with the file's revision.
- * @param {string} dir The person's own store. @returns {{revision:string,standing:object,answers:object[],attest:object,flags:object,help:object,undo:string|null}}
+ * @param {string} dir The person's own store. @returns {{revision:string,standing:object,answers:object[],attest:object,flags:object,help:object,written:object,applyForMe:object,undo:string|null}}
  */
 function read(dir){
  const {raw,text}=load(dir),standing={},revision=revisionOf(text),last=lastSave(dir),flags=flagsOf.read(raw);
  for(const [key,field] of STANDING){const value=raw[field];standing[key]=typeof value==='boolean'?(value?'Yes':'No'):clean(value,MAX_VALUE);}
  const answers=(Array.isArray(raw.answers)?raw.answers:[]).filter(item=>ID.test(item?.id||'')&&clean(item.text,MAX_TEXT)&&clean(item.value,MAX_VALUE))
   .map(item=>({id:item.id,text:clean(item.text,MAX_TEXT),type:clean(item.type,40),value:clean(item.value,MAX_VALUE),source:SOURCES.has(item.source)?item.source:'settings',savedAt:clean(item.savedAt,40),
-   ...(KEY.test(item.key||'')?{key:item.key}:{}),...(alsoOf(item).length?{also:alsoOf(item)}:{})}));
+   ...(KEY.test(item.key||'')?{key:item.key}:{}),...(alsoOf(item).length?{also:alsoOf(item)}:{}),...(jobsOf(item.jobs).length?{jobs:jobsOf(item.jobs)}:{})}));
  const attest=Object.fromEntries(ATTEST.map(([key,field])=>[key,raw.attest?.[field]===true]));
- return {revision,standing,answers,attest,flags,help:helpOf.read(raw),written:{auto:raw.written_answers?.auto===true},undo:last?.after===revision?last.before:null};
+ return {revision,standing,answers,attest,flags,help:helpOf.read(raw),written:{auto:raw.written_answers?.auto===true},applyForMe:forMe.read(raw),undo:last?.after===revision?last.before:null};
 }
 function writeAtomic(file,bytes){
  const temp=file+'.'+crypto.randomUUID()+'.tmp';
@@ -96,7 +123,7 @@ function setStanding(dir,revision,values){
   if(!(key in values))continue;
   if(typeof values[key]!=='string')fail('answers_invalid','Each answer is text.',400);
   const value=clean(values[key],MAX_VALUE);
-  if(CLOSED[key]&&value&&!CLOSED[key].includes(value))fail('answers_invalid',`${key==='race'?'Race':key==='gender'?'Gender':'Veteran status, disability status and Hispanic or Latino'} take only the choices the page lists, or blank.`,400);
+  if(CLOSED[key]&&value&&!CLOSED[key].includes(value))fail('answers_invalid',`${CLOSED_NAMES[key]} takes only the choices the page lists, or blank.`,400);
   if(value)raw[field]=value;else delete raw[field];
  }
  return save(dir,raw);
@@ -113,9 +140,10 @@ function remove(dir,revision,id){
 }
 /**
  * @description Keep answers the person gave on application cards with Keep this answer for next time, as the kernel's
- * card route lists them (GET /api/apply/cards `kept`: id, questionId, question, value, answeredAt). Upserted by
- * questionId, so the same kept answer listed again changes nothing, and an answer given before the one saved for its
- * question never replaces it. An entry with a slot fills the record, not this list.
+ * card route lists them (GET /api/apply/cards `kept`: id, questionId, question, value, answeredAt), with the job each was
+ * given for (postingId, Career's own: a written or pay answer is sent again only to it). Upserted by questionId, so the same kept
+ * answer listed again changes nothing, and an answer given before the one saved for its question never replaces it. An
+ * entry with a slot fills the record, not this list.
  * @param {string} dir @param {object[]} kept The kept entries. @returns {number} How many answers were added or changed.
  */
 function keep(dir,kept){
@@ -124,9 +152,14 @@ function keep(dir,kept){
  const {raw}=load(dir),list=Array.isArray(raw.answers)?raw.answers.filter(item=>ID.test(item?.id||'')):[];let changed=0;
  for(const item of valid){
   const value=clean(item.value,MAX_VALUE),at=clean(item.answeredAt,40)||new Date().toISOString(),found=list.find(entry=>entry.id===item.questionId);
-  if(found&&(found.value===value||Date.parse(found.savedAt)>Date.parse(at)))continue;
-  const entry={id:item.questionId,text:clean(item.question,MAX_TEXT),type:found?.type||'',value,source:'card',savedAt:at};
-  if(found)Object.assign(found,entry);else list.push(entry);changed++;
+  // A written or pay answer keeps the job its card was answered for, the one it is sent to again (career-apply-written.js,
+  // required here at call time: it reads career-answers-kinds, which reads this module). Any other answer is kept as it always was.
+  const job=Number.isSafeInteger(item.postingId)&&require('./career-apply-written').perJob({id:item.questionId,text:item.question})?[item.postingId]:[];
+  if(found&&found.value===value){if(!job.length||jobsOf(found.jobs).includes(job[0]))continue;found.jobs=jobsOf([...jobsOf(found.jobs),...job]);changed++;continue;}
+  if(found&&Date.parse(found.savedAt)>Date.parse(at))continue;
+  const entry={id:item.questionId,text:clean(item.question,MAX_TEXT),type:found?.type||'',value,source:'card',savedAt:at,...(job.length?{jobs:job}:{})};
+  // Other words are approved for this job alone.
+  if(found){Object.assign(found,entry);if(!job.length)delete found.jobs;}else list.push(entry);changed++;
  }
  if(!changed)return 0;
  if(list.length>MAX_ANSWERS)fail('answers_full','Saved answers are full. Remove some before keeping more.');
@@ -156,15 +189,18 @@ function setWritten(dir,revision,values){
 /**
  * @description Keep an answer approved on Answers to review (or used without review) as the saved answer to its question:
  * under the question id the run looks up and every other id the same question takes, replacing a saved answer under any
- * of them, with the earlier file kept for Undo. @param {string} dir @param {{ids:string[],text:string,value:string,key:string,source?:string}} entry
+ * of them, with the earlier file kept for Undo. It also keeps the jobs it was approved for (a written or pay answer is sent
+ * only to them, career-apply-written.js): these, and the earlier ones while the words are the same.
+ * @param {string} dir @param {{ids:string[],text:string,value:string,key:string,source?:string,jobs?:number[]}} entry
  * @returns {object} The saved answers now.
  */
-function saveReviewed(dir,{ids,text,value,key,source='review'}){
+function saveReviewed(dir,{ids,text,value,key,source='review',jobs=[]}){
  const wanted=[...new Set((Array.isArray(ids)?ids:[]).filter(id=>ID.test(id)))],words=clean(text,MAX_TEXT),answer=clean(value,MAX_VALUE);
  if(!wanted.length||!words||!answer||!KEY.test(key||'')||!['review','automatic'].includes(source))fail('answers_invalid','Give the question, its answer and its ids.',400);
  const {raw}=load(dir),list=(Array.isArray(raw.answers)?raw.answers:[]).filter(item=>ID.test(item?.id||''));
- const kept=list.filter(item=>!wanted.includes(item.id)&&item.key!==key);
- kept.push({id:wanted[0],text:words,type:'',value:answer,source,key,also:wanted.slice(1,1+MAX_ALSO),savedAt:new Date().toISOString()});
+ const kept=list.filter(item=>!wanted.includes(item.id)&&item.key!==key),earlier=list.filter(item=>(wanted.includes(item.id)||item.key===key)&&clean(item.value,MAX_VALUE)===answer);
+ const approved=jobsOf([...earlier.flatMap(item=>jobsOf(item.jobs)),...jobsOf(jobs)]);
+ kept.push({id:wanted[0],text:words,type:'',value:answer,source,key,also:wanted.slice(1,1+MAX_ALSO),...(approved.length?{jobs:approved}:{}),savedAt:new Date().toISOString()});
  if(kept.length>MAX_ANSWERS)fail('answers_full','Saved answers are full. Remove some before keeping more.');
  raw.answers=kept;return save(dir,raw);
 }
@@ -202,10 +238,19 @@ function setHelp(dir,revision,values){
  raw[helpOf.FIELD]=helpOf.change(helpOf.read(raw),values);return save(dir,raw);
 }
 /**
+ * @description Set Apply for me (career-apply-for-me.js) from the Saved answers page; a part not named stays as it is, and
+ * switching it on starts a new run. @param {string} dir @param {string} revision The revision the page read.
+ * @param {object} values Some of {on, perEmployer, ready:{workday, brassring}}. @returns {object} The saved answers now.
+ */
+function setApplyForMe(dir,revision,values){
+ const raw=current(dir,revision);
+ raw[forMe.FIELD]=forMe.change(forMe.read(raw),values);return save(dir,raw);
+}
+/**
  * @description The standing answers a packet may carry as facts. @param {object} saved read() output.
  * @returns {{heard:string,phoneType:string,veteranStatus:string,disabilityStatus:string,citizenship:string,gender:string,hispanicLatino:string,race:string}}
  */
 const standingFacts=saved=>({heard:saved.standing.heard,phoneType:saved.standing.phoneType,veteranStatus:saved.standing.veteranStatus,
  disabilityStatus:saved.standing.disabilityStatus,citizenship:saved.standing.citizenship,gender:saved.standing.gender,
  hispanicLatino:saved.standing.hispanicLatino,race:saved.standing.race});
-module.exports={FILE,questionId,read,setStanding,setAttest,setFlags,setHelp,setWritten,saveReviewed,undo,remove,keep,standingFacts};
+module.exports={FILE,questionId,read,setStanding,setAttest,setFlags,setHelp,setWritten,setApplyForMe,saveReviewed,undo,remove,keep,standingFacts};

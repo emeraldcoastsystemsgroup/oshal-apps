@@ -4,10 +4,15 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review in Chromium at 1440x900 and 412x915, for made-up people: the shipped page (tools/career-answers-review.html), My jobs' Didn't go through and Saved answers, every Career call going to Career's real routes over HTTP on the person's real store (the drafts written by the real drafting module with fixture inference), the kernel's card routes, the person and the counts stood in. Proved: the page lists the written question with the jobs waiting on it (the one on the computer marked), Career's draft read-only with the role it drew on and Approve, Edit then Approve, Write my own, Skip; plain questions and a check with an answer box; Edit then Approve saves the edited words, the paused job goes back in Fill in several, the card waiting on the computer is answered in the person's session without Keep, and the card says so; a plain answer the same; Skip and Review again; Didn't go through opens with Answers to review and its count, the tab carries "N to review" and the waiting job leads with Answer the question; Saved answers has Answer written questions without my review, off, which saves on with Undo; a person with nothing waiting reads Nothing to review. Every button is a 44px target (48px, full width on a phone) and nothing is wider than the screen.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27): a code card the kernel raised after Career's Submit shows under Codes a site sent you with the kernel's own words and a one-line box the browser may fill from a message; Enter code gives that card the typed code with keep false, says the kernel's sentence, and the code card never reaches Career's refresh; a card raised after the page opened shows by itself.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.4: Saved answers lists Text messages about my applications and Employers may contact me about other roles (Not chosen, Yes, No) and WhatsApp (Not chosen, I use WhatsApp, I don't use WhatsApp), each note saying what Not chosen does; chosen and saved with Save answers they are kept as sms_consent, contact_consent and whatsapp and drawn back after a reload, each a 44px target with nothing wider than the screen, at 1440x900 and 412x915. Red on 1.80.3 (no such answers).
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | The employer limit on Answers to review (the owner, 2026-11-29: his answer to one question put three jobs at one employer back while a fourth there was applied, his limit 2; employers renamed): with one job applied at a made-up employer and two there paused on the start date, the person's Approve says one job went back in Fill in several and, for the other, Not put back with the jobs that fill the limit (the one sent and the one put back first), at 1440x900 and 412x915. Red on 1.80.5, which put both back.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Saved answers lists Sexual orientation (Ask me each time, Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation, Prefer not to say), Transgender (Ask me each time, No, Yes, Prefer not to say) and Pronouns (Ask me each time, He/him, She/her, They/them, Prefer not to say); every self-identification answer starts at Ask me each time, ends with Prefer not to say, says what Blank and Prefer not to say do, and none offers Decline on the form; chosen and saved they are kept as sexual_orientation, transgender and pronouns and drawn back after a reload, each a 44px target with nothing wider than the screen, at 1440x900 and 412x915. Red on 1.80.5 (no such answers; blank declined).
+ * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Saved answers lists Website and GitHub, open boxes whose notes say what Blank does; typed and saved they are kept as website and github and drawn back after a reload, each a 44px target with nothing wider than the screen, at 1440x900 and 412x915. Red on 1.80.6 (no such boxes).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -15,6 +20,7 @@ import { playwright, tools, ORIGIN, PHONE, DESKTOP } from './helpers/ux-page.mjs
 import { applyHarness, packageRoot } from './helpers/career-apply-fixture.mjs';
 
 const require = createRequire(import.meta.url);
+const Database = require(require.resolve('better-sqlite3', { paths: [process.env.STORE_CI_TOOLCHAIN || join(packageRoot, '..', 'scripts/toolchain')] }));
 const API = '/api/career-hunter';
 const uuid = (head, n) => head + '-0000-0000-0000-' + String(n).padStart(12, '0');
 const python = process.env.JOBHUNTER_PYTHON || 'python3';
@@ -28,7 +34,7 @@ const DRAFT_PY = 'import json,os\nfrom unittest.mock import patch\nfrom jobhunte
 const SHOTS = process.env.CAREER_REVIEW_SHOTS || '';
 const PLATFORM = process.env.OSHAL_KERNEL_PLATFORM || '';
 let browser, h, cardIdOf, questionId;
-const works = [], rows = new Map(), kernel = new Map();
+const works = [], rows = new Map(), kernel = new Map(), refreshed = [];
 before(async () => {
   browser = await playwright().chromium.launch({ headless: true });
   h = await applyHarness();
@@ -101,6 +107,7 @@ async function open(sub, size, address) {
     if (p === `${API}/board-native`) return route.fulfill({ status: 200, contentType: 'text/html', body: readFileSync(join(tools, 'career-job-lists.html')) });
     const asset = p.match(/^\/api\/career-hunter\/static\/([\w.-]+)$/);
     if (asset && existsSync(join(tools, asset[1]))) return route.fulfill({ status: 200, contentType: asset[1].endsWith('.css') ? 'text/css' : 'application/javascript', body: readFileSync(join(tools, asset[1])) });
+    if (p === `${API}/answers-to-review/refresh`) refreshed.push(JSON.parse(req.postData() || '{}'));
     if (real.test(p + url.search)) {
       const answer = await fetch(h.origin + p + url.search, { method: req.method(), headers: { 'content-type': 'application/json', 'x-test-person': sub }, body: req.postData() || undefined });
       return route.fulfill({ status: answer.status, contentType: answer.headers.get('content-type') || 'application/json', body: Buffer.from(await answer.arrayBuffer()) });
@@ -192,7 +199,165 @@ async function answeredPlain(page, size) {
   assert.ok(await fits(page));
 }
 
+/** A run waiting on one card with the employer's listed choices; the kernel's card route lists it for the person's own session. */
+async function waitingOn(sub, postingId, text, kind, options) {
+  const runId = await approveRun(sub, postingId), id = questionId(text, kind);
+  set(workOf(runId), { state: 'running', apply: { attempt: 1, state: 'waiting_for_you', reason: { kind: 'question', text: ASKS(text) } } });
+  await sync(sub, runId);
+  kernel.set(sub, [...(kernel.get(sub) || []), { id: cardIdOf(runId, id), app: 'career-hunter', appName: 'Career', run: runId, ask: { question: text, questionId: id, options, slot: null }, answered: null }]);
+  return runId;
+}
+const COUNTRY = 'What country are you based in?', RELATIVES = 'Do you have any relatives currently working for Sample Freight 8?';
+/** A made-up person whose record answers some of their jobs' questions: job 7 waits on its country card, job 8 paused on relatives and a start date. */
+async function recordPerson(sub) {
+  const someone = h.person(sub);
+  h.job(sub, 8, { company: 'Sample Freight 8' });
+  const page = (await h.call('GET', '/saved-answers', null, sub)).body;
+  assert.equal((await h.call('POST', '/saved-answers', { revision: page.revision, standing: { relativesAtEmployer: 'No' } }, sub)).code, 200);
+  await waitingOn(sub, 7, COUNTRY, 'radio', ['Canada', 'United States', 'Mexico']);
+  const runId = await approveRun(sub, 8), work = workOf(runId);
+  set(work, { state: 'completed' });
+  h.port.accepted.set(work.id, { version: 2, intentId: runId, attempt: 1, requestDigest: work.task.requestDigest, outcome: 'paused',
+    data: { reason: 'Paused: Career waited 30 minutes for you to answer its questions. Nothing was submitted. Press Go on to start again.',
+      questions: [[RELATIVES, 'radio'], [START, 'text']].map(([text, kind]) => ({ text, answer: null, from: '', keep: false, card: cardIdOf(runId, questionId(text, kind)) })),
+      changes: [], pictures: [], uploads: [], handBacks: [] } });
+  await sync(sub, runId);
+  return someone;
+}
+
 for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
+  test(`${label}: what the record answers is under Answered automatically, its card answered; only the start date waits, and Change answer offers the employer's choices`, async () => {
+    const sub = `tess-record-${label}`, tess = await recordPerson(sub);
+    const { page, context } = await open(sub, size, `${API}/answers-to-review-ui`);
+    try {
+      const country = page.locator('[data-ar-section="automatic"]').filter({ hasText: COUNTRY });
+      await country.waitFor();
+      await page.waitForFunction(() => /^1 question waits for you, holding up 1 job\./.test(document.getElementById('status')?.textContent || ''));
+      assert.equal(await text(page.locator('#arCount')), '1', 'only the start date is hers to answer');
+      assert.deepEqual(await page.locator('[data-ar-section="plain"] .ar-q').allInnerTexts(), [START]);
+      assert.equal(await text(country.locator('[data-ar-used]')), 'United States');
+      assert.equal(await text(country.locator('.ar-tags')), 'From your record For 1 job', 'never "Only you can answer" for an answer Career gave');
+      assert.match(await text(country.locator('[data-ar-source]')), /^Career answered this from your record\./);
+      const relatives = page.locator('[data-ar-section="automatic"]').filter({ hasText: RELATIVES });
+      assert.equal(await text(relatives.locator('[data-ar-used]')), 'No', 'her standing answer Relatives working at the employer');
+      const card = (kernel.get(sub) || []).find((one) => one.ask.question === COUNTRY);
+      for (let tries = 0; tries < 50 && !card.answered; tries += 1) await page.waitForTimeout(100);
+      assert.deepEqual(card.answered, { option: 1, keep: false }, 'the card on her computer takes the record’s answer, in her own session, without Keep');
+      await shot(page, `answers-review-record-${label}`);
+      await press(size, country.getByRole('button', { name: 'Change answer' }));
+      const choices = country.locator('input[type=radio]');
+      assert.deepEqual(await choices.evaluateAll((list) => list.map((el) => [el.value, el.checked])), [['Canada', false], ['United States', true], ['Mexico', false]]);
+      await press(size, country.locator('label.ar-choice', { hasText: 'Canada' }));
+      await press(size, country.getByRole('button', { name: 'Approve' }));
+      await country.locator('.ar-done').waitFor();
+      assert.match(await text(country.locator('.ar-done')), /^Saved to your Saved answers\./);
+      const saved = JSON.parse(readFileSync(join(tess.dir, 'apply_profile.json'), 'utf8')).answers.find((item) => item.text === COUNTRY);
+      assert.equal(saved.value, 'Canada', 'her own choice, exactly as the employer wrote it');
+      const targets = await heights(page.locator('.ar-actions button, label.ar-choice'));
+      assert.ok(targets.every((height) => height >= 44), `every button and choice is a 44px target: ${targets}`);
+      assert.ok(await fits(page), 'nothing is wider than the screen');
+    } finally { await context.close(); }
+  });
+
+  test(`${label}: Saved answers lists Relatives working at the employer and Three or more consecutive days off planned, closed to No and Yes`, async () => {
+    const sub = `tess-standing-${label}`, tess = h.person(sub);
+    const { page, context } = await open(sub, size, `${API}/saved-answers-ui`);
+    try {
+      const relatives = page.getByLabel('Relatives working at the employer'), off = page.getByLabel('Three or more consecutive days off planned');
+      await relatives.waitFor();
+      for (const select of [relatives, off]) assert.deepEqual(await select.locator('option').allInnerTexts(), ['Ask me each time', 'No', 'Yes']);
+      await relatives.selectOption('No'); await off.selectOption('Yes');
+      await press(size, page.getByRole('button', { name: 'Save answers' }));
+      await page.locator('#saved', { hasText: 'Saved.' }).waitFor();
+      const file = JSON.parse(readFileSync(join(tess.dir, 'apply_profile.json'), 'utf8'));
+      assert.deepEqual([file.relatives_at_employer, file.planned_time_off], ['No', 'Yes']);
+      assert.ok((await heights(page.locator('#relativesAtEmployer, #plannedTimeOff'))).every((height) => height >= 44));
+      assert.ok(await fits(page));
+    } finally { await context.close(); }
+  });
+
+  test(`${label}: Saved answers lists Text messages about my applications, Employers may contact me about other roles and WhatsApp, each closed to its choices and saved`, async () => {
+    const sub = `tess-contact-${label}`, tess = h.person(sub);
+    const { page, context } = await open(sub, size, `${API}/saved-answers-ui`);
+    try {
+      const texts = page.getByLabel('Text messages about my applications'), other = page.getByLabel('Employers may contact me about other roles'), app = page.locator('#whatsapp');
+      await texts.waitFor();
+      for (const select of [texts, other]) assert.deepEqual(await select.locator('option').allInnerTexts(), ['Not chosen', 'Yes', 'No']);
+      assert.deepEqual(await app.locator('option').allInnerTexts(), ['Not chosen', 'I use WhatsApp', 'I don’t use WhatsApp']);
+      assert.equal(await page.locator('label[for=whatsapp]').evaluate((el) => el.firstChild.textContent.trim()), 'WhatsApp', 'its label says WhatsApp');
+      for (const id of ['smsConsent', 'contactConsent']) assert.match(await text(page.locator(`label[for=${id}] .note`)), /Not chosen: Career never answers it for you, and asks you when the form requires it\.$/, id + ' says what Not chosen does (1.80.7: never a No chosen for her)');
+      assert.match(await text(page.locator('label[for=whatsapp] .note')), /^I don’t use WhatsApp: Career answers No to “Can we contact you on WhatsApp\?”/);
+      assert.deepEqual([await texts.inputValue(), await other.inputValue(), await app.inputValue()], ['', '', ''], 'not chosen until she chooses');
+      await texts.selectOption('Yes'); await other.selectOption('Yes'); await app.selectOption("I don't use WhatsApp");
+      await press(size, page.getByRole('button', { name: 'Save answers' }));
+      await page.locator('#saved', { hasText: 'Saved.' }).waitFor();
+      const file = JSON.parse(readFileSync(join(tess.dir, 'apply_profile.json'), 'utf8'));
+      assert.deepEqual([file.sms_consent, file.contact_consent, file.whatsapp], ['Yes', 'Yes', "I don't use WhatsApp"]);
+      await page.reload({ waitUntil: 'load' });
+      await page.locator('#standing:not([hidden])').waitFor();
+      assert.deepEqual([await texts.inputValue(), await other.inputValue(), await app.inputValue()], ['Yes', 'Yes', "I don't use WhatsApp"], 'drawn back as saved');
+      await shot(page, `saved-answers-contact-${label}`);
+      assert.ok((await heights(page.locator('#smsConsent, #contactConsent, #whatsapp'))).every((height) => height >= 44));
+      assert.ok(await fits(page));
+    } finally { await context.close(); }
+  });
+
+  test(`${label}: Saved answers lists Sexual orientation, Transgender and Pronouns beside the other self-identification answers, each blank by default with Prefer not to say a choice`, async () => {
+    const sub = `uma-selfid-${label}`, uma = h.person(sub);
+    const { page, context } = await open(sub, size, `${API}/saved-answers-ui`);
+    try {
+      const orientation = page.locator('#sexualOrientation'), trans = page.locator('#transgender'), pronouns = page.locator('#pronouns');
+      await orientation.waitFor();
+      for (const [id, name] of [['sexualOrientation', 'Sexual orientation'], ['transgender', 'Transgender'], ['pronouns', 'Pronouns']])
+        assert.equal(await page.locator(`label[for=${id}]`).evaluate((el) => el.firstChild.textContent.trim()), name, `its label says ${name}`);
+      assert.deepEqual(await orientation.locator('option').allInnerTexts(), ['Ask me each time', 'Heterosexual/Straight', 'Gay or Lesbian', 'Bisexual', 'Another orientation', 'Prefer not to say']);
+      assert.deepEqual(await trans.locator('option').allInnerTexts(), ['Ask me each time', 'No', 'Yes', 'Prefer not to say']);
+      assert.deepEqual(await pronouns.locator('option').allInnerTexts(), ['Ask me each time', 'He/him', 'She/her', 'They/them', 'Prefer not to say']);
+      for (const id of ['veteranStatus', 'disabilityStatus', 'gender', 'hispanicLatino', 'race', 'sexualOrientation', 'transgender', 'pronouns']) {
+        const options = await page.locator(`#${id} option`).allInnerTexts();
+        assert.deepEqual([options[0], options.at(-1)], ['Ask me each time', 'Prefer not to say'], id + ': blank asks, and declining is a choice');
+        assert.match(await text(page.locator(`label[for=${id}] .note`)), /Blank: Career never answers it for you, and asks you when the form requires it\. Prefer not to say: Career picks the form’s own choice for not saying\.$/, id + ' says what Blank and Prefer not to say do');
+      }
+      assert.equal(await page.getByText('Decline on the form').count(), 0, 'no choice declines for the person');
+      assert.deepEqual([await orientation.inputValue(), await trans.inputValue(), await pronouns.inputValue()], ['', '', ''], 'not chosen until she chooses');
+      await orientation.selectOption('Bisexual'); await trans.selectOption('Prefer not to say'); await pronouns.selectOption('They/them');
+      await press(size, page.getByRole('button', { name: 'Save answers' }));
+      await page.locator('#saved', { hasText: 'Saved.' }).waitFor();
+      const file = JSON.parse(readFileSync(join(uma.dir, 'apply_profile.json'), 'utf8'));
+      assert.deepEqual([file.sexual_orientation, file.transgender, file.pronouns], ['Bisexual', 'Prefer not to say', 'They/them']);
+      await page.reload({ waitUntil: 'load' });
+      await page.locator('#standing:not([hidden])').waitFor();
+      assert.deepEqual([await orientation.inputValue(), await trans.inputValue(), await pronouns.inputValue()], ['Bisexual', 'Prefer not to say', 'They/them'], 'drawn back as saved');
+      await shot(page, `saved-answers-selfid-${label}`);
+      assert.ok((await heights(page.locator('#sexualOrientation, #transgender, #pronouns'))).every((height) => height >= 44));
+      assert.ok(await fits(page));
+    } finally { await context.close(); }
+  });
+
+  test(`${label}: Saved answers lists Website and GitHub, open boxes in the person's own words, saved and drawn back`, async () => {
+    const sub = `vic-links-${label}`, vic = h.person(sub);
+    const { page, context } = await open(sub, size, `${API}/saved-answers-ui`);
+    try {
+      const site = page.locator('#website'), hub = page.locator('#github');
+      await site.waitFor();
+      for (const [id, name] of [['website', 'Website'], ['github', 'GitHub']]) {
+        assert.equal(await page.locator(`label[for=${id}]`).evaluate((el) => el.firstChild.textContent.trim()), name, `its label says ${name}`);
+        assert.match(await text(page.locator(`label[for=${id}] .note`)), /Blank: only the one your résumé record holds, if any; otherwise Career asks you when the form requires it\.$/, id + ' says what Blank does');
+      }
+      assert.deepEqual([await site.inputValue(), await hub.inputValue()], ['', ''], 'empty until she types');
+      await site.fill('vic.example.test'); await hub.fill('https://github.com/vic-example');
+      await press(size, page.getByRole('button', { name: 'Save answers' }));
+      await page.locator('#saved', { hasText: 'Saved.' }).waitFor();
+      const file = JSON.parse(readFileSync(join(vic.dir, 'apply_profile.json'), 'utf8'));
+      assert.deepEqual([file.website, file.github], ['vic.example.test', 'https://github.com/vic-example']);
+      await page.reload({ waitUntil: 'load' });
+      await page.locator('#standing:not([hidden])').waitFor();
+      assert.deepEqual([await site.inputValue(), await hub.inputValue()], ['vic.example.test', 'https://github.com/vic-example'], 'drawn back as saved');
+      assert.ok((await heights(page.locator('#website, #github'))).every((height) => height >= 44));
+      assert.ok(await fits(page));
+    } finally { await context.close(); }
+  });
+
   test(`${label}: Answers to review lists each question with its jobs and Career’s draft, and Approve saves it and puts the jobs back`, async () => {
     const sub = `rowan-review-${label}`, rowan = await person(sub);
     const { page, context } = await open(sub, size, `${API}/answers-to-review-ui`);
@@ -200,6 +365,27 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       await listed(page, size, label);
       await approvedWritten(page, size, sub, rowan);
       await answeredPlain(page, size);
+    } finally { await context.close(); }
+  });
+
+  test(`${label}: Approve says which job went back and, for one past its employer’s limit, Not put back with the jobs that fill it`, async () => {
+    const sub = `lia-limit-${label}`, lia = h.person(sub), jobs = [[1101, 'Senior Software Engineer'], [1102, 'Office Lead'], [1103, 'Office Clerk']];
+    for (const [id, title] of jobs) h.job(sub, id, { company: 'Example Data', title });
+    // One employer's postings share its one company row, as Career's sources store them.
+    const corpus = new Database(require('../routes/career-user-store.js').userPaths(sub).corpusDb);
+    try { for (const [id] of jobs) corpus.prepare("UPDATE postings_corpus SET company_id=(SELECT id FROM companies WHERE name='Example Data') WHERE id=?").run(id); } finally { corpus.close(); }
+    lia.mark(1101, 'applied');
+    await paused(sub, 1102, START); await paused(sub, 1103, START);
+    const { page, context } = await open(sub, size, `${API}/answers-to-review-ui`);
+    try {
+      const start = page.locator('[data-ar-section="plain"]').filter({ hasText: START });
+      await start.locator('textarea').fill('Two weeks after an offer.');
+      await press(size, start.getByRole('button', { name: 'Approve' }));
+      await start.locator('.ar-done').waitFor();
+      const said = await text(start.locator('.ar-done'));
+      assert.match(said, /^Saved to your Saved answers\. 1 job went back in Fill in several: Example Data · Office Lead\./);
+      assert.match(said, /Not put back: Example Data · Office Clerk \(Career applies to at most 2 jobs at Example Data, and these fill it: Senior Software Engineer \(sent\), Office Lead \(put back first\)\)\.$/);
+      assert.ok(await fits(page), 'nothing is wider than the screen');
     } finally { await context.close(); }
   });
 
@@ -265,6 +451,45 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       assert.equal(await text(page.locator('#empty h2')), 'Nothing to review');
       assert.match(await text(page.locator('#arMode')), /^Career answers written questions without your review\./);
       assert.ok(await fits(page));
+    } finally { await context.close(); }
+  });
+}
+
+for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
+  test(`${label}: a code a site sent after Career’s Submit is typed on its card here, given to the kernel once and kept nowhere`, async () => {
+    const sub = `rowan-code-${label}`, rowan = h.person(sub), runId = await approveRun(sub, 7);
+    set(workOf(runId), { state: 'running', apply: { attempt: 1, state: 'waiting_for_you', reason: { kind: 'code', text: 'The site asks for a code it sent you.' } } });
+    await sync(sub, runId);
+    const words = 'Example Freight Co emailed you a security code. Type it here. Career enters it in the Chrome window it opened for this application (Example Freight Co, Office Manager) and presses Submit application once.';
+    const code = { id: 'apply-' + 'c1'.repeat(16), app: 'career-hunter', appName: 'Career', run: runId, answered: null,
+      ask: { lead: 'Career on job-apply-pc asks:', question: words, questionId: 'code:' + 'c1'.repeat(32), options: [], slot: null, keep: null, code: true } };
+    kernel.set(sub, []);
+    const { page, context } = await open(sub, size, `${API}/answers-to-review-ui`);
+    try {
+      // Raised after the page opened: it shows by itself.
+      kernel.set(sub, [code]);
+      const shown = page.locator('[data-ar-code]');
+      await shown.waitFor({ timeout: 15000 });
+      assert.equal(await page.locator('#codeSection').isVisible(), true);
+      assert.equal(await text(shown.locator('.ar-q')), words, 'the kernel’s own words');
+      const box = shown.locator('input[data-ar-code-box]');
+      assert.deepEqual([await box.getAttribute('autocomplete'), await box.getAttribute('type')], ['one-time-code', 'text']);
+      assert.equal(await shown.locator('textarea, [data-ar-keep], input[type=checkbox]').count(), 0, 'no Keep and no text area');
+      await press(size, shown.getByRole('button', { name: 'Enter code' }));
+      assert.equal(await text(shown.locator('.ar-said')), 'Type the code first.', 'nothing is sent without a code');
+      assert.equal(code.answered, null);
+      await box.fill('K7Q2 M9XD');
+      await press(size, shown.getByRole('button', { name: 'Enter code' }));
+      await page.waitForFunction(() => document.querySelector('[data-ar-code]')?.hasAttribute('data-done'));
+      assert.deepEqual(code.answered, { answer: 'K7Q2 M9XD', keep: false }, 'its own card, never kept');
+      assert.equal(await box.inputValue(), '', 'the box no longer holds it');
+      assert.ok(refreshed.every((body) => !(body.cards || []).some((card) => card.ask?.code)), 'a code card never reaches Career');
+      assert.equal(JSON.stringify(refreshed).includes('K7Q2'), false);
+      await shot(page, `answers-review-code-${label}`);
+      assert.ok((await heights(shown.locator('.ar-actions button'))).every((height) => height >= 44));
+      assert.ok(await fits(page), 'nothing is wider than the screen');
+      const stored = readdirSync(rowan.dir).filter((name) => name.endsWith('.json')).map((name) => readFileSync(join(rowan.dir, name), 'utf8')).join('');
+      assert.equal(stored.includes('K7Q2'), false, 'nothing of the code is in the person’s store');
     } finally { await context.close(); }
   });
 }

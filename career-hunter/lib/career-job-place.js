@@ -4,9 +4,12 @@
  * SEQ | AUTHOR | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Where a job is, for My jobs (Roger, 2026-11-16: "the job location doesnt transfer to the my jobs page and i cant look at jobs near me"). A saved job is a reference to its posting, so its place is read from the posting every time a page reads it: the place text, how the job is worked (remote, hybrid or on-site, only from the posting's own words), the city point Find jobs puts on its map, and straight-line miles from the person's home, which is their saved Matching area (the place Career's "near home" job search uses). A place the posting does not give stays empty; nothing here guesses one. It also builds the two SQL parts My jobs needs over every page, not one: "within N miles" (or remote only) and nearest first.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3 (the owner's Answers to review, 2026-11-28: office-days questions of remote postings stayed his, because a fully remote job has no distance): officeMiles() says how far the posting's own place is from home whatever its workplace type, where its office is: its city point, else the places its place words name ("San Francisco, CA | Seattle, WA", "San Francisco-HQ / Remote", "Des Moines, Iowa, us"), each a US city the packaged offline places data knows by its state, or by its name alone when only one city has it, or when every city of that name lies beyond the person's radius; the nearest one counts. "Remote", a state, a country or a region names no place. Nothing here guesses a place the words do not name.
  */
 'use strict';
-const {careerDistanceSql, careerRadiusPredicate, EARTH_MILES} = require('../routes/career-geo');
+const fs = require('node:fs');
+const path = require('node:path');
+const {careerDistanceSql, careerRadiusPredicate, EARTH_MILES, normalizeCareerCity} = require('../routes/career-geo');
 const {fullyRemoteSql} = require('../routes/career-search-scope');
 
 /** Where the person sets their home: Settings, What I'm looking for, Matching area. A query, because Today passes no hash. */
@@ -116,6 +119,63 @@ function decorate(job, home) {
     distanceMiles: near && point && type !== 'remote' ? Math.round(milesBetween(near, point) * 10) / 10 : null};
 }
 
+/** The packaged offline US places data Find jobs resolves a home city with (engine/jobhunter/data/us_cities.tsv). */
+const CITIES = path.resolve(__dirname, '..', 'engine', 'jobhunter', 'data', 'us_cities.tsv');
+const STATE_CODES = new Map(('alabama:AL|alaska:AK|arizona:AZ|arkansas:AR|california:CA|colorado:CO|connecticut:CT|delaware:DE|district of columbia:DC|'
+  + 'florida:FL|georgia:GA|hawaii:HI|idaho:ID|illinois:IL|indiana:IN|iowa:IA|kansas:KS|kentucky:KY|louisiana:LA|maine:ME|maryland:MD|massachusetts:MA|'
+  + 'michigan:MI|minnesota:MN|mississippi:MS|missouri:MO|montana:MT|nebraska:NE|nevada:NV|new hampshire:NH|new jersey:NJ|new mexico:NM|new york:NY|'
+  + 'north carolina:NC|north dakota:ND|ohio:OH|oklahoma:OK|oregon:OR|pennsylvania:PA|rhode island:RI|south carolina:SC|south dakota:SD|tennessee:TN|'
+  + 'texas:TX|utah:UT|vermont:VT|virginia:VA|washington:WA|west virginia:WV|wisconsin:WI|wyoming:WY|puerto rico:PR').split('|').map(pair => pair.split(':')));
+/** Words that make a part of a place no city: how the job is worked, or a region, a country or the world. */
+const NOT_A_CITY = /\b(remote|hybrid|on-?site|in-?office|friendly|travel|anywhere|global|worldwide|united states|usa|u\.s\.|america|americas|europe|emea|apac|canada|mexico|nationwide|region|bay area|metro|area)\b/i;
+let cityIndex = null;
+/** @description The offline places data by city name: each city's state and point, read once. @returns {Map<string, object[]>} */
+function cities() {
+  if (cityIndex) return cityIndex;
+  cityIndex = new Map();
+  for (const row of fs.readFileSync(CITIES, 'utf8').trim().split(/\r?\n/)) {
+    const [state, city, lat, lon] = row.split('\t'), key = normalizeCareerCity(city), list = cityIndex.get(key) || [];
+    list.push({state, lat: Number(lat), lon: Number(lon)});
+    cityIndex.set(key, list);
+  }
+  return cityIndex;
+}
+/**
+ * @description The cities a posting's place words name, each part as the candidates it may be: "San Francisco, CA" one,
+ *   "Des Moines, Iowa, us" one, "San Mateo" every city of that name. A part that says how the job is worked or names a state,
+ *   a country or a region names none. @param {unknown} location The posting's place text. @returns {{lat:number,lon:number}[][]}
+ */
+function namedPlaces(location) {
+  const out = [];
+  for (const raw of String(location || '').split(/\s*(?:\||\/|;|\bor\b)\s*/i)) {
+    const part = raw.replace(/\([^)]*\)/g, ' ').replace(/\s*[-–]\s*(hq|headquarters)\b.*$/i, '').replace(/,\s*(united states( of america)?|usa|us|u\.s\.a?\.?)\s*$/i, '')
+      .replace(/\s+/g, ' ').trim();
+    if (!part || part.length > 60 || NOT_A_CITY.test(part) || !/^[A-Z]/.test(part)) continue;
+    const [city, state] = part.split(/\s*,\s*/), code = state ? (STATE_CODES.get(state.toLowerCase()) || (/^[a-z]{2}$/i.test(state) ? state.toUpperCase() : null)) : null;
+    if (state && !code) continue;
+    const found = (cities().get(normalizeCareerCity(city || '')) || []).filter(one => !code || one.state === code);
+    if (found.length) out.push(found.map(({lat, lon}) => ({lat, lon})));
+  }
+  return out;
+}
+/**
+ * @description Miles from home to the posting's own place, where its office is, whatever its workplace type: its city point,
+ *   else the nearest place its words name. A name several cities share counts only when every one of them is beyond the
+ *   person's radius (then the nearest), so a town that only shares the office's name never makes it near.
+ * @param {{lat?: unknown, lon?: unknown, location?: unknown}} job A row. @param {{lat:number,lon:number,radiusMiles?:number}|null} home
+ * @returns {number|null} Miles to one decimal, or null when home or the place is unknown.
+ */
+function officeMiles(job, home) {
+  const from = home && pointOf(home);
+  if (!from) return null;
+  const own = pointOf(job), miles = own ? [milesBetween(from, own)] : [], radius = Number(home.radiusMiles);
+  for (const candidates of namedPlaces(job?.location)) {
+    const each = candidates.map(point => milesBetween(from, point));
+    if (each.length === 1 || (Number.isFinite(radius) && each.every(value => value > radius))) miles.push(Math.min(...each));
+  }
+  return miles.length ? Math.round(Math.min(...miles) * 10) / 10 : null;
+}
+
 /**
  * @description What the page says about the person's home: whether Career knows it, its name and the person's own radius,
  *   the one line to show, and where to set it.
@@ -183,4 +243,4 @@ function nearQuery(query, home) {
   return plan;
 }
 
-module.exports = {PlaceFilterError, SETTINGS_URL, workplaceType, pointOf, milesBetween, decorate, homeView, nearQuery};
+module.exports = {PlaceFilterError, SETTINGS_URL, workplaceType, pointOf, milesBetween, decorate, homeView, nearQuery, namedPlaces, officeMiles};

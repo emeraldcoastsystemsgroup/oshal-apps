@@ -5,6 +5,7 @@
 # 4 | maintainer@emeraldcoastsystemsgroup.com | 1.3.4: UX audit follow-up: the bars, sheets, menus and dialogs this lane added are opaque (the theme card tone over the page colour; light-blue cards are 62% white, so the phone bar and menus let the page show through).
 # 5 | maintainer@emeraldcoastsystemsgroup.com | 1.3.5: UX audit batch 7 (ocean-lab-explorer SPLIT): two views (Design & sea states / Parts & BOM) with a phone bottom bar, plain stage ladder + gate sentences, Delete this explorer moved to the Stage card ⋯ menu behind an in-page confirm dialog, and non-watertight part banner. Guard: tests/explorer-ux-batch7.test.cjs, tests/engine-explorer-ux-batch7.test.js.
 # 6 | maintainer@emeraldcoastsystemsgroup.com | 1.3.6 (lane mobilesweep2, the phone first-screen sweep of 2026-11-16): the Harvest Siting Console's verdict started 290 px down a 915 px phone (32%) under the title, Brief and Help, a three-line intro and two badges. On a phone the title is for assistive technology only (Today's bar names the console) and the intro steps aside (Help explains the model); Brief and Help keep their row with the badges under it. Guard tests/harvest-phone-first-screen.test.cjs. Presentation only; the desktop is unchanged.
+# 7 | maintainer@emeraldcoastsystemsgroup.com | Align manifest description with marketplace.json.
 # ─────────────────────────────────────────────────────────────────────────────
 # OSHAL app package — ocean-lab ("Ocean Lab")
 #
@@ -56,16 +57,15 @@ rating:
       degrade: disable
 displayName: Ocean Lab
 description: >-
-  Ambient-energy design lab — model a machine that moves on tidal and current
-  flow or on the soil thermal gradient, size its rotor with real blade-element
-  momentum theory, and export printable geometry. Three surfaces: a harvest
-  siting console (marine and ground energy budgets, seasonal gap analysis,
-  storage sizing), a blade studio (NACA sections, panel-method polars, Cp
-  sweeps, STL/OBJ/SCAD/DXF export), and the Explorer — the design study's
-  300 mm wave explorer as a saved vehicle whose sea-state table, year and stage
-  recompute from its design vector, with its eleven parts as CAD Studio programs
-  and a displacement budget that gates the stage. Every model runs in-process and
-  deterministically; every site parameter is illustrative, not surveyed.
+  Ambient-energy design lab — model a machine that moves on tidal and current flow or on the
+  soil thermal gradient, size its rotor with real blade-element momentum theory, and export
+  printable geometry. Three surfaces: a harvest siting console (energy budgets, seasonal gap
+  analysis, storage sizing), a blade studio (NACA sections, panel-method polars, Cp sweeps,
+  STL/OBJ/SCAD/DXF export), and the Explorer — the design study's 300 mm wave explorer as a
+  saved vehicle whose sea-state table, year and stage recompute from its design vector, with its
+  eleven parts as CAD Studio programs and a displacement budget that gates the stage. Every
+  model runs in-process and deterministically; every site parameter is illustrative, not
+  surveyed, and no hardware was built.
 version: 1.3.6
 status: active
 scope: person

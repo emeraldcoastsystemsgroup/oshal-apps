@@ -1,6 +1,8 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Lane CAREER-REGEN (Roger, 2026-11-21: 200 applications by Monday; his 251 open jobs need Generate résumé & cover letter again, and one at a time that is 251 presses): Generate again, the routes, every one the signed-in person's own. GET /regenerate/older lists his open jobs whose documents are older than today's Career. POST /regenerate puts the jobs he chose in his queue (at most 300 in one run; a job applied or later, removed, closed by its employer or held by an approved or submitted application is refused with its reason). POST /regenerate/advance moves the queue on one step: it settles the job Career wrote last (done, or failed with its reason and tried once more), takes the next job, and in the step after starts it through the job page's own Generate (startGeneration in src-routes/career-board-routes.ts: the job's tailoring notes, its Other experience choice, its draft), one job at a time and never while any Career run of his holds his store. A job is taken in one step and started in the next because on the native kernel a background run's writes are kept only when it succeeds: the take is saved first, so a run that is lost still counts as a try. A job he generated himself after the queue took it is skipped: his press wins. The page calls advance every few seconds; the career-regenerate schedule calls it every minute, so it goes on with no Career page open. GET /regenerate reads the queue; /pause, /go-on, /stop and /clear change it.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (production 2026-11-27: Generate again finished 0 of 249 jobs; its one job taken ended "The generation stopped before it finished, so nothing was saved" without ever being started): a job taken and not started within three minutes was judged a lost run, but on the native kernel every advance is refused before Career runs (career_run_in_progress) while any run of the person's holds the store, and 45 document runs held it back to back that afternoon, so the take only aged. A take is now judged lost only when no other run of the person's finished after it and it is younger than any run lasts; otherwise it is taken again as it is (no try counted) and started in the next step. Documents take turns with Fill in several (career-documents-turn.js): no job's documents start while three or more approved jobs wait to be filled in; the queue says so and goes on when fewer wait. Guard: tests/career-regenerate-route.test.mjs.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0: queueBecause() puts jobs in Generate again with the reason named on each one's line (its retry words), for the check every approval runs last (career-documents-check.js): documents that did not match the person's record are written again once, and the panel says why.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | The engine's reason resume_record_mismatch (the packet writer refused a résumé that did not match the person's record) has its words; it is tried once more like any failure another try can change.
  */
 'use strict';
 const {randomUUID}=require('node:crypto');
@@ -38,6 +40,7 @@ const REASONS={resume_required:'Upload your résumé first.',posting_not_found:'
  model_identity_unavailable:'Career’s writer was not available.',model_identity_mismatch:'Career’s writer was not available.',
  experience_selection_invalid:'Your other experience changed. Open the job and choose it again.',experience_selection_changed:'Your other experience changed. Open the job and choose it again.',
  experience_unavailable:'Your other experience could not be read. Open the job and choose it again.',preparation_failed:'Career could not make the documents.',
+ resume_record_mismatch:'The résumé Career wrote did not match your record, so Career did not save it.',
  stopped:W.stopped,too_long:W.tooLong,choose:W.choose};
 /** Reasons another try cannot change: the job's own posting, description, choice or state. */
 const NO_RETRY=new Set(['resume_required','posting_not_found','already_submitted','job_details_unavailable','job_context_unavailable','job_details_needed','pasted_details_invalid',
@@ -233,6 +236,20 @@ async function queueJobs(sub,dir,body){
   return {queue:q.publicQueue(added?state:current),refused,added};
  },{wait:10000});
 }
+/**
+ * @description Put jobs in Generate again as queueJobs does, with the reason they are written again named on each one's
+ * line while it waits or is written (its retry words, which the panel shows). @param {string} sub @param {string} dir
+ * @param {number[]} ids @param {string} because @returns {Promise<{queue:object,refused:object[],added:number}>}
+ */
+async function queueBecause(sub,dir,ids,because){
+ const made=await queueJobs(sub,dir,{jobs:ids,confirmed:true});
+ await q.locked(dir,async()=>{
+  const state=q.read(dir);if(!state)return;
+  for(const entry of state.entries)if(ids.includes(entry.postingId)&&['queued','claimed'].includes(entry.state))entry.retry=q.words(because);
+  q.write(dir,state);
+ },{wait:10000});
+ return made;
+}
 /** @description Give a job taken but not started back to the line (a pause or stop is saved with no run). */
 function untake(state){for(const entry of state.entries)if(entry.state==='claimed')Object.assign(entry,{state:'queued',attempts:Math.max(0,entry.attempts-1),claimedAt:null,note:''});}
 /** @description A press on the panel: pause, go-on, stop or clear. @returns {Promise<object|null>} The queue. */
@@ -282,4 +299,4 @@ function register(router,deps){
  router.post('/regenerate/pause',plain('pause'));router.post('/regenerate/go-on',plain('go-on'));
  router.post('/regenerate/stop',plain('stop'));router.post('/regenerate/clear',plain('clear'));
 }
-module.exports={register,advance,queueJobs,press,olderList,REASONS,W};
+module.exports={register,advance,queueJobs,queueBecause,press,olderList,REASONS,W};

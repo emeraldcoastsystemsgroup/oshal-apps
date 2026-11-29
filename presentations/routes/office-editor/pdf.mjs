@@ -2,11 +2,13 @@
  * 1 | maintainer@emeraldcoastsystemsgroup.com | 2.20.0 (RP-OFF-05): real multipage PDF 1.7 renderer (styled text, highlights, lists, tables, shapes, workbook grids and embedded RGB XObject images) and UTF-8 plain-text exporter.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Position explicit paragraph text offsets in PDF and preserve logical indentation in plain text and bound keep-with-next chains to a page without changing legacy lists.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Render optional paragraph bottom hairlines (`borderBottom`) and single-line right tab stops (`tabRight`) in PDF output.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Render Unicode with covering embedded subsets, accurate fallback advances and independent per-export font state.
  */
 import{createRequire}from'node:module';
 import{deflateSync}from'node:zlib';
 import{validate,plain,address}from'../../tools/office/model.mjs';
 import{workbookCalculator,displayValue}from'../../tools/office/formulas.mjs';
+import{withPdfFonts,pdfTextWidth,pdfTextOps,pdfFontObjects,pdfInfoString}from'./pdf-fonts.mjs';
 const require=createRequire(import.meta.url);
 
 const STANDARD_FONTS=[
@@ -14,13 +16,6 @@ const STANDARD_FONTS=[
  ['F5','Times-Roman'],['F6','Times-Bold'],['F7','Times-Italic'],['F8','Times-BoldItalic'],
  ['F9','Courier'],['F10','Courier-Bold'],['F11','Courier-Oblique'],['F12','Courier-BoldOblique']
 ];
-
-const WIN_ANSI_EXTRA=new Map([
- [0x20ac,0x80],[0x201a,0x82],[0x0192,0x83],[0x201e,0x84],[0x2026,0x85],[0x2020,0x86],[0x2021,0x87],
- [0x02c6,0x88],[0x2030,0x89],[0x0160,0x8a],[0x2039,0x8b],[0x0152,0x8c],[0x017d,0x8e],[0x2018,0x91],
- [0x2019,0x92],[0x201c,0x93],[0x201d,0x94],[0x2022,0x95],[0x2013,0x96],[0x2014,0x97],[0x02dc,0x98],
- [0x2122,0x99],[0x0161,0x9a],[0x203a,0x9b],[0x0153,0x9c],[0x017e,0x9e],[0x0178,0x9f]
-]);
 
 function fontKey(runStyle){
  const fam=(runStyle.fontFamily??'Arial').toLowerCase();
@@ -38,21 +33,7 @@ function charWidthFactor(ch,bold){
 }
 
 function measureText(str,runStyle){
- let sum=0;
- for(const ch of str)sum+=charWidthFactor(ch,runStyle.bold);
- return sum*(runStyle.fontSize??12);
-}
-
-function pdfString(str){
- let out='(';
- for(const ch of String(str)){
-  const code=ch.codePointAt(0);
-  const byte=WIN_ANSI_EXTRA.get(code)??(code>=0x20&&code<=0x7e?code:code>=0xa0&&code<=0xff?code:0x3f);
-  if(byte===0x28||byte===0x29||byte===0x5c)out+='\\'+String.fromCharCode(byte);
-  else if(byte<0x20||byte>0x7e)out+='\\'+byte.toString(8).padStart(3,'0');
-  else out+=String.fromCharCode(byte);
- }
- return out+')';
+ return pdfTextWidth(str,runStyle,charWidthFactor);
 }
 
 function rgbFloats(hexColor){
@@ -94,7 +75,7 @@ function drawWrappedRuns(ops,values,{x,yTop,width,pageHeight,lineMult=1.3,prefix
    if(seg.style.highlight&&seg.style.highlight!=='transparent'){
     ops.push(`q ${rgbFloats(seg.style.highlight)} rg ${curX.toFixed(2)} ${(baseline-line.height*0.22).toFixed(2)} ${seg.width.toFixed(2)} ${(line.height*1.08).toFixed(2)} re f Q`);
    }
-   ops.push(`BT /${fontKey(seg.style)} ${seg.style.fontSize.toFixed(2)} Tf ${rgbFloats(seg.style.color)} rg ${curX.toFixed(2)} ${baseline.toFixed(2)} Td ${pdfString(seg.text)} Tj ET`);
+   ops.push(`BT ${rgbFloats(seg.style.color)} rg ${curX.toFixed(2)} ${baseline.toFixed(2)} Td ${pdfTextOps(seg.text,fontKey(seg.style),seg.style.fontSize)} ET`);
    if(seg.style.underline&&seg.text.trim()){
     ops.push(`q 0.6 w ${rgbFloats(seg.style.color)} RG ${curX.toFixed(2)} ${(baseline-1.5).toFixed(2)} m ${(curX+seg.width).toFixed(2)} ${(baseline-1.5).toFixed(2)} l S Q`);
    }
@@ -192,8 +173,8 @@ function layoutWordPages(model,images){
  const w=model.pageWidth,h=model.pageHeight,m=model.margins,usableW=w-m.left-m.right,out=[];
  const frameOps=()=>{
   const ops=[`q 1 1 1 rg 0 0 ${w.toFixed(2)} ${h.toFixed(2)} re f Q`];
-  if(model.header)ops.push(`BT /F1 10 Tf 0.3922 0.4549 0.5451 rg ${m.left.toFixed(2)} ${(h-24).toFixed(2)} Td ${pdfString(model.header)} Tj ET`);
-  if(model.footer)ops.push(`BT /F1 10 Tf 0.3922 0.4549 0.5451 rg ${m.left.toFixed(2)} 18 Td ${pdfString(model.footer)} Tj ET`);
+  if(model.header)ops.push(`BT 0.3922 0.4549 0.5451 rg ${m.left.toFixed(2)} ${(h-24).toFixed(2)} Td ${pdfTextOps(model.header,'F1',10)} ET`);
+  if(model.footer)ops.push(`BT 0.3922 0.4549 0.5451 rg ${m.left.toFixed(2)} 18 Td ${pdfTextOps(model.footer,'F1',10)} ET`);
   return ops;
  };
  for(const page of model.pages){
@@ -269,7 +250,7 @@ function layoutWorkbookPages(model){
   let maxR=4,maxC=3;
   for(const key of keys){const m=/^([A-Z]+)(\d+)$/.exec(key);if(!m)continue;let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;maxC=Math.max(maxC,Math.min(10,c));maxR=Math.max(maxR,Math.min(60,Number(m[2])));}
   const colW=(w-72)/maxC,rowH=20;
-  let ops=[`q 1 1 1 rg 0 0 ${w} ${h} re f Q`,`BT /F2 14 Tf 0.0902 0.1255 0.2000 rg 36 ${(h-40).toFixed(2)} Td ${pdfString(sheet.name)} Tj ET`],y=54;
+  let ops=[`q 1 1 1 rg 0 0 ${w} ${h} re f Q`,`BT 0.0902 0.1255 0.2000 rg 36 ${(h-40).toFixed(2)} Td ${pdfTextOps(sheet.name,'F2',14)} ET`],y=54;
   for(let r=0;r<maxR;r++){
    if(y+rowH>h-36){out.push({width:w,height:h,ops});ops=[`q 1 1 1 rg 0 0 ${w} ${h} re f Q`];y=36;}
    for(let c=0;c<maxC;c++){
@@ -277,7 +258,7 @@ function layoutWorkbookPages(model){
     const cx=36+c*colW,by=h-(y+rowH);
     if(cell?.style?.fill&&cell.style.fill!=='#ffffff')ops.push(`q ${rgbFloats(cell.style.fill)} rg ${cx.toFixed(2)} ${by.toFixed(2)} ${colW.toFixed(2)} ${rowH} re f Q`);
     ops.push(`q 0.5 w 0.8627 0.8863 0.9216 RG ${cx.toFixed(2)} ${by.toFixed(2)} ${colW.toFixed(2)} ${rowH} re S Q`);
-    if(val!=='')ops.push(`BT /${fontKey(cell?.style??{})} 10 Tf ${rgbFloats(cell?.style?.color??'#172033')} rg ${(cx+4).toFixed(2)} ${(by+6).toFixed(2)} Td ${pdfString(String(val).slice(0,32))} Tj ET`);
+    if(val!=='')ops.push(`BT ${rgbFloats(cell?.style?.color??'#172033')} rg ${(cx+4).toFixed(2)} ${(by+6).toFixed(2)} Td ${pdfTextOps([...String(val)].slice(0,32).join(''),fontKey(cell?.style??{}),10)} ET`);
    }
    y+=rowH;
   }
@@ -286,11 +267,12 @@ function layoutWorkbookPages(model){
  return out;
 }
 
-function assemblePdf(pages,images,title){
+async function assemblePdf(pages,images,title){
  const objects=[];
  const addObj=body=>{objects.push(Buffer.isBuffer(body)?body:Buffer.from(body,'latin1'));return objects.length;};
  const catalogId=addObj(''),pagesRootId=addObj('');
  const fontIds=STANDARD_FONTS.map(([key,base])=>[key,addObj(`<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`)]);
+ fontIds.push(...await pdfFontObjects(addObj));
  const imageIds=[...images.values()].map(img=>{
   const head=Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${img.compressed.length} >>\nstream\n`,'latin1');
   return[img.name,addObj(Buffer.concat([head,img.compressed,Buffer.from('\nendstream','latin1')]))];
@@ -302,7 +284,7 @@ function assemblePdf(pages,images,title){
   const contentId=addObj(Buffer.concat([Buffer.from(`<< /Length ${stream.length} >>\nstream\n`,'latin1'),stream,Buffer.from('\nendstream','latin1')]));
   return addObj(`<< /Type /Page /Parent ${pagesRootId} 0 R /MediaBox [0 0 ${page.width.toFixed(2)} ${page.height.toFixed(2)}] /Resources << /Font ${fontDict}${xObjDict} >> /Contents ${contentId} 0 R >>`);
  });
- const infoId=addObj(`<< /Title ${pdfString(title)} /Producer (oshal AI Office) >>`);
+ const infoId=addObj(`<< /Title ${pdfInfoString(title)} /Producer (oshal AI Office) >>`);
  objects[catalogId-1]=Buffer.from(`<< /Type /Catalog /Pages ${pagesRootId} 0 R >>`,'latin1');
  objects[pagesRootId-1]=Buffer.from(`<< /Type /Pages /Count ${pageIds.length} /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] >>`,'latin1');
  const chunks=[Buffer.from('%PDF-1.7\n%\xff\xff\xff\xff\n','latin1')],offsets=[0];
@@ -320,9 +302,12 @@ function assemblePdf(pages,images,title){
 }
 
 export async function renderPdf(input){
- const model=validate(input),images=await decodeImages(model);
- const pages=model.kind==='docx'?layoutWordPages(model,images):model.kind==='pptx'?layoutSlidePages(model,images):layoutWorkbookPages(model);
- return assemblePdf(pages,images,model.title);
+ const model=validate(input);
+ return withPdfFonts(model,async()=>{
+  const images=await decodeImages(model);
+  const pages=model.kind==='docx'?layoutWordPages(model,images):model.kind==='pptx'?layoutSlidePages(model,images):layoutWorkbookPages(model);
+  return assemblePdf(pages,images,model.title);
+ });
 }
 
 function indentedText(item,prefix){

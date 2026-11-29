@@ -201,13 +201,6 @@
       "Associate of Arts"
     ]
   },
-  "decline": [
-    "I do not wish to answer",
-    "I don't wish to answer",
-    "I do not want to answer",
-    "Decline to self-identify",
-    "Prefer not to say"
-  ],
   "signature": {
     "page": "questions",
     "name": [],
@@ -222,5 +215,8 @@
     "cover": [
       "cover letter"
     ]
-  }
+  },
+  "mail": [
+    "greenhouse-mail.io"
+  ]
 }

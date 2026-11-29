@@ -46,7 +46,7 @@
       "name": "hello-oshal",
       "suite": "ai-engineering",
       "displayName": "Hello OSHAL",
-      "description": "The minimal working example — one route, one ribbon tile. Copy it to start a new extension.",
+      "description": "The minimal working example — two route modules (one application route plus the /_smoke readiness route) and one ribbon tile. Copy it to start a new extension.",
       "version": "1.2.5",
       "theme": "light-blue",
       "dependencies": {
@@ -193,7 +193,7 @@
       "name": "youtube-kids",
       "suite": "ai-home",
       "displayName": "Kid Lens",
-      "description": "Upload your YouTube Takeout watch history and get a parent-friendly brief on what your kid is into — top interests, decoded channels, gift ideas, conversation openers. Read-only.",
+      "description": "Upload your YouTube Takeout watch history for each child in your household (up to 8 profiles) and get a parent-friendly brief on what each kid is into — top interests, what the unfamiliar channels actually are, gift ideas, and conversation openers. Read-only; nothing is posted or sent.",
       "version": "1.4.0",
       "dependencies": {
         "apps": [],
@@ -226,7 +226,7 @@
       "name": "payments",
       "suite": "ai-productivity",
       "displayName": "Payments",
-      "description": "Take payments through your own Stripe, Square or PayPal account — Stripe makes a hosted payment page from your own pasted key (test or clearly marked LIVE), Square runs a card charge, PayPal sends an invoice. Deterministic, sandbox by default, explicit-confirm gated.",
+      "description": "Take payments through your own Stripe, Square or PayPal account. Stripe: paste your own Stripe key on the Connections page, then create a Stripe payment page for an amount and a description, see recent payments and refund one; a test key runs in Stripe test mode, a live key is shown as LIVE and every money action asks you to confirm. Square runs a card payment, PayPal sends the customer an invoice.",
       "version": "1.1.5",
       "theme": "ocean",
       "dependencies": {
@@ -268,7 +268,7 @@
       "name": "finance",
       "suite": "ai-finance",
       "displayName": "Finance",
-      "description": "Your household money in one place: bring in the statement files your bank lets you download (CSV, OFX or QFX) or link your banks and brokerages via Plaid, to see balances, net worth, bills coming due (found in your repeating payments or, when you turn it on, in your own Gmail), every payment that repeats with what it costs a year, spending by month against your own plan and your goals, with a plain-English brief. Brokerage holdings count toward net worth as of the last sync; investment performance is not tracked here. Finance pays no bill; money movement is explicit-confirm gated.",
+      "description": "Your household money in one place. Bring in the statement files your bank lets you download (CSV, OFX or QFX), or link your banks and brokerages (via Plaid — OSHAL never sees your bank password), to see balances, net worth, the bills coming due (found in your repeating payments or, when you turn it on, in your own Gmail, kept once you confirm them), every payment that repeats with what it costs a year (keep it, track it as a bill or mark it to cancel), spending by category and month against your own plan, and what you are saving for, with a plain-English brief; brokerage holdings count toward net worth as they stood at the last sync, and how investments performed over time is not tracked here. Finance pays no bill; nothing is traded or moved. No crypto.",
       "version": "1.8.5",
       "theme": "forest",
       "dependencies": {
@@ -463,7 +463,7 @@
       "name": "eats",
       "suite": "ai-home",
       "displayName": "Eats",
-      "description": "AI food-delivery concierge: the real restaurants near your delivery address from Google Places, your tastes and allergies remembered, and a one-tap hand-off into Uber Eats at your address with the restaurant you chose.",
+      "description": "AI food-delivery concierge: the real restaurants near your delivery address from Google Places, your tastes and allergies remembered, and a one-tap hand-off into Uber Eats at your address with the restaurant you chose. Other swarm bots can ask it to find food.",
       "version": "1.5.8",
       "dependencies": {
         "apps": [],
@@ -496,7 +496,7 @@
       "name": "purchasing",
       "suite": "ai-productivity",
       "displayName": "Shopping",
-      "description": "Keeps your grocery and shopping list and makes the grocery order from it: add items by name, tick them off, and say \"order the groceries\" to get every item still to buy with its place at Walmart, where you add it to your cart and pay. Nothing is bought or charged here.",
+      "description": "Keeps your grocery and shopping list and makes the grocery order from it. Add items by name (\"add eggs, bread and bananas to my grocery list\"), see what is on the list, tick items off, and say \"order the groceries\": the order is made from every item still to buy, each with its place at Walmart, where you add it to your Walmart cart and pay there. Nothing is bought or charged here. It also keeps your household's shopping notes and monthly budget, and where the installation runs Walmart's catalog it searches products, compares prices, finds deals and remembers the products you usually buy.",
       "version": "1.5.1",
       "dependencies": {
         "apps": [],
@@ -569,7 +569,7 @@
       "suite": "ai-knowledge",
       "displayName": "Intelligent Career",
       "description": "Search employers' public job feeds, score selected recent openings against your private career profile, and save jobs to your board. Move a selected job to your submission queue, choose any other experience to include, generate and review its résumé and cover letter, then approve submission. Prepare for interviews after submitting. Track recorded applications and matching email updates in your private workspace. Your main résumé is one record: edit it as a Word document on the My résumé page or job by job on Work history, and each shows what the other saved. Work history also holds your expanded experience: the client engagements you did under each job, and your client accounts. One concierge on every page, and through Jarvis, reads and changes anything in Career for you: your saved jobs and applications, your résumé and work history, your settings, the companies you want and your recruiters. A change to your résumé, and anything that spends or sends, waits for your approval, with Undo. The Download my data page lists every role, bullet, skill and history record Career keeps for you, with Download and Print.",
-      "version": "1.79.0",
+      "version": "1.80.9",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -616,7 +616,7 @@
       "suite": "ai-productivity",
       "displayName": "AI Office",
       "description": "Edit PowerPoint slides, Word documents and Excel workbooks in place, with selectable content, typed properties, revision history, real Office exports and a pinned Concierge.",
-      "version": "2.20.14",
+      "version": "2.20.16",
       "theme": "light-blue",
       "dependencies": {
         "apps": [],
@@ -674,7 +674,8 @@
         "connectors": [
           "dropbox",
           "github",
-          "google-drive"
+          "google-drive",
+          "microsoft"
         ],
         "required": {
           "apps": [],
@@ -687,7 +688,8 @@
           "connectors": [
             "dropbox",
             "github",
-            "google-drive"
+            "google-drive",
+            "microsoft"
           ]
         }
       },
@@ -797,7 +799,7 @@
       "name": "social",
       "suite": "ai-productivity",
       "displayName": "Social",
-      "description": "Draft, review, and publish across your networks from one surface - the comms bot drafts a post in your voice, you approve, and it publishes on your per-user LinkedIn / X / Facebook token (nothing posts until you click Publish). The Signals view reads your social-notification emails straight from your connected inbox. The comms + social-writer nodes, the inbox-ingest Signals engine, and the kernel-resident LinkedIn AI Content Assistant stay framework-resident; this package is the surface over them.",
+      "description": "Listens to your feeds, surfaces trends, and drafts posts and replies from your input — then publishes to multiple platforms at once (LinkedIn + Facebook + X). AI drafting runs on the comms bot; publishing uses your per-user connector tokens. Human-approved — nothing posts until you click Publish.",
       "version": "1.7.4",
       "theme": "light-blue",
       "dependencies": {
@@ -916,8 +918,8 @@
       "name": "feeds",
       "suite": "ai-productivity",
       "displayName": "Feeds",
-      "description": "Your connected message feeds in one place - live stream, activity trends, hot channels, and trending topics over your own Slack messages, with a curator bot that answers 'what did I miss'. The feeds-indexing engine + cron, the feeds-curator inline node, the slack connector, and the /feeds framework page stay framework-resident; this package is the surface over them.",
-      "version": "1.2.6",
+      "description": "Your connected message feeds in one place — live stream, activity trends, hot channels, and trending topics over your own Slack messages. Other swarm bots can ask the curator \"what did I miss\" and get a signal-first summary.",
+      "version": "1.2.7",
       "theme": "ocean",
       "dependencies": {
         "apps": [],
@@ -954,7 +956,7 @@
       "name": "cloud",
       "suite": "ai-engineering",
       "displayName": "Cloud",
-      "description": "Inspect and operate your Google Cloud by chat. Connect GCP at /utilities; the cloud-ops-bot reads your projects/services/instances via your connector token and acts on your behalf (read-only by default) - the API-based replacement for gcloud. The cloud-ops-bot node, the GCP CLIs/toolkit, and the gcp connector + token broker stay framework-resident; this package is the manifest + queue over them.",
+      "description": "Inspect and operate your Google Cloud by chat. Connect GCP at /utilities; the cloud-ops-bot reads your projects/services/instances via your connector token and acts on your behalf (read-only by default). The API-based replacement for gcloud.",
       "version": "1.3.1",
       "dependencies": {
         "apps": [],
@@ -991,7 +993,7 @@
       "name": "identity",
       "suite": "ai-productivity",
       "displayName": "Identity Hub",
-      "description": "Every account you've connected, in one place - click to jump straight into Gmail, LinkedIn, your smart-home app, and more, reconnect a login that's expired, or connect a new one, plus an optional access review that flags what needs attention. OSHAL never shows or hands back a password. The identity-advisor inline node and the connector hub (/api/connect + /utilities) stay framework-resident; this package is the surface over them.",
+      "description": "Every account you've connected, in one place — click to jump straight into Gmail, LinkedIn, your smart-home app, and more, reconnect a login that's expired, or connect a new one. Plus an optional access review that flags what needs attention. OSHAL never shows or hands back a password — this launches accounts you've already authorized.",
       "version": "1.2.8",
       "theme": "ocean",
       "dependencies": {
@@ -1025,7 +1027,7 @@
       "name": "travel",
       "suite": "ai-home",
       "displayName": "Travel",
-      "description": "AI travel concierge (ADR-059) - search real flights (Duffel), see an honest price read from the swarm's shared price history, watch routes for a fare drop, and book via a deep-link handoff; hotels and cars are deep-link handoffs today. The swarm-shared price engine + fare-watch cron, the Duffel CLI + connector, the travel migrations, and the travel-concierge node stay framework-resident; this package is the surface + tools over them.",
+      "description": "AI travel concierge (ADR-059) — search flights through Duffel, see an honest price read from the swarm's shared price history, watch routes for a fare drop, and book via a deep-link handoff. Hotels and cars are deep-link handoffs (Google Flights, Booking.com, Kayak). Other swarm bots can ask it to plan a trip or check a fare on a traveller's behalf.",
       "version": "1.3.6",
       "dependencies": {
         "apps": [],
@@ -1063,7 +1065,7 @@
       "suite": "ai-creative",
       "displayName": "Camera Ops",
       "description": "Remote camera control — connect to a GoPro (and other Wi-Fi/USB cameras) and drive it: start/stop recording, take photos, switch modes, change settings, and run a low-latency preview. A control concierge turns natural language into one validated command; a human confirms anything destructive. Sim engine built in, real GoPro (Open GoPro HTTP) at the camera node. Does not read SmartThings devices, smart-home cameras, or refrigerator/appliance interior cameras (Smart Home handles those).",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -1095,7 +1097,7 @@
       "name": "drone",
       "suite": "ai-home",
       "displayName": "Drone Ops",
-      "description": "Drone fleet automation control - arm, take off, fly waypoint missions, and coordinate multi-drone fleet plans inside a hard geofence with deterministic separation checks. A flight-planning concierge drafts single or fleet missions from natural language; a human approves every flight (real hardware also needs the confirm rail). The drone engine, the drone-node server, and the drone-operator inline node stay framework-resident; this package is the surface over them (ADR-099: drones ARE swarm nodes).",
+      "description": "Drone fleet automation control — arm, take off, fly waypoint missions, and coordinate multi-drone fleet plans inside a hard geofence with deterministic separation checks. A flight-planning concierge drafts single or fleet missions from natural language; a human approves every flight. Sim engine built in, MAVLink (ArduPilot/PX4) at the drone node.",
       "version": "1.4.3",
       "dependencies": {
         "apps": [],
@@ -1128,7 +1130,7 @@
       "name": "spaces",
       "suite": "ai-home",
       "displayName": "Spaces",
-      "description": "Turn a real space into an explorable 3D scene: film a walkthrough (or import an iPhone/LiDAR/drone capture) into a Gaussian-splat scene you walk in a WebGL viewer, get live walk/pan guidance while you film, mint a phone-pairing token for LiDAR ingest, paint Wi-Fi coverage onto the map, and fly a sim-drone scan orbit. The video->3D reconstruction engine + owner-scoped scan store stay framework-resident as the pinned 'spatial-mapping' kernel skill (declared in the package uses:), and the spaces-operator inline concierge stays core; this package is the surface over them (ADR-111, ADR-093).",
+      "description": "Turn a real space into an explorable 3D scene. Film a walkthrough (or import an iPhone/LiDAR/drone capture), walk the Gaussian splat in a WebGL viewer, get live \"walk/pan\" guidance while you film, and paint Wi-Fi coverage onto the map. Handheld, imported, or sim-drone capture — one 3D space.",
       "version": "0.10.1",
       "dependencies": {
         "apps": [],
@@ -1161,7 +1163,7 @@
       "name": "sat-ops",
       "suite": "ai-engineering",
       "displayName": "Sat Ops",
-      "description": "Satellite fleet plane - a 3D orbit console with fleet attitude telemetry (MEKF health, wheel momentum, ADCS mode), SGP4 ground tracks and pass windows, pairwise conjunction screening, and an approval-gated command console (point / detumble / desat / safe). Sim engines only (RK4 gyrostat or the NASA 42 referee) - commands cannot leave simulation. The sat engine, the sat-node server, and the sat-operator inline node stay framework-resident; this package is the surface over them (ADR-102: sats ARE swarm nodes).",
+      "description": "Satellite fleet plane — a 3D orbit console with fleet attitude telemetry (MEKF health, wheel momentum, ADCS mode), ground tracks and pass windows from SGP4, pairwise conjunction screening, and an approval-gated command console (point / detumble / desat / safe). Sim engines only: the in-process RK4 gyrostat or the NASA 42 referee. Commands cannot leave simulation.",
       "version": "1.2.7",
       "dependencies": {
         "apps": [],
@@ -1195,7 +1197,7 @@
       "suite": "ai-creative",
       "displayName": "Pumpkin",
       "description": "Animated talking jack-o'-lantern Halloween prop - project a glowing procedural pumpkin face into an inflatable, with a lip-syncing mouth. The public browser demo has locally interactive control, projector, voice, saved looks, and same-device remote tabs without server writes or AI spend; signed-in mode adds owner-scoped cross-device pairing and autonomous pumpkin-bot replies.",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -1275,7 +1277,7 @@
       "name": "create",
       "suite": "ai-creative",
       "displayName": "Create",
-      "description": "Edit layered image and vector documents with selectable shapes, rich appearance controls, real exports and a shared AI editor workspace.",
+      "description": "Generate a picture from a sentence, or draw one in editable layers. Create is also the front door to the studios you already have: a single home page that shows what you were working on and one tap to pick up where you left off in each. The studios do their own work, not Create: AI Office makes decks, documents and workbooks, Portrait Studio portraits from your photos, Video Studio short videos, Creative Studio story episodes, LoRA Studio LoRA characters, Scan to Print 3D scans and Brand Graphics brand intro clips.",
       "version": "1.20.5",
       "theme": "create",
       "dependencies": {
@@ -1324,7 +1326,7 @@
       "suite": "ai-finance",
       "displayName": "Daily Trade Recap",
       "description": "Review saved trade-recap work and receive owner-qualified recorded-report updates in Jarvis. The existing approval-gated media workflow renders and emails the after-close recap; briefing collection reads its report journal and does not generate reports or trade.",
-      "version": "1.3.9",
+      "version": "1.3.10",
       "dependencies": {
         "apps": [
           "vids"
@@ -1508,7 +1510,7 @@
       "name": "kalshi",
       "suite": "ai-finance",
       "displayName": "Kalshi Prediction Markets",
-      "description": "Browse Kalshi's open event contracts with a verdict on every one, and ask the quant why a bet is bad or good. Find mispriced event contracts on Kalshi (ADR-094). Every open market is weighed the same way - calibrated true probability (from Kalshi's own settled-market tape, no history means no edge) versus price plus fees - and the markets with an edge are ranked with quarter-Kelly stakes and explicit risk flags. Portfolio + order placement ride the per-user connector, confirm-gated and demo-exchange-first (KALSHI_LIVE_ENABLED gates live money; every order and refusal audited). The prediction-markets engine, the kalshi connector + broker key, the calibration/forward-test CLIs, and the default tile stay framework-resident; this package is the surface + confirm-gated order routes over them. The scan runs in the BACKGROUND on a cadence configured in the manifest (default hourly) and, once you switch Tell Jarvis on in Settings, posts new markets with an edge to your Jarvis feed; the surface serves the last snapshot instantly instead of waiting on a feed walk, and the cadence/alert thresholds are editable from the app's Settings tab.",
+      "description": "Browse Kalshi's open event contracts with a verdict on every one, and ask the quant why a bet is bad or good. Every open market is weighed the same way — its calibrated true probability (from settled-market history) versus price plus fees — and the markets with an edge are ranked with Kelly-sized stakes and explicit risk flags. Portfolio view and order placement ride the per-user connector, confirm-gated and demo-exchange-first (KALSHI_LIVE_ENABLED gates live money; every order and refusal is audited).",
       "version": "1.10.3",
       "theme": "light-blue",
       "dependencies": {
@@ -1583,7 +1585,7 @@
       "suite": "ai-finance",
       "displayName": "Intelligent Trades",
       "description": "Your stock portfolio and trading desk. Connect your brokerage account (Charles Schwab) to see its positions, day change and how it performed over a week, a month or a year against the S&P 500; research stocks; and test strategies in a separate paper book, with a decision trail from signals to orders. Trading actions follow the connected account's supported controls. Cash equities. No crypto.",
-      "version": "1.62.4",
+      "version": "1.62.5",
       "theme": "light-blue",
       "dependencies": {
         "apps": [],
@@ -1624,8 +1626,8 @@
       "name": "world",
       "suite": "ai-knowledge",
       "displayName": "World Intelligence",
-      "description": "Shared world intelligence (ADR-061 Layer B) - multi-source news feeds classified into a bias-aware sentiment graph read through oshal's own observed outlet ratings (each source's lean and reliability against the other sources, with the counts and dates behind it), entity co-mention graph, and historical series. Ask the analyst what the press is saying about X and get a structured, bias-contextualized read, not a misleading average. The Layer-B engine (src/features/world-data), the deterministic world-schedule dispatcher, scripts/oshal-world.js, the world-analyst registry entry, and the default tile stay framework-resident; this package is the /api/world surface (fail-closed header-authenticated writes, open reads), the world-analyst manifest, the seven world_* tools, and the refresh/pulse schedules.",
-      "version": "1.4.8",
+      "description": "Shared world intelligence — multi-source news feeds classified into a bias-aware sentiment graph read through oshal's own observed outlet ratings (each source's lean and reliability against the other sources, with the counts and dates behind it), entity co-mention graph, and historical series. Ask the analyst \"what's the press saying about X\" and get a structured, bias-contextualized read, not a misleading average.",
+      "version": "1.4.9",
       "theme": "light-blue",
       "dependencies": {
         "apps": [],
@@ -1691,7 +1693,7 @@
       "name": "game-show",
       "suite": "ai-creative",
       "displayName": "Game Show",
-      "description": "TV-style AI game night: Family Feud, Jeopardy, Wheel of Fortune and Whammy, each with its own television set — podium characters, sound cues and opening titles. Press a show to play against skill-tiered computer players in one tap, or hand everyone a phone as a buzzer.",
+      "description": "AI game night that plays like the real TV show. Press a show to play against computer players right away, or host for friends: everyone joins from their phone and takes a podium — shown as their own camera, an avatar, or just a name, their call — and the AI host runs the whole broadcast: a survey generated on the fly, a buzzer race to answer, strikes and steals, a contestant interview you actually answer, and cutaway shots (team huddle, audience pan, celebration) on the big screen. Watch on a TV and buzz on your phone — say your answer out loud on the clicker — or play the whole studio in ONE browser window with the rehearsal view. Four shows ship on the one modular engine: Family Feud (with Fast Money), Jeopardy (with Double Jeopardy), Wheel of Fortune, and Whammy; the host can also play their OWN questions, no AI required.",
       "version": "0.13.3",
       "dependencies": {
         "apps": [],
@@ -1767,7 +1769,7 @@
       "name": "bake-off",
       "suite": "ai-engineering",
       "displayName": "AI Bake-Off",
-      "description": "Race one job across every AI lane you already have, grade every output on the shared quality judge, and get the cheapest lane that still clears your quality bar.",
+      "description": "Race one job across every AI lane you already have — each bot x harness x provider pairing — grade every output on the shared quality judge against your own rubric, and get one recommendation: the cheapest lane that still clears your quality bar, and what switching saves per month. Refuses to recommend anything it cannot honestly measure.",
       "version": "1.1.9",
       "theme": "light-blue",
       "dependencies": {
@@ -2172,7 +2174,7 @@
       "name": "marketing-suite",
       "suite": "ai-productivity",
       "displayName": "Marketing",
-      "description": "One front door for taking a product to market. Marketing is a group with no work of its own: one toolbar that opens its member applications' screens, and a setup page that shows what is armed and what still needs you. Each member does its own work: Marketing Engine the campaign board with its consent gates and weekly scorecard, Switchboard the compose desk and scheduled calendar, Social your social presence and the signals you follow, and Brand Graphics, AI Office and Video Studio the graphics, decks and clips a launch needs. An ADR-141 application GROUP: no code of its own, six member apps bound by one toolbar of borrowed surfaces.",
+      "description": "One front door for taking a product to market. Marketing is a group with no work of its own: one toolbar that opens its member applications' screens, and a setup page that shows what is armed and what still needs you. Each member does its own work: Marketing Engine the campaign board with its consent gates and weekly scorecard, Switchboard the compose desk and scheduled calendar, Social your social presence and the signals you follow, and Brand Graphics, AI Office and Video Studio the graphics, decks and clips a launch needs.",
       "version": "1.1.4",
       "theme": "light-blue",
       "dependencies": {
@@ -2330,7 +2332,7 @@
       "name": "aero-lab",
       "suite": "ai-engineering",
       "displayName": "Aero Lab",
-      "description": "Persistent-flight design lab - shape a solar-endurance aircraft (span, area, aspect ratio, battery, cells, buoyancy fraction, site, season), run it through the validated aerosim engine (wing polar, 24 h energy limit cycle, admissibility screen), read the verdict with real plots (SOC trace, polar, drag buildup, margins), and download the build package (STL / DXF / BOM). The Python engine is bundled and feature-detected; a box without the engine venv reports honestly as unavailable rather than returning numbers.",
+      "description": "Persistent-flight design lab — shape a solar-endurance aircraft with real sliders (span, area, aspect ratio, battery, cells, buoyancy fraction, site, season), run it through the validated aerosim engine (wing polar, 24 h energy limit cycle, admissibility screen), read the verdict with real plots (SOC trace, polar, drag buildup, margins), and download the build package (STL / DXF / BOM). A design concierge turns plain language into a design vector; the deterministic engine is the only source of numbers.",
       "version": "1.4.7",
       "dependencies": {
         "apps": [],
@@ -2588,7 +2590,7 @@
       "name": "design-studio",
       "suite": "ai-engineering",
       "displayName": "Design Studio",
-      "description": "The design-to-build process as one application, for anything. A product is a brief plus a chain of phases (brief, design, mechanical, electrical, sensors, controller, simulate, fabricate, build), each bound to the engine that produces its artifact (CAD Studio, Circuit Lab, embodied's plant and gate, the print service) or marked reasoned when no engine here solves it. Every phase is a poster whose stage is read from the engine when the page opens and never stored, with one button; a phase closes on a measured verdict recorded with the engine's evidence line and the artifact revision. The design partner on the right rail works through the chain with you. The spider is the first product.",
+      "description": "The design-to-build process as one application, for anything. A product is a brief plus a chain of phases (brief, design, mechanical, electrical, sensors, controller, simulate, fabricate, build), each bound to the engine that produces its artifact (CAD Studio, Circuit Lab, embodied's plant and gate, the print service) or marked reasoned when no engine here solves it. Every phase is a poster whose stage is read from the engine when the page opens and never stored, with one button; a phase closes on a measured verdict recorded with the engine's evidence line and the artifact revision. The design partner on the right rail works through the chain with you. The spider is the first product; a lifting machine is the first whose plant is generated from its own design.",
       "version": "0.4.14",
       "dependencies": {
         "apps": [],
@@ -2739,7 +2741,7 @@
       "name": "circuit-lab",
       "suite": "ai-engineering",
       "displayName": "Circuit Lab",
-      "description": "A local circuit and mechanism lab the swarm can drive. Place batteries, resistors, LEDs, capacitors, switches, transistors, op-amps, relays, regulators, a 555, a sequenced pin, an H-bridge, signal sources, DC motors, gears and loads on a schematic, wire them, and a real SPICE solver (ngspice, in the package's engine container) runs the transient: waveforms, per-part readings, warnings, and gears that turn on the canvas at their solved speed. Ask the concierge for a change in plain words and it edits the same circuit through the package's tools, so the person, the bot and any MCP client iterate on one design.",
+      "description": "A local circuit and mechanism lab the swarm can drive. Place batteries, resistors, LEDs, capacitors, switches, transistors, op-amps, relays, regulators, a 555, a sequenced pin, an H-bridge, signal sources, an Arduino Uno running your sketch, DC motors, hobby servos, steppers with a step/dir driver, gears, loads, torsion springs, belted pulleys and a crank-slider on a schematic, wire them, and a real SPICE solver (ngspice, in the package's engine container) runs the transient: waveforms, per-part readings, warnings, and gears that turn on the canvas at their solved speed. Ask the concierge for a change in plain words and it edits the same circuit through the package's tools, so the person, the bot and any MCP client iterate on one design.",
       "version": "0.9.6",
       "dependencies": {
         "apps": [],
@@ -3663,7 +3665,7 @@
       "name": "intelligent-operations",
       "suite": "ai-engineering",
       "displayName": "Intelligent Operations",
-      "description": "Watch monitored installations and recorded server health, inspect incident tickets, and review alert evidence in the Operations workspace. Four monitoring desks over the same pipeline, App Ops, Sec Ops, Platform Ops and Dev Ops, each with its own alert rules, alert topic and role. Configured producers supply telemetry; the app reports saved summaries. Current Kubernetes reads and reviewed execution use the person's separate confirmed connection.",
+      "description": "Watch monitored installations and recorded server health: last-heard times, firing alerts, and healthy, degraded or unknown assets. Inspect source-owned telemetry, recorded topology and incident work in an operator workspace. Stored-query filtering, noise reduction and bounded evidence packets support accountable RCA investigation and review. A separately configured personal Kubernetes connection enables current pod inspection, logs and reviewed commands; the evidence-only analysis bot receives selected results and no cluster credential. Report acceptance does not establish verified recovery. A generated response (remediate.sh, verify.sh, rollback.md, verify.md) can be approved as exact artifacts for one exec on one observed pod through that same personal connection, then verified against a resolved signal before the canonical ticket is updated. Four monitoring desks over the same pipeline, App Ops, Sec Ops, Platform Ops and Dev Ops, each with its own alert rules, alert topic and role: what is firing in security, in the platform, in the applications or in releases.",
       "version": "1.9.8",
       "theme": "light-blue",
       "dependencies": {
@@ -3697,7 +3699,7 @@
       "name": "intelligent-processing",
       "suite": "ai-engineering",
       "displayName": "Intelligent Processing",
-      "description": "A queue for self-monitoring alerts that need a root cause, run on Intelligent Operations' RCA pipeline. Tickets are filed by hand on the native kernel.",
+      "description": "A queue for self-monitoring alerts that need a root cause: file the alert as a ticket and it runs Intelligent Operations' RCA pipeline (investigate, review, revise), proposing a fix for an operator to run. On this installation no alert source opens these tickets and the platform's System Health and Pipeline Admin screens are not available, so tickets are filed by hand with the alert text.",
       "version": "1.1.0",
       "theme": "midnight",
       "dependencies": {
@@ -3755,7 +3757,7 @@
       "name": "capability-ideation",
       "suite": "ai-productivity",
       "displayName": "Capability Ideation",
-      "description": "A ticket queue for Capability Ideator: describe a business process and get up to three sourced tool or integration proposals; opens Capability Ideator's review screen.",
+      "description": "Describe a business process as a ticket and Capability Ideator proposes up to three tools or integrations for it, each with the inputs, steps, what it needs to verify and how to measure it. Opens Capability Ideator's review screen, where recorded work continues in Presentations or Venture Plan.",
       "version": "1.0.1",
       "theme": "midnight",
       "dependencies": {
@@ -3839,7 +3841,7 @@
       "name": "motion-studio",
       "suite": "ai-creative",
       "displayName": "Motion Studio",
-      "description": "Edit saved motion compositions with selectable layers, native properties, inline captions, keyframes, masks and photos.",
+      "description": "Edit saved motion compositions with selectable layers, video and audio clips, motion blur, native properties, inline captions, keyframes, masks and photos.",
       "version": "0.4.5",
       "dependencies": {
         "apps": [],
@@ -3872,7 +3874,7 @@
       "name": "pdf-workbench",
       "suite": "ai-creative",
       "displayName": "PDF Workbench",
-      "description": "Select and edit actual PDF text, images and shapes with owned source assets, forms, revision history and native PDF exports.",
+      "description": "Select and edit actual PDF text, images and shapes in a shared document workspace. Owned source assets, page organization, forms, annotations, history and native PDF exports.",
       "version": "0.4.3",
       "theme": "midnight",
       "dependencies": {
@@ -3906,7 +3908,7 @@
       "name": "publishing-studio",
       "suite": "ai-creative",
       "displayName": "Publishing Studio",
-      "description": "Editable page layouts, text stories and objects with native Typst/PDF output and complete manual/AI undo history.",
+      "description": "Original-owned bounded English print and animated layouts, starter templates, linked stories, styles, masters, subject cutouts, comments, social scheduling and native Typst PDF/PNG/MP4 output.",
       "version": "0.5.6",
       "theme": "midnight",
       "dependencies": {
@@ -3948,7 +3950,7 @@
       "name": "phone-control",
       "suite": "ai-productivity",
       "displayName": "Phone & Device Control",
-      "description": "Unified live-image console for computers (pointer in touch or mouse mode, keyboard, special keys, monitors, file transfer, clipboard, lock on end), RDP host setup with a port check, Android phones and Fire TV / Android TV over Wi-Fi, and iPhone AirPlay screen mirroring (UxPlay) with calibrated Bluetooth pointer & keyboard (OSHAL-KB), dedicated Phone/TV and Connection Concierge, screenshots, session recordings, quality presets, chat and whiteboard overlays.",
+      "description": "Unified live-image console for computers (pointer in touch or mouse mode, keyboard, special keys, monitors, file transfer, clipboard, lock on end), RDP host setup with a port check, Android phones and Fire TV / Android TV over Wi-Fi, and iPhone AirPlay screen mirroring (UxPlay) with calibrated Bluetooth pointer & keyboard (OSHAL-KB), dedicated Phone/TV and Connection Concierge, screenshots, session recordings, quality presets, chat and whiteboard overlays. On a saved Android or Fire TV it plays a show or film by its name in Prime Video, resuming where the person left off, opens a title's link in its streaming app, and says what the TV is playing. It also says which streaming apps a saved Android or Fire TV has, among Netflix, Prime Video, Disney+, Max, Hulu, YouTube and the oshal TV app, and keeps them in the person's device inventory.",
       "version": "1.20.4",
       "theme": "light-blue",
       "dependencies": {

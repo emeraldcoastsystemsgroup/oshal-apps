@@ -6,6 +6,7 @@
 # 2 | maintainer@emeraldcoastsystemsgroup.com | Preserve explicit employer/client hierarchy with independent records, subtle indentation and consistent editor/export identity.
 # 3 | maintainer@emeraldcoastsystemsgroup.com | Preserve recorded month/year precision and restore dates only for uniquely anchored roles without changing legacy role-carry or sorting policy.
 # 4 | maintainer@emeraldcoastsystemsgroup.com | 1.76.1 (Roger, 2026-11-25: his Honeycomb résumé listed "Technical Quality Manager (TQM), SAP MaxAttention, embedded at ExxonMobil" and "...(Embedded at ExxonMobil)" as two jobs, both Jun 2011 to Dec 2013): drop_repeats keeps one entry per job when the model writes the same title at the same employer for the same span twice, the one bound to the recorded role first.
+# 5 | maintainer@emeraldcoastsystemsgroup.com | Production 1.79.3, 2026-11-28 (documents written by Generate again): one résumé listed a job twice, another gave two early jobs one "Early career" line dated 2000 to 2002 where the record holds 2000 to 2001 and 2001 to 2002. carry bound a written entry to its recorded job only by an exact title and employer (the hierarchy's anchors, whenever the profile links a client engagement), so a title the model shortened (its parenthesis left off) or an employer written without its city bound nothing: the job read as left out and was restored from the record beside the model's tailored copy, which drop_repeats did not see as the same job; and only such an exact entry had its dates written from the record, so a line over several jobs kept the span the model made up. stands_for now says which recorded jobs an entry is, by what it writes (the same title and employer; else, at the same employer, its title shortened or lengthened, the recorded years deciding between several; else, for a line over several jobs or an employer written as recorded, the jobs there its span holds, a line also those it touches), and as_recorded writes their recorded title, employer and dates over the entry's own, keeping its bullets, or writes an entry over several jobs as one entry each. _recorded_spans and _date_matches are gone: as_recorded does what they did for every bound entry. The ROLES TO CARRY rule asks for the listed dates too.
 """Which recorded roles a generated résumé carries, in which order, and the check that holds every generation to it.
 
 The model writes the words; this module decides which roles are on the page. A role the candidate holds now (no end
@@ -150,10 +151,11 @@ def prompt_block(entries: list) -> str:
     return (
         "\n\nROLES TO CARRY (hard rule; from the candidate's main résumé and Work history, most recent first):\n"
         + "\n".join(lines)
-        + "\nEvery role listed above MUST be its own entry in \"experience\", in this order, with that title and that "
-        "employer. A CURRENT ROLE is work the candidate does today: it comes first and its span ends in Present. Never "
-        "leave a listed role out to save space, for relevance, or because another rule keeps some of its wording out: "
-        "keep the role and leave out only that wording. Its bullets come only from that role's own recorded bullets. "
+        + "\nEvery role listed above MUST be its own entry in \"experience\", in this order, with that title, that "
+        "employer and those dates. A CURRENT ROLE is work the candidate does today: it comes first and its span ends "
+        "in Present. Never leave a listed role out to save space, for relevance, or because another rule keeps some "
+        "of its wording out: keep the role and leave out only that wording. Its bullets come only from that role's own "
+        "recorded bullets. "
         "Roles not listed may be condensed or left out as described above. Add \"role\": \"<its key, e.g. R1>\" to "
         "each experience entry you write for a listed role.\n"
     )
@@ -267,53 +269,207 @@ def _take_misplaced(resume: dict, entries: list, carried: set, matching=roles_of
     return moved
 
 
-def _date_matches(item, entries):
-    """Generated IDs/role keys are model input: only unique exact recorded title/employer anchors choose dates."""
-    anchor = lambda value: _text(value).lower()
-    return [entry for entry in entries if anchor(item.get("title")) == anchor(entry["title"])
-            and anchor(item.get("org")) == anchor(entry["org"])]
+# A date as a written span names one: "Oct 2002", "October 2002", "2002-10", "10/2002" or a year alone.
+_DATE_TOKEN = re.compile(r"(?:\b[a-z]{3,9}\.?,?\s+)?\b(?:19|20)\d{2}(?:[-/.]\d{1,2}\b)?"
+                         r"|\b\d{1,2}[-/.](?:19|20)\d{2}\b", re.I)
 
 
-def _recorded_spans(experience: list, entries: list, roles: list) -> list:
-    """Restore only uniquely recorded current or ended periods; never choose one of several merged roles."""
-    fixed = []
+def _period(span):
+    """@description The months a written span runs between: its first date as the start and its last as the end (a year
+    alone is its January as a start and its December as an end), running on to the present when it says Present.
+    @param span - A span as written ("Oct 2002 to May 2006", "2000 to 2002", "2024 to Present").
+    @returns ((year, month), (year, month)), or None when it names no date."""
+    text = _text(span)
+    dates = _DATE_TOKEN.findall(text)
+    if not dates:
+        return None
+    start = month(dates[0])
+    end = (9999, 12) if _SAYS_CURRENT.search(text) else month(dates[-1], last=True)
+    return (start, end) if start and end else None
+
+
+def _recorded_period(entry: dict):
+    """The months a planned role's record runs between (its rank's), or None when its start or end is not recorded."""
+    _current, end, start = entry["rank"]
+    return (start, end) if start != (0, 0) and end != (0, 0) else None
+
+
+def _holds(period, entry: dict) -> bool:
+    recorded = _recorded_period(entry)
+    return bool(period and recorded) and period[0] <= recorded[0] and recorded[1] <= period[1]
+
+
+def _touches(period, entry: dict) -> bool:
+    recorded = _recorded_period(entry)
+    return bool(period and recorded) and period[0] <= recorded[1] and recorded[0] <= period[1]
+
+
+def _same_years(period, entry: dict) -> bool:
+    recorded = _recorded_period(entry)
+    return bool(period and recorded) and (period[0][0], period[1][0]) == (recorded[0][0], recorded[1][0])
+
+
+def _within(first: str, second: str) -> bool:
+    """Whether the words of one title run in order inside the other's ("Senior Consultant" in "Principal / Senior
+    Technology Consultant"): a title shortened or lengthened, never a different word."""
+    a, b = first.split(), second.split()
+    if not a or not b:
+        return False
+    shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+    rest = iter(longer)
+    return all(word in rest for word in shorter)
+
+
+def _titled(here: list, title: str, period, strict: bool):
+    """The roles at one employer whose title an entry writes: the same words, else (unless strict) one title's words in
+    order inside the other's. Between several, the one whose recorded years the entry writes, else those its span
+    holds. None when it writes none of their titles."""
+    near = [entry for entry in here if title and _words(entry["title"]) == title]
+    if not near and not strict:
+        near = [entry for entry in here if _within(title, _words(entry["title"]))]
+    if not near:
+        return None
+    if len(near) == 1:
+        return near
+    same = [entry for entry in near if _same_years(period, entry)]
+    return same if len(same) == 1 else [entry for entry in near if _holds(period, entry)]
+
+
+# A title that names no job but a line over several ("Early career", "Prior roles", "Other experience").
+_SUMMARY_TITLE = re.compile(r"\b(?:early|earlier|prior|previous|additional|other|various)\s+"
+                            r"(?:career|experience|roles?|positions?|jobs?)\b", re.I)
+
+
+def _dated(here: list, item: dict, period) -> list:
+    """The roles at one employer an entry that writes none of their titles stands for, by its dates. A line over
+    several jobs ("Early career", 2000 to 2002) or an untitled entry: the roles there its span holds, else those it
+    touches. Any other title: only the roles its span holds at the employer written as recorded, since a span alone at
+    an employer named more widely ("Acme Foundation" for "Acme") says nothing of which job it is. None undated."""
+    if not period:
+        return []
+    title = _text(item.get("title"))
+    if title and not _SUMMARY_TITLE.search(title):
+        written = _org_words(item.get("org"))
+        return [entry for entry in here if _org_words(entry["org"]) == written and _holds(period, entry)]
+    return [entry for entry in here if _holds(period, entry)] or [entry for entry in here if _touches(period, entry)]
+
+
+def stands_for(item: dict, entries: list, strict: bool = False) -> list:
+    """
+    @description The recorded roles one written entry is, by what it writes, never by an id the model added: the one
+    role whose title and employer it writes (their words, separators aside); else, at the same employer (or, writing no
+    employer, under the same title), the role whose title it writes shortened or lengthened, the recorded years deciding
+    between several; else, by its dates (_dated), the roles there its span holds (an "Early career" line dated 2000 to
+    2002 over two jobs). A role key the entry carries must name one of them, which is then the only one. `strict` asks
+    for the same title words and nothing else (an entry under another section).
+    @param item - One written experience entry. @param entries - plan() output. @param strict - Same title words only.
+    @returns The plan entries it stands for: one for a job, several for an entry over several jobs, [] for none or when
+    it cannot be told which.
+    """
+    anchor = role_hierarchy.anchor
+    found = [entry for entry in entries if anchor(item.get("title")) == anchor(entry["title"])
+             and anchor(item.get("org")) == anchor(entry["org"])]
+    if len(found) != 1:
+        title, org, period = _words(item.get("title")), _text(item.get("org")), _period(item.get("span"))
+        here = [entry for entry in entries if same_org(org, entry["org"])] if org else \
+            [entry for entry in entries if title and _words(entry["title"]) == title]
+        found = _titled(here, title, period, strict)
+        if found is None:
+            found = [] if strict else _dated(here, item, period)
+    key = _text(item.get("role")).upper()
+    return [entry for entry in found if entry["key"] == key] if key else found
+
+
+def dates_recorded(entry: dict, role: dict) -> bool:
+    """@description Whether a role's record holds dates a résumé can show whole: a start, and an end or no end
+    (current). A record missing either keeps the entry's own span. @param entry - Its plan entry.
+    @param role - Its record. @returns bool"""
+    return bool(_display_date(role.get("start"))) and (entry["current"] or bool(_display_date(role.get("end"))))
+
+
+def _identity(item: dict, entry: dict, role: dict, fold, keyed: bool) -> bool:
+    """Write a bound entry's recorded title and employer where its own words differ, its recorded dates, and (keyed)
+    its role key. @returns Whether its dates were written from the record."""
+    for field in ("title", "org"):
+        if role_hierarchy.anchor(item.get(field)) != role_hierarchy.anchor(entry[field]):
+            item[field] = fold(entry[field]) if fold else entry[field]
+    if keyed:
+        item["role"] = entry["key"]
+    if entry["span"] and dates_recorded(entry, role) and item.get("span") != entry["span"]:
+        item["span"] = entry["span"]
+        return True
+    return False
+
+
+def _one_each(found: list, roles: list, embargo, fold, bullets: bool) -> list:
+    """An entry over several jobs as one entry each, most recent first, with its recorded title, employer and dates. The
+    entry's own sentences were about all of them and go under none: a job within YEARS_CARRIED gets its recorded
+    bullets as a restored one does, an older job is one line, and with `bullets` off every one is a line."""
+    out = []
+    for entry in sorted(found, key=lambda planned: planned["rank"], reverse=True):
+        piece = _restored(entry, roles[entry["index"]], embargo, named=True)
+        if not (bullets and entry["required"]):
+            piece["bullets"] = []
+        if fold:
+            piece["title"], piece["org"] = fold(piece["title"]), fold(piece["org"])
+        out.append(piece)
+    return out
+
+
+def as_recorded(experience: list, entries: list, roles: list, embargo=(), fold=None, bullets: bool = True) -> tuple:
+    """
+    @description The model writes the words, the record decides the jobs: each written entry that is one recorded job
+    (stands_for) takes that job's recorded title, employer and dates, keeping its own bullets; an entry over several
+    jobs is written as one entry each (_one_each), each carrying its job's role key. Other entries are left as written.
+    Where the profile links a client engagement, a bound entry carries its job's role key too: the hierarchy binds
+    identity only by exact title and employer plus that key, and two stints under one title need it. (Without links,
+    roles_of's employer reading stays as it was: one entry at an employer carries every ended role there.)
+    @param experience - Written experience entries (dicts), changed in place. @param entries - plan() output.
+    @param roles - The recorded roles plan() read. @param embargo - Terms a restored bullet may not contain.
+    @param fold - The packet's text cleanup for words taken from the record, or None. @param bullets - Whether a job
+    split out of a merged entry may carry its recorded bullets. @returns (entries, [keys dated from the record],
+    how many entries over several jobs were split).
+    """
+    keyed = role_hierarchy.has_links(roles)
+    out, dated, split = [], [], 0
     for item in experience:
-        found = _date_matches(item, entries)
-        if len(found) != 1:
+        found = stands_for(item, entries) if isinstance(item, dict) else []
+        if len(found) > 1:
+            split += 1
+            out += _one_each(found, roles, embargo, fold, bullets)
             continue
-        entry = found[0]
-        role = roles[entry["index"]]
-        if not _display_date(role.get("start")) or not (entry["current"] or _display_date(role.get("end"))):
-            continue
-        if entry["span"] and item.get("span") != entry["span"]:
-            item["span"] = entry["span"]
-            fixed.append(entry["key"])
-    return fixed
+        if len(found) == 1 and _identity(item, found[0], roles[found[0]["index"]], fold, keyed):
+            dated.append(found[0]["key"])
+        out.append(item)
+    return out, dated, split
 
 
 def carry(resume: dict, entries: list, prof: dict, embargo=()) -> dict:
     """
-    @description Hold one generated résumé to the plan: every required role is an experience entry (a role the model
-    wrote elsewhere moves back; one it left out is restored from the recorded title, employer, dates and up to
-    RESTORED_BULLETS recorded bullets, without any that name an embargoed term), a current role's span runs to the
-    present, and the entries are most recent first. The `role` keys the prompt asked for are removed. Nothing is
-    invented: every restored word is the candidate's own record.
+    @description Hold one generated résumé to the plan: each entry that is a recorded job takes its recorded title,
+    employer and dates and an entry over several jobs is one entry each (as_recorded), every required role is an
+    experience entry (a role the model wrote elsewhere moves back; one it left out is restored from the recorded title,
+    employer, dates and up to RESTORED_BULLETS recorded bullets, without any that name an embargoed term), a current
+    role's span runs to the present, and the entries are most recent first. The `role` keys the prompt asked for are
+    removed. Nothing is invented: every restored word is the candidate's own record.
     @param resume - The generated résumé, changed in place.
     @param entries - plan() output for the profile the résumé was generated from.
     @param prof - That profile (the roles restored entries are read from).
     @param embargo - Lower-case terms a restored bullet may not contain (the open-source embargo, when it applies).
-    @returns {required, restored, moved, reordered, spans}: what the check found and did, by role key.
+    @returns {required, restored, moved, reordered, spans, split}: what the check found and did, by role key (spans:
+    the jobs whose dates were written from the record; split: how many entries over several jobs were written apart).
     """
-    experience = [item for item in resume.get("experience") or [] if isinstance(item, dict)]
-    written = len(experience)
     roles = (prof or {}).get("roles") or []
+    experience, spans, split = as_recorded([item for item in resume.get("experience") or [] if isinstance(item, dict)],
+                                           entries, roles, embargo)
+    written = len(experience)
     matching = role_hierarchy.recorded_roles if role_hierarchy.has_links(roles) else roles_of
     carried = {entry["key"] for item in experience for entry in matching(item, entries)}
-    moved = _take_misplaced(resume, entries, carried, matching)
+    misplaced = _take_misplaced(resume, entries, carried, matching)
+    moved, moved_spans, moved_split = as_recorded(misplaced, entries, roles, embargo)
     experience += moved
     restored = [entry for entry in entries if entry["required"] and entry["key"] not in carried]
     experience += [_restored(entry, roles[entry["index"]], embargo, matching is role_hierarchy.recorded_roles) for entry in restored]
-    spans = _recorded_spans(experience, entries, roles)
     experience, reordered = _ordered(experience, entries, written, matching)
     experience = role_hierarchy.packet(experience, entries, prof)
     for section in ("experience", "additional_experience", "open_source"):
@@ -323,7 +479,7 @@ def carry(resume: dict, entries: list, prof: dict, embargo=()) -> dict:
     resume["experience"] = experience
     return {"required": [entry["key"] for entry in entries if entry["required"]],
             "restored": [entry["key"] for entry in restored], "moved": len(moved),
-            "reordered": reordered, "spans": spans}
+            "reordered": reordered, "spans": spans + moved_spans, "split": split + moved_split}
 
 
 def drop_repeats(resume: dict) -> int:

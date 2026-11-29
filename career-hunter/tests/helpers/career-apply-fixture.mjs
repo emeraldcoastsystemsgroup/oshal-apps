@@ -3,6 +3,7 @@
  * -----------------------------------------------------------------------------
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
+ * 11 | maintainer@emeraldcoastsystemsgroup.com | Documents revision 2: each made-up packet's application.json also records documents_revision (the engine's DOCUMENTS_REVISION, engine/jobhunter/documents_revision.py), as generation writes it since 1.78.0, so Fill in several finds these packets written under the current revision once the revision has moved; a case can still make one older.
  * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0: the engine's background start (runCareerCliAsync) is stood in too: it starts nothing unless a case sets `engineAsync` ({sub, args, extra, dir, paths} -> the start's answer), so a route that asks for a background run (Answers to review's drafts) is proved without the engine's model path; every start is recorded in `asyncCalls`.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Lane CAREER-LOCATION: `person(sub, {locations})` gives some of the made-up person's jobs a location (role id to location) on the record and in the packet's profile snapshot, as Work history saves them before the job's documents are made; without it the person is exactly as before.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | 1.76.3: the scripted ticket port answers getTicket with a status a test can set (ticketStatus), so a run whose ticket the kernel failed can be proved.
@@ -30,6 +31,8 @@ const Database = require(require.resolve('better-sqlite3', { paths: [toolchain] 
 const python = process.env.JOBHUNTER_PYTHON || 'python3';
 /** The Career version a packet made today records (application.json career_version), read from this package's manifest. */
 export const CAREER_VERSION = /^version:\s*(\d+\.\d+\.\d+)/m.exec(fs.readFileSync(path.join(packageRoot, 'oshal-app.yaml'), 'utf8'))[1];
+/** The documents revision a packet written today records (application.json documents_revision), read from the engine. */
+export const DOCUMENTS_REVISION = Number(/^DOCUMENTS_REVISION\s*=\s*(\d+)/m.exec(fs.readFileSync(path.join(packageRoot, 'engine', 'jobhunter', 'documents_revision.py'), 'utf8'))[1]);
 /** A made-up Word file beside a packet, as generation writes Resume_Parse.docx (only the cases that need a render make one). */
 export const WORD = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('made-up Word résumé of job 7')]);
 export const WORKDAY = 'https://example.wd1.myworkdayjobs.com/en-US/External/job/Office-Manager_R100';
@@ -142,7 +145,7 @@ function person(modules, sub, { url = WORKDAY, word = WORD, executive = null, co
   corpus.prepare("INSERT OR REPLACE INTO postings_corpus(id,company_id,ats_job_id,title,url,active)VALUES(7,1,?,'Office Manager',?,1)").run(atsJobId, url);corpus.close();
   fs.writeFileSync(path.join(dir, 'career_db.json'), JSON.stringify(own, null, 2));
   const folder = path.join(dir, 'applications', 'Example_Freight_Co__7'); fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(folder, 'application.json'), JSON.stringify({ posting_id: 7, career_version: CAREER_VERSION, company: 'Example Freight Co', title: 'Office Manager', template_family: 'Professional',
+  fs.writeFileSync(path.join(folder, 'application.json'), JSON.stringify({ posting_id: 7, career_version: CAREER_VERSION, documents_revision: DOCUMENTS_REVISION, company: 'Example Freight Co', title: 'Office Manager', template_family: 'Professional',
     generated: { resume: resume(), cover: { greeting: 'Dear team,', paragraphs: ['I run offices well.'], closing: 'Sincerely,' } }, profile_snapshot: { profile: own.profile, roles: own.roles } }, null, 2));
   fs.writeFileSync(path.join(folder, 'Resume_ATS.pdf'), '%PDF-1.7\nDana Example resume\n%%EOF');
   fs.writeFileSync(path.join(folder, 'CoverLetter.pdf'), '%PDF-1.7\nDana Example cover\n%%EOF');
@@ -171,7 +174,7 @@ function addJob(modules, sub, id, { company = 'Sample Company ' + id, title = 'O
   corpus.prepare('INSERT OR REPLACE INTO companies(id,name)VALUES(?,?)').run(id + 100, company);
   corpus.prepare('INSERT OR REPLACE INTO postings_corpus(id,company_id,ats_job_id,title,url,active)VALUES(?,?,?,?,?,1)').run(id, id + 100, 'fiction-' + id, title, url); corpus.close();
   const folder = path.join(dir, 'applications', company.replace(/\W+/g, '_') + '__' + id); fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(folder, 'application.json'), JSON.stringify({ posting_id: id, career_version: CAREER_VERSION, company, title, template_family: 'Professional',
+  fs.writeFileSync(path.join(folder, 'application.json'), JSON.stringify({ posting_id: id, career_version: CAREER_VERSION, documents_revision: DOCUMENTS_REVISION, company, title, template_family: 'Professional',
     generated: { resume: resume(), cover: { greeting: 'Dear team,', paragraphs: ['I run offices well.'], closing: 'Sincerely,' } }, profile_snapshot: { profile: record().profile, roles: record().roles } }, null, 2));
   fs.writeFileSync(path.join(folder, 'Resume_ATS.pdf'), `%PDF-1.7\nDana Example resume for job ${id}\n%%EOF`);
   fs.writeFileSync(path.join(folder, 'CoverLetter.pdf'), `%PDF-1.7\nDana Example cover for job ${id}\n%%EOF`);

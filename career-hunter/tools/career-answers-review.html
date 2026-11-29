@@ -4,7 +4,10 @@
   -----------------------------------------------------------------------------
   SEQ | AUTHOR | DESCRIPTION
   -----------------------------------------------------------------------------
+  2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.1: Answered automatically says it holds what Career answered from the person's record and Saved answers as well as its drafts, and an answer that differs by job lists each job's own.
   1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (the owner, 2026-11-27: "i would like to review them for now.. so when we have those there will need to have an approval page or on the review page or something .. make it nice"): the page of the questions employers asked that only the person, or a draft from their record, can answer. Reached from My jobs > Didn't go through and from a job's page. One card per question: the jobs waiting on it (each a link to its page, "on your computer now" when a run waits on its card), the question as the employer wrote it, Career's draft in an editable box with the roles it drew on, and Approve, Edit then Approve, Write my own and Skip; a draft still being written says so, one Career could not write says why. Plain questions and checks have an answer box (the employer's own choices when it listed them) with Approve and Skip. Below: Answered automatically (when Answer written questions without my review is on) with Change answer, and Skipped with Review again. Saved answers' look: the same card, type scale, 44px targets and the kit's buttons; one column, full-width buttons and no sideways scroll at 412 px.
+  3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27): Codes a site sent you, above the questions: the code cards a run raised after Career's Submit when it could not read the site's code from his mail, each with the kernel's own words (who sent it, which Chrome window, what Career presses) and a one-line box; Enter code gives it to that card and nothing keeps it.
+  4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: under each job's answer, the words saying where it came from (a pay answer: the range that employer lists) take their own line.
 -->
 <html lang="en" data-career-surface="answers-review" data-ds-category="collection" data-ds-first-action="tap">
 <head>
@@ -39,6 +42,7 @@
   .ar-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; line-height: 18px; color: var(--ds-ink-2); }
   .ar-kind { padding: 2px 10px; border-radius: var(--ds-radius-m); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); color: var(--ds-accent-ink); font-weight: 700; }
   .ar-kind[data-kind="check"] { background: color-mix(in srgb, var(--ds-warn, #8a5a00) 16%, var(--ds-surface)); color: var(--ds-ink); }
+  .ar-kind[data-kind="record"] { background: color-mix(in srgb, var(--ds-ok, #1d7a3a) 14%, var(--ds-surface)); color: var(--ds-ink); }
   .ar-jobs { margin: 0 0 10px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 8px; }
   .ar-jobs a { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--ds-line-control); border-radius: var(--ds-radius-xl);
     background: var(--ds-surface-2); color: var(--ds-ink); font-size: 14px; line-height: 18px; text-decoration: none; }
@@ -54,6 +58,9 @@
   .ar-box textarea:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
   .ar-box .ar-count { margin: 4px 0 0; text-align: right; font-size: 12px; color: var(--ds-ink-2); }
   .ar-box textarea[rows="2"] { min-height: 72px; }
+  .ar-box input[data-ar-code-box] { display: block; width: 100%; max-width: 22rem; min-height: 48px; padding: 10px 14px; border: 1px solid var(--ds-line-control);
+    border-radius: var(--ds-radius-m); font: inherit; font-size: 20px; letter-spacing: 0.12em; background: var(--ds-surface); color: var(--ds-ink); }
+  .ar-box input[data-ar-code-box]:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
   .ar-from { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--ds-ink-2); }
   .ar-from b { color: var(--ds-ink); font-weight: 600; }
   .ar-note { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ds-ink-2); }
@@ -75,6 +82,11 @@
   .ar-done p { margin: 0; }
   .ar-done p + p { margin-top: 4px; color: var(--ds-ink-2); font-size: 14px; }
   .ar-answer { margin: 0; padding: 12px 14px; border-left: 4px solid var(--ds-ok, #1d7a3a); border-radius: var(--ds-radius-m); background: var(--ds-surface-2); white-space: pre-wrap; }
+  .ar-each { margin: 0; padding: 8px 14px; list-style: none; border-left: 4px solid var(--ds-ok, #1d7a3a); border-radius: var(--ds-radius-m); background: var(--ds-surface-2); }
+  .ar-each li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 0; }
+  .ar-each li + li { border-top: 1px solid var(--ds-hairline); }
+  .ar-each span { color: var(--ds-ink-2); }
+  .ar-each .ar-why-from { flex-basis: 100%; font-size: 13px; line-height: 18px; }
   details.ar-skipped { margin: 28px 0 0; }
   details.ar-skipped > summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
   .ar-skip-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--ds-hairline); }
@@ -96,6 +108,11 @@
   <p class="lead">Questions employers asked that Career could not answer from your record. Approve an answer once: Career keeps it in Saved answers and puts every job waiting on it back in Fill in several, so you never type it again.</p>
   <p class="ar-mode" id="arMode" hidden></p>
   <p id="status" role="status" aria-live="polite">Reading the questions your applications are waiting on…</p>
+  <section id="codeSection" aria-labelledby="codeTitle" hidden>
+    <h2 id="codeTitle">Codes a site sent you</h2>
+    <p class="ar-sub">After Career pressed Submit, the employer’s site asked for a code it sent you, and Career could not read it from your mail. Type it here and Career enters it for you. Career never keeps a code.</p>
+    <div class="ar-list" id="codes"></div>
+  </section>
   <section id="writtenSection" aria-labelledby="writtenTitle" hidden>
     <h2 id="writtenTitle">Written questions</h2>
     <p class="ar-sub">Career drafted these from your record and the cover letter it wrote for each job. Check that each says only what is true before you approve it.</p>
@@ -113,7 +130,7 @@
   </div>
   <section id="autoSection" aria-labelledby="autoTitle" hidden>
     <h2 id="autoTitle">Answered automatically</h2>
-    <p class="ar-sub">Career used its draft for these without asking you, because Answer written questions without my review is on. Change one and Career uses your words from now on.</p>
+    <p class="ar-sub">Career answered these without asking you: from your record and Saved answers, or with its draft when Answer written questions without my review is on. Change one and Career uses your words from now on.</p>
     <div class="ar-list" id="automatic"></div>
   </section>
   <details class="ar-skipped" id="skippedSection" hidden><summary>Skipped <span id="skippedCount"></span></summary><div id="skipped"></div></details>

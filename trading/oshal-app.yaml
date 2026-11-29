@@ -123,6 +123,7 @@
 # 6 | maintainer@emeraldcoastsystemsgroup.com | 1.51.5: Trading's Turn on buttons name no spending figure. A job's cap is what is saved on its row on the Jobs screen (Roger, 2026-11-04).
 
 # CHANGE LOG: 69 | maintainer@emeraldcoastsystemsgroup.com | 1.62.4: declare separate version-two continuity execution authority, retain the exact approved version-one closure, and leave candidate execution refused without explicit native admission. No existing account adoption or schedule change.
+# CHANGE LOG: 70 | maintainer@emeraldcoastsystemsgroup.com | 1.62.5: retire dead legacy CLI tools trading_autopilot, trading_scan, and trading_trade (pointed at nonexistent /app/scripts/oshal-trade-ops.js; the native kernel offers only executorType api tools). No route, schedule, migration, grant, or orderAuthority change.
 name: intelligent-trades
 suite: ai-finance   # ADR-097: primary catalog shelf (tools keep their own category:)
 # Rating label (core ADR-170): container memory in MiB and each model-touching feature.
@@ -167,7 +168,7 @@ description: >-
   against the S&P 500; research stocks; and test strategies in a separate paper book,
   with a decision trail from signals to orders. Trading actions follow the connected
   account's supported controls. Cash equities. No crypto.
-version: 1.62.4
+version: 1.62.5
 lastingStorage: true
 status: active
 
@@ -414,54 +415,6 @@ tools:
     skills: [trading]
     tags: [intelligent-trades]
 
-  - name: trading_autopilot
-    displayName: Trading Autopilot Control
-    type: cli
-    category: trading
-    description: >-
-      Turn the autopilot knob: enable (start the every-5-min multi-timeframe paper advisor plus
-      its research/fast/assess/review legs), disable (stop all legs), or status. Paper-only.
-      Input: {action: "enable"|"disable"|"status", cron?, universe?}.
-    executor:
-      executorType: cli
-      cliCommand: node /app/scripts/oshal-trade-ops.js autopilot {input}
-    defaultAuthMode: auto
-    requiresApproval: true
-    inputSchema:
-      type: object
-      properties:
-        action: { type: string, enum: [enable, disable, status], description: "enable | disable | status" }
-        cron: { type: string, description: "override cadence (default */5 * * * *)" }
-        universe: { type: array, items: { type: string }, description: "symbols to PIN; omit it and every leg tracks the engine's own default universe as it grows. A list over TRADING_UNIVERSE_MAX_PIN is refused, never truncated" }
-      required: [action]
-    usageInstructions: "{action:'enable'} starts autonomous paper trading; {action:'disable'} stops it. Confirm with the user before enabling or disabling."
-    routingTags: [trading, autopilot, control]
-    skills: [trading]
-    tags: [intelligent-trades]
-
-  - name: trading_scan
-    displayName: Trading Signal Scan
-    type: cli
-    category: trading
-    description: >-
-      Run the deterministic engine (momentum / gravity / donchian / mean-rev + ensemble) over a
-      watchlist — reproducible from market data, no LLM. Returns per-symbol signals + the ensemble
-      action/score. Input: {symbols: string[] or "A,B,C"}.
-    executor:
-      executorType: cli
-      cliCommand: node /app/scripts/oshal-trade-ops.js scan {input}
-    defaultAuthMode: auto
-    requiresApproval: false
-    timeoutMs: 60000
-    inputSchema:
-      type: object
-      properties:
-        symbols: { type: array, items: { type: string }, description: "tickers to score" }
-      required: [symbols]
-    routingTags: [trading, scan, signals, algos]
-    skills: [trading]
-    tags: [intelligent-trades]
-
   - name: trading_positions
     displayName: Trading Positions
     type: api
@@ -513,29 +466,6 @@ tools:
       properties: {}
     usageInstructions: Call with {} for the person's Schwab accounts and what they hold; trading_account and trading_positions read only the selected (paper) book.
     routingTags: [trading, accounts, schwab, holdings]
-    skills: [trading]
-    tags: [intelligent-trades]
-
-  - name: trading_trade
-    displayName: Place Paper Trade
-    type: cli
-    category: trading
-    description: >-
-      Decide one symbol with the deterministic ensemble and, if actionable, place the resulting
-      PAPER order (never live). Returns the decision + order status. Input: {symbol}.
-    executor:
-      executorType: cli
-      cliCommand: node /app/scripts/oshal-trade-ops.js trade {input}
-    defaultAuthMode: auto
-    requiresApproval: true
-    timeoutMs: 60000
-    inputSchema:
-      type: object
-      properties:
-        symbol: { type: string, description: "ticker to trade" }
-      required: [symbol]
-    usageInstructions: Places a PAPER order only (never live). Confirm with the user before trading.
-    routingTags: [trading, order, paper]
     skills: [trading]
     tags: [intelligent-trades]
 

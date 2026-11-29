@@ -1,10 +1,15 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (answers from the person's record, design career-self-improving-applications-2026-11-27 part 3): the person view career-apply-record-rules.js answers from, built only from the signed-in person's own store for one job: the facts an approval may type (career-apply-packet.js facts, with this employer and the current one), the record's roles and education with their dates, the words the roles and skills use, the standing answers, every saved answer, the Attestations switches, the Matching area (home, radius, remote), the job's company, place and distance from home, and the first two paragraphs of the letter Career wrote for this job. view() is pure; forJob() reads the files. Nothing here is written, and nothing is named for one person.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.1 (Answers to review settles what the record answers): forJobs() gives the view of several of the person's jobs, reading what they share (Saved answers, the record, the Matching area, the profile) once and each job's row and letter apart; a job whose row cannot be read has no view, so nothing is settled for it. forJob() reads the same parts the same way.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: the view also says which job it is (postingId: the question bank puts the questions that stopped this job first), the miles from home to the posting's own place even when the job is remote (job.officeMiles, career-job-place officeMiles: its city point or the nearest city its place words name, where its office is, for office days and relocation), the moment it was made (now: today's date where the person lives), and the employers, clients and accounts the record names besides its roles (orgsText: the record's employers, named accounts and project ledger, so a question about having worked at an employer the record names only as a client stays the person's).
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: the view's saved answers are those this job may carry (career-apply-written.js forJob): a written or pay answer only for a job it was approved or typed for, so no rule copies it into another job's answers in other words.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 (a pay question answered from the range the employer lists, the owner's rule of 2026-11-28): the job carries the pay its posting lists (job.pay, career-apply-salary.js listed(): the posting's own words, else the row's listed range, and whether it says pay depends on location), but only when the row was read with them (career-apply-routes postingRow's description and salary columns), so a view built without them never reads as a posting that lists nothing; the job's own city and state (job.place, the corpus row's), for a job that is not remote; and whether the person gave their own pay answer for this job (ownPay: a pay answer among the Saved answers this job carries).
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const {createChildLogger}=require('@/shared/logger');
-const packet=require('./career-apply-packet'),answers=require('./career-apply-answers'),place=require('./career-job-place');
+const packet=require('./career-apply-packet'),answers=require('./career-apply-answers'),place=require('./career-job-place'),written=require('./career-apply-written');
+const salary=require('./career-apply-salary');
 const logger=createChildLogger({module:'career-apply-record-person'});
 const MAX_RECORD=4*1024*1024,MAX_LETTER=1100,MAX_TEXT=40000;
 const words=value=>typeof value==='string'||typeof value==='number'?String(value).replace(/\s+/g,' ').trim():'';
@@ -26,25 +31,51 @@ function letterOf(cover){
 }
 /**
  * @description The person view for one job. @param {object} input {profile (normalizeAutofillProfile), standing, saved (Saved
- * answers' list), attest, careerDb, cover, posting {company,title,location,lat,lon,remote}, home (Matching area or null), today}
+ * answers' list), attest, careerDb, cover, posting {id,company,title,location,lat,lon,remote}, home (Matching area or null), today, now (ms)}
  * @returns {object} What career-apply-record-rules.js settle() reads.
  */
-function view({profile,standing,saved,attest,careerDb,cover,posting,home,today}){
+/** @description Every string a value holds, however deep (a named-accounts group is lists of names). @param {*} value @returns {string[]} */
+const strings=(value,depth=0)=>depth>4?[]:typeof value==='string'?[value]:Array.isArray(value)?value.flatMap(item=>strings(item,depth+1))
+ :value&&typeof value==='object'?Object.values(value).flatMap(item=>strings(item,depth+1)):[];
+/** @description The employers, clients and accounts the record names besides its roles: its employers, named accounts and project ledger. */
+function orgsText(careerDb){
+ const parts=[...list(careerDb?.employers).map(item=>item?.name),...strings(careerDb?.named_accounts),...list(careerDb?.project_ledger).flatMap(item=>[item?.job,item?.project])];
+ return parts.map(words).filter(Boolean).join(' . ').slice(0,MAX_TEXT);
+}
+/** @description The pay the job's posting lists (career-apply-salary listed), or null when its row was read without it. @param {object} posting @returns {object|null} */
+const payOf=posting=>'description' in posting||'salarySource' in posting?salary.listed(posting):null;
+function view({profile,standing,saved,attest,careerDb,cover,posting,home,today,now}){
  const facts=packet.facts(profile||{},standing||{}),roles=rolesOf(careerDb),current=roles.find(role=>!role.end)||roles[0];
  if(words(current?.org))facts['work.employer']=words(current.org);
  const job=posting?place.decorate({title:posting.title,location:posting.location,remote:posting.remote,lat:posting.lat,lon:posting.lon},home||null):null;
- return {facts,standing:standing||{},saved:list(saved).map(item=>({text:words(item.text),value:words(item.value)})),attest:{terms:attest?.terms===true,selfIdSignature:attest?.selfIdSignature===true},
-  roles,education:packet.education(careerDb||{}),recordText:recordText(careerDb),currentTitle:words(current?.title),
+ return {facts,standing:standing||{},saved:list(saved).map(item=>({text:words(item.text),value:words(item.value)})),ownPay:list(saved).some(item=>written.payAnswer(item)&&!!words(item.value)),attest:{terms:attest?.terms===true,selfIdSignature:attest?.selfIdSignature===true},
+  roles,education:packet.education(careerDb||{}),recordText:recordText(careerDb),orgsText:orgsText(careerDb),currentTitle:words(current?.title),
   home:home?{near:words(home.near),radiusMiles:Number(home.radiusMiles),includeRemote:home.includeRemote===true}:null,
-  job:job?{company:words(posting.company),title:words(posting.title),location:job.location,workplaceType:job.workplaceType,distanceMiles:job.distanceMiles}:null,
+  postingId:Number.isSafeInteger(posting?.id)?posting.id:null,
+  job:job?{company:words(posting.company),title:words(posting.title),location:job.location,workplaceType:job.workplaceType,distanceMiles:job.distanceMiles,officeMiles:place.officeMiles(posting,home||null),
+   place:{city:words(posting.jobCity),stateAbbrev:words(posting.jobState)},pay:payOf(posting)}:null,
   country:facts['address.country']||'',state:facts['address.state']||'',stateAbbrev:facts['address.state_abbrev']||'',city:facts['address.city']||'',
-  letter:letterOf(cover),today:today||new Date().toISOString().slice(0,10)};
+  letter:letterOf(cover),today:today||new Date().toISOString().slice(0,10),now:Number.isFinite(now)?now:Date.now()};
 }
 /** @description One of the person's JSON files, or null when it is missing; a link or an oversized file is refused. */
 function readJson(file){
  let stat;try{stat=fs.lstatSync(file);}catch(error){if(error.code==='ENOENT')return null;throw error;}
  if(!stat.isFile()||stat.isSymbolicLink()||stat.size>MAX_RECORD)throw Object.assign(Error('A record file is unavailable.'),{code:'record_unavailable'});
  return JSON.parse(fs.readFileSync(file,'utf8'));
+}
+/** @description The letter Career wrote for one job (its folder's application.json), or null; one outside the store is never read. */
+function letterFor(dir,row){
+ try{const folder=row?.resume_path&&path.dirname(path.resolve(dir,row.resume_path));
+  if(folder&&path.resolve(folder).startsWith(path.resolve(dir)+path.sep))return readJson(path.join(folder,'application.json'))?.generated?.cover||null;}
+ catch(error){logger.error({err:error,postingId:row?.id},'letter unreadable for answers from the record');}
+ return null;
+}
+/** @description What every job of the person shares: Saved answers, the record and the Matching area, each empty (logged) when unreadable. */
+function shared(dir,deps){
+ const saved=answers.read(dir);let careerDb=null,home=null;
+ try{careerDb=readJson(path.join(dir,'career_db.json'));}catch(error){logger.error({err:error},'record unreadable for answers from the record');}
+ try{home=deps.home(dir);}catch(error){logger.error({err:error},'matching area unreadable for answers from the record');}
+ return {saved,careerDb,home};
 }
 /**
  * @description The person view for one of the signed-in person's jobs, read from their own store. A file that cannot be
@@ -54,13 +85,22 @@ function readJson(file){
  * @returns {Promise<object>} The view.
  */
 async function forJob(sub,dir,postingId,deps){
- const saved=answers.read(dir),row=deps.posting(sub,postingId)||null;
- let careerDb=null,cover=null,home=null;
- try{careerDb=readJson(path.join(dir,'career_db.json'));}catch(error){logger.error({err:error},'record unreadable for answers from the record');}
- try{home=deps.home(dir);}catch(error){logger.error({err:error},'matching area unreadable for answers from the record');}
- try{const folder=row?.resume_path&&path.dirname(path.resolve(dir,row.resume_path));
-  if(folder&&path.resolve(folder).startsWith(path.resolve(dir)+path.sep))cover=readJson(path.join(folder,'application.json'))?.generated?.cover||null;}
- catch(error){logger.error({err:error,postingId},'letter unreadable for answers from the record');}
- return view({profile:await deps.profile(sub),standing:saved.standing,saved:saved.answers,attest:saved.attest,careerDb,cover,posting:row,home});
+ const {saved,careerDb,home}=shared(dir,deps),row=deps.posting(sub,postingId)||null;
+ return view({profile:await deps.profile(sub),standing:saved.standing,saved:written.forJob(saved,postingId),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home});
 }
-module.exports={view,forJob,recordText,letterOf,rolesOf};
+/**
+ * @description The person views for several of the signed-in person's jobs (Answers to review settles each question for
+ * each job waiting on it), what they share read once. A job whose row cannot be read has no view (logged), so nothing is
+ * settled for it. @param {string} sub @param {string} dir @param {number[]} postingIds @param {object} deps As forJob takes.
+ * @returns {Promise<Map<number,object>>} The view of each job, by posting id.
+ */
+async function forJobs(sub,dir,postingIds,deps){
+ const out=new Map(),ids=[...new Set(postingIds)].filter(Number.isSafeInteger);if(!ids.length)return out;
+ const {saved,careerDb,home}=shared(dir,deps),profile=await deps.profile(sub);
+ for(const postingId of ids){
+  let row;try{row=deps.posting(sub,postingId)||null;}catch(error){logger.error({err:error,postingId},'job unreadable for answers from the record');continue;}
+  if(row)out.set(postingId,view({profile,standing:saved.standing,saved:written.forJob(saved,postingId),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home}));
+ }
+ return out;
+}
+module.exports={view,forJob,forJobs,recordText,orgsText,letterOf,rolesOf};

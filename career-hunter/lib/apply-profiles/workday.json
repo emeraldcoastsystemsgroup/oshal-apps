@@ -56,8 +56,6 @@
     "PhD": ["PhD", "Ph.D.", "Doctor of Philosophy", "Doctorate"],
     "Associate": ["Associate", "Associate's Degree", "Associate of Science", "Associate of Arts"]
   },
-  "decline": ["I do not wish to answer", "I don't wish to answer", "I do not want to answer",
-              "Decline to self-identify", "Prefer not to say"],
   "signature": {"page": "self-id", "name": ["Name"], "date": ["Date"]},
   "upload": {"resume": ["resume", "cv", "autofill with resume"], "cover": ["cover letter"]}
 }

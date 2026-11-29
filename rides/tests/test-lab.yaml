@@ -15,6 +15,7 @@
 # 11 | maintainer@emeraldcoastsystemsgroup.com | Register saved-places: home and work come from the rider's profile, a missing one is asked for, and a dropoff farther than a car ride is refused.
 # 12 | maintainer@emeraldcoastsystemsgroup.com | 1.5.6 (UX audit 2026-11-06): register trips-view (?view=history opens Trips, Ride again fills and prices the planner, Swap re-prices, the fare basis line, one assistant entry, the page follows its theme); recent-distinct re-described for the three-place Search list.
 # 13 | maintainer@emeraldcoastsystemsgroup.com | 1.5.9: register one-chat-window (the Rides Concierge is the kernel's one chat window, told the screen before each turn, its hand-off card approved in the window); commerce-bridge, surface-mobile-commerce, not-connected and audience-view expect a page with no chat of its own.
+# 14 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tool ask-rides-concierge on its backing POST /api/rides/chat case chat-proposal-handoff (AGY-24).
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -76,8 +77,8 @@ cases:
       maxMemoryMb: 256
     installation: never
   - id: chat-proposal-handoff
-    name: Chat booking becomes a proposal; the confirm hands off
-    purpose: Drive the compiled Rides routes with an in-memory pool and a recording provider through a chat booking, an unknown ride type, an unresolved address, a planning turn, the confirmed request and the anonymous refusal.
+    name: Chat booking becomes a proposal; the confirm hands off (ask-rides-concierge)
+    purpose: Drive the compiled Rides routes (including ask-rides-concierge on POST /api/rides/chat) with an in-memory pool and a recording provider through a chat booking, an unknown ride type, an unresolved address, a planning turn, the confirmed request and the anonymous refusal.
     level: integration
     runner:
       kind: node-test

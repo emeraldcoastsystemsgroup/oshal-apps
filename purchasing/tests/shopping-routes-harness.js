@@ -7,6 +7,7 @@
  * 2 | maintainer@emeraldcoastsystemsgroup.com   | Native admission double: admittedPool applies the native host's rule (crates/packages/src/sql_transaction.rs) to every statement, so while callAdmitted runs a GET only a query or idempotent table setup reaches the pool and any other statement is refused with the host's own message. The in-memory pool also answers the remaining GET reads (lists, list items, the latest conversation) and POST /lists, so a suite can walk every GET route a fresh shopper can open.
  * 3 | maintainer@emeraldcoastsystemsgroup.com   | The fake pool answers the List row update (tick off, quantity) on the shopper's own non-removed rows.
  * 4 | maintainer@emeraldcoastsystemsgroup.com   | The fake pool answers the row removal (DELETE /lists/:listId/items/:itemId sets the shopper's own row removed): the Lists screen removes a grocery item through that route (lists/tests/browser/lists-page.browser.cjs), and no suite here had driven it.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com   | Seed and query shop_preferences rows by user_sub with buy_count >= 1 ordering so GET /suggestions tests exercise real owner-scoped preference reads without changing default empty-seed behaviour.
  */
 'use strict';
 const fs = require('node:fs');
@@ -24,7 +25,7 @@ const CATALOG = [
 
 /** An in-memory pool answering the Shopping route SQL; every statement is recorded. */
 function fakePool(seed = {}) {
-  const t = { lists: [...(seed.lists || [])], items: [...(seed.items || [])], history: [], messages: [], conversations: [], feedback: [], prefs: [] };
+  const t = { lists: [...(seed.lists || [])], items: [...(seed.items || [])], history: [], messages: [], conversations: [], feedback: [], prefs: [...(seed.prefs || [])] };
   const sql = [];
   let n = 0;
   const id = (p) => `${p}-${++n}`;
@@ -52,7 +53,12 @@ function fakePool(seed = {}) {
     [/^SELECT note FROM shop_feedback/, () => rows([])],
     [/^INSERT INTO shop_feedback/, (p) => { t.feedback.push(p[1]); return rows([]); }],
     [/^SELECT \* FROM shop_profile/, () => rows([])],
-    [/^SELECT item_key, title, brand, retailer, product_id, last_unit_price, buy_count, updated_at/, () => rows([])],
+    [/^SELECT item_key, title, brand, retailer, product_id, last_unit_price, buy_count, updated_at/, (p) => rows(
+      t.prefs
+        .filter((r) => r && r.user_sub === p[0] && Number(r.buy_count) >= 1)
+        .sort((a, b) => (Number(b.buy_count) - Number(a.buy_count)) || String(a.updated_at || '').localeCompare(String(b.updated_at || '')))
+        .slice(0, 8),
+    )],
     [/^UPDATE shop_conversations SET updated_at/, () => rows([])],
     [/^SELECT 1 FROM oshal_connections WHERE provider='walmart'/, () => rows([])],
     [/^SELECT item_key, retailer, product_id, title, brand, last_quantity/, () => rows([])],

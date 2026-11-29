@@ -1,5 +1,18 @@
+# 160 | maintainer@emeraldcoastsystemsgroup.com | 1.80.9: register salary-answers (tests/career-apply-salary.test.mjs: a pay question answered the way best practice says from the range the employer lists, on a made-up person and made-up employers' postings) and salary-answers-page (tests/career-apply-salary-review-browser.test.mjs over Career's real routes and the shipped Answers to review page at 1440x900 and 412x915: three jobs' salary box answered from each job's own posting, each answer naming its range, each job back with its own answer); answers-to-review keeps its salary-figure case on a box that takes only numbers, which stays the person's at an employer that lists no range; record-answers notes pay is answered only from a listed range. Every new case is red on 1.80.8.
+# 159 | maintainer@emeraldcoastsystemsgroup.com | 1.80.8: register assisted-application-live-answers (tests/career-apply-settle.test.mjs over Career's real routes on made-up people's stores): POST /apply-settle answers the kernel's own run of the person's own run being filled in now from their record and Saved answers, each answer listed under Answered automatically and kept in the question bank; a fact the record does not hold, a check, a month card and anything outside the card's shape are none; the person's own answer comes first and keeps their decision; nobody else's request is answered. Every case is red on 1.80.7.
+# 158 | maintainer@emeraldcoastsystemsgroup.com | 1.80.7: record-answers expects self-identification only from the person's own standing answers (a blank one leaves the question to them, Prefer not to say is their own choice), the three new answers (sexual orientation, transgender, pronouns) in Greenhouse, Lever, Ashby and Workday wordings, and the audit's answers now the person's (how they heard, an Other box, an in-person interview, the camera, a region); assisted-application expects no decline wording in any site's rules or in an older approval's refreshed packet; assisted-application-flags, answers-to-review and answers-to-review-page expect Prefer not to say and the three new answers on Saved answers and over its route. Every new case is red on 1.80.5. The sent-answers audit (the lead, 2026-11-28): record-answers also expects no pay figure, why-us letter, consent, N/A, Other or experience guess by rule and the whole name for First and Last Name; assisted-application, answers-to-review and apply-for-me expect a written answer or a pay figure to reach only the jobs it was approved or typed for; answers-to-review and answers-to-review-page expect the Website and GitHub standing answers.
+# 157 | maintainer@emeraldcoastsystemsgroup.com | 1.80.6: register assisted-application-employer-limit (tests/career-apply-employer-limit.test.mjs over Career's real routes on made-up people's real stores): Fill in several holds a job Career put in line on its own to the per-employer limit at its start, a job the person approved by hand starts, a queue with no marker is held to it, and the Answers to review put-back sends back no job past it, with the words naming the jobs that fill it; answers-to-review-page also expects the Not put back line on the answer's card. Every new case is red on 1.80.5.
+# 156 | maintainer@emeraldcoastsystemsgroup.com | 1.80.5: register assisted-application-replace (tests/career-apply-replace.test.mjs over Career's real routes on made-up people's stores and over lib/career-apply-runs.js): a newer approval replaces a paused run as it replaces one that never started, queued, running, waiting, Ready and a pressed Submit keep their job, Go on on a replaced run refuses with words, the replaced run's question stays with its job in Answers to review and the newer approval carries its answer, and Didn't go through lists the newer approval. Every case is red on 1.80.4.
+# 155 | maintainer@emeraldcoastsystemsgroup.com | 1.80.4: record-answers expects the contact consents to follow the person's three new standing answers (text messages, other roles and marketing, WhatsApp) and a person without them answered as before; answers-to-review expects them closed to their choices over the real Saved answers route and a paused job's consents answered from them in its next packet; answers-to-review-page expects the three on the Saved answers card at 1440x900 and 412x915. Every new case is red on 1.80.3.
+# 154 | maintainer@emeraldcoastsystemsgroup.com | 1.80.3: record-answers, question-bank and answers-to-review also expect a list of check boxes read back as one question (lib/career-apply-record-groups.js) and kept for its employer, the record rules' new wordings from the owner's Answers to review of 2026-11-28 (employers renamed) and what stays the person's, Travel for work, a saved answer in other words, the questions that stopped this job first in its packet, and the put-back limit counting only runs that carried the answer (at most four put-backs); every new case is red on 1.80.2.
+# 153 | maintainer@emeraldcoastsystemsgroup.com | 1.80.2: email-confirmation-not-rejection also expects an employer's receipt whose "What to Expect" section describes its interviews (the Greenhouse-hosted shape of 2026-11-28, and receipts in the Lever, Ashby, Workday and SmartRecruiters wording) to keep its job applied, a real invitation (asked to interview, to choose a time or share availability, a scheduling link, a calendar invitation) to move it to interview, a receipt and then an invitation to move it only on the invitation, and an offer made to the person to be an offer.
+# 152 | maintainer@emeraldcoastsystemsgroup.com | 1.80.1: register resume-record-roles (a written résumé shows each recorded job once, with its recorded title, employer and dates, or the packet writer refuses it with the reason and writes no file; red on 1.79.3, whose résumés listed a job twice and gave two early jobs a span the record does not hold).
+# 151 | maintainer@emeraldcoastsystemsgroup.com | 1.80.0: register documents-check (the check every approval runs last, over Career's real routes on made-up people's stores: a wrong role date, a role listed twice, a years figure not the person's and a letter dated an earlier day each block approval, clean documents pass, written again once then refused and listed on Didn't go through, the batch, Apply for me and a queued job's start held by the same check, nothing approved unchecked).
+# 150 | maintainer@emeraldcoastsystemsgroup.com | 1.80.0, Apply for me: register apply-for-me (the rules that choose the next jobs, and the career-apply-queue tick with Apply for me on over Career's real routes on made-up people's stores: off by default, approvals in order and logged by Apply for me, the reasons on Didn't go through, the look-ahead into Generate again, topping Fill in several up, the busy answer, the old-work refresh and the revision refusal at start) and apply-for-me-page (the Saved answers card and Didn't go through's not applied rows in Chromium at 1440x900 and 412x915).
 # 146 | maintainer@emeraldcoastsystemsgroup.com | 1.78.0 (applications that improve themselves, parts 1 and 3): register record-answers (the record rules on two made-up people answering each family both ways, the whole-word option matcher, ranges, and what is never answered by rule), question-bank (questions learned from the kernel's work record under the id each open card confirms, kept once, answered for the next approval) and apply-queue-schedule (the career-apply-queue tick over the real routes: the queue moved on with no page open, the five-minute wait for the person, a question learned and its job stepped past, answered from the record at the next approval, a busy tick changing nothing, a lost start sent again, documents written again before approval only for a letter dated an earlier day or an older documents revision, never for a plain Career version bump, the page's cards answered only for the person's own run), documents-staleness (the two staleness rules, the letter's own date in its zone, the recorded revision against the engine's); regenerate-routes also expects the production case of 2026-11-27 and documents taking turns with Fill in several.
 # 145 | maintainer@emeraldcoastsystemsgroup.com | 1.77.6: didnt-go-through and didnt-go-through-page also expect the fill-in queue's Skip of a job that waited for the person (a question card, a sign-in) to keep what it waited for on the entry and its run, an advance that finds the run stopped first to keep it too, and the tab to show those words before and after the queue is cleared.
+# 148 | maintainer@emeraldcoastsystemsgroup.com | 1.79.1: record-answers also expects the two standing answers (relatives at the employer, three or more consecutive days off planned) and the wordings the owner's apply-all run met; answers-to-review expects Answers to review to settle from the record and Saved answers before showing a question and put a job whose every question is settled back in Fill in several; answers-to-review-page expects record answers under Answered automatically with Change answer and the two new standing answers on Saved answers.
+# 149 | maintainer@emeraldcoastsystemsgroup.com | 1.79.2: assisted-application expects a Greenhouse form, embedded or on Greenhouse's own host, to be approved at job-boards.greenhouse.io/embed/job_app on that one origin (boards.greenhouse.io answers a 301 to another origin, and a board's job page a 302 to the company's site), and an Ashby form at its application with embed=js.
 # 147 | maintainer@emeraldcoastsystemsgroup.com | 1.79.0, Answers to review: register answers-to-review (the routes over Career's real routes on made-up people's stores, the drafts written by the real drafting module with fixture inference), answers-to-review-drafts (the drafting engine's contract on a real owner store, and the launcher's answers-draft verb) and answers-to-review-page (the page, Didn't go through and Saved answers in Chromium at 1440x900 and 412x915).
 # 144 | maintainer@emeraldcoastsystemsgroup.com | 1.77.6: register didnt-go-through (GET /didnt-go-through over Career's real routes on made-up people's stores: every way an application did not go through, newest first, one row per job, with Career's words and the next step) and didnt-go-through-page (the Didn't go through tab of My jobs in Chromium at 1440x900 and 412x915).
 # 143 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5: assisted-application expects BrassRing's rules to name its Acknowledgment page's signature line (Full Legal Name and Date, BAE Systems, 2026-11-27) beside Workday's, entered only with the signature switch on; until now it expected no profile to sign.
@@ -4070,6 +4083,29 @@ cases:
     isolation: {mode: pure}
     limits: {timeoutMs: 120000, maxMemoryMb: 512}
     installation: never
+  - id: resume-record-roles
+    name: A written résumé shows each recorded job once, with its recorded dates, or no résumé is written
+    purpose: >-
+      Production Career 1.79.3 (2026-11-28) wrote a résumé that listed one job twice and another that gave two early jobs
+      one "Early career" line dated 2000 to 2002, where the record holds 2000 to 2001 and 2001 to 2002. On a made-up person
+      shaped like those packets (a linked client engagement, a long title the model shortens, an employer the model writes
+      without its city, two short early jobs at one employer), the REAL generate_for, the résumé reviewer's revision and
+      the packet writer, with only the model, the PDF converters and the posting row replaced, prove that every job the
+      résumé shows takes its recorded title, employer and dates (role_plan.stands_for, role_plan.as_recorded), once, with
+      the model's tailored bullets, and that the writer's last check (role_truth.hold) puts a wrong span, a job written
+      twice and a job shown again under Additional Experience right and refuses what the record cannot put right.
+    level: unit
+    runner: {kind: node-test, scope: package, files: [tests/career-resume-record-roles.test.mjs]}
+    expected:
+      - tests/career-resume-record-roles-contract.py reports 41 or more checks and no failure (38 of them red on Career 1.79.3).
+      - The early jobs read 2001 to 2002 and 2000 to 2001, each its own entry, in application.json, the ATS, premium and one-page pages and the Word résumé, and 2000 to 2002 is in none of them.
+      - The shortened title and the employer written without its city are each printed once, under the recorded title and employer, with the model's bullets, after the reviewer's revision too, and neither job is restored beside the model's copy.
+      - A dated job at a recorded employer that is none of the jobs recorded there, and a wrong date the writer is kept from repairing, are refused by name with no résumé file written; a generation holding such a job fails with the reason and its preparation records resume_record_mismatch.
+    prerequisites: [runner:node-test, fixture:store-toolchain]
+    sideEffects: none
+    isolation: {mode: pure}
+    limits: {timeoutMs: 180000, maxMemoryMb: 512}
+    installation: never
   - id: years-edit
     name: A person's years by skill and in total are read and saved through the main résumé edit, with Undo
     purpose: >-
@@ -4328,12 +4364,15 @@ cases:
     runner: {kind: node-test, scope: package, files: [tests/career-apply-packet.test.mjs, tests/career-apply-sync.test.mjs, tests/career-apply-sites.test.mjs, tests/career-apply-ashby-profile.test.mjs, tests/career-apply-lever-profile.test.mjs, tests/career-apply-workday-profile.test.mjs, tests/career-apply-brassring-profile.test.mjs, tests/career-apply-eightfold-profile.test.mjs, tests/career-apply-help.test.mjs, tests/career-apply-codes.test.mjs, tests/career-apply-bank.test.mjs]}
     expected:
       - Any public employer site is filled, never refused as site_unsupported. A site Career names no engine for is the generic site (careful general rules, no page kinds guessed, Next or Continue to move, a stop before any button that sends); a company page embedding Greenhouse, Lever, Ashby or SmartRecruiters is approved at that engine's own form address from the source's engine, token and job id (or gh_jid / ashby_jid), never a guessed one; SAP SuccessFactors, BrassRing, Amazon, Eightfold, SmartRecruiters, iCIMS (at its in_iframe address), Oracle Recruiting Cloud and Taleo are recognised by host and get their own rules; no profile presses a submit word or maps State to anything but the state, and only Workday's (its self-identification page) and BrassRing's (its Acknowledgment page's Full Legal Name and Date) name a signature line, entered only with his signature switch on.
+      - A Greenhouse form, embedded on a company page or on Greenhouse's own host (a board's job page on boards.greenhouse.io or job-boards, or an old embed address), is approved at https://job-boards.greenhouse.io/embed/job_app?for=<board>&token=<id> on that one origin, never at an address that redirects; an Ashby form, on Ashby's host or embedded, opens at its application with embed=js.
       - The packet's Word résumé is the parse résumé (its own Resume_Parse.docx byte for byte, else the same digest from docx_resume.py --kind parse; never Resume_ATS.docx), which every site's rules upload; the PDF résumé and cover letter, only the roles on this job's résumé with their recorded dates (a year alone stays a year), education, facts and the site's rules; approval publishes the frozen input before any kernel call.
       - Bind, start, a lost acknowledgement and Go on send exactly the approved bytes on executor orbit-apply-v1, never a second start of one attempt; another person, no person, a changed packet and a site without rules are refused.
       - A job's recorded location is on its Location line in the packet's Word résumé and a job with none has no such line; the typed work-history rows hold only the keys the kernel reads; documents made before a location was saved are refused as out of date.
       - A run in progress reads as one line; a kept answer is saved by its question id and a kept month is written through the engine's revision-checked edit only over a year alone, once per card, this run's cards only.
       - Career banks what he kept on a question card itself when the attempt ends (sync, no page open), under the question id the kernel computed, and the next job's approved input carries it. Only cards he said Keep on, of this run, never a month; once per card with the job page's Keep; a newer answer replaces the older with Undo, an earlier one never does; standing self-identification answers and the Attestations stay; a full list keeps the run's end; an attempt that ended earlier is read once.
       - An ended attempt keeps only pictures matching the kernel's digest, writes apply-receipt.json with every change and its source, and records Submitted by you only with the verified confirmation; a mismatched result, Not seen and Stop record nothing.
+      - No site's rules name a decline wording, so the kernel never chooses a site's prefer-not option for a person who gave no answer; an approval made before 1.80.7 loses its list before its first start, and a task with none keeps its rules and digest.
+      - A written answer or a pay figure kept on a card keeps its job and goes again only to it (a written one also to any job with written answers set to go without review); another job's packet and approved input leave it to the person.
       - What Career does by itself rides in the approved input as task.assist, only the switches the kernel acts on (signIn, createAccount, mailCodes), none with every switch off; the two not available yet are off and refused. A verification code is read only for the kernel's own run of an approved application with mail codes, from the application's own mailbox, after the moment asked, from an approved sender, by closed patterns; two codes are ambiguous; no code is logged.
     prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
     sideEffects: fixture-write
@@ -4348,12 +4387,62 @@ cases:
     expected:
       - The settings start on Like a person, In front and Stop before Submit, save with Undo, and refuse an unknown choice and Behind my other windows with Like a person; the page says why Like a person is the default.
       - The packet carries them as task.flags under its digest (a changed setting is another approval, and one changed after approval does not reach that run); the approval says each in a sentence, its last line that Career presses Submit once when he chose Submit after I approve.
-      - Veteran and disability status save as Yes, No or blank (anything else refused, Undo puts them back) and reach the packet as selfid.veteran and selfid.disability, yes or no, with no fact for a blank one; citizenship as eligibility.citizenship.
+      - Veteran and disability status save as Yes, No, Prefer not to say or blank (anything else refused, Undo puts them back) and reach the packet as selfid.veteran and selfid.disability, yes or no, with no fact for a blank one; citizenship as eligibility.citizenship.
+      - Prefer not to say is a choice for every self-identification answer and for Sexual orientation, Transgender and Pronouns (each closed to its choices); none of them, and none of the three new answers, is a packet fact; the page says what Blank and Prefer not to say do.
       - Career's own Submit is recorded applied only with the employer's confirmation verified (submittedBy career); its Submit not seen is Not seen yet with its words; the job page says Paused because you used the mouse when he did, and the kernel's clipboard note is on the receipt.
     prerequisites: [runner:node-test, browser:chromium, fixture:store-toolchain, fixture:python-engine]
     sideEffects: fixture-write
     isolation: {mode: disposable, cleanup: "Close the browser contexts and remove the disposable store root; the kernel's ticket port is a scripted stand-in."}
     limits: {timeoutMs: 240000, maxMemoryMb: 1536}
+    installation: never
+  - id: assisted-application-replace
+    name: A newer approval replaces a paused run; a run on the computer or at Ready keeps its job
+    purpose: Prove which runs holding a job a newer approval of other documents replaces, through Career's real routes (the assisted application's, the fill-in queue's, Answers to review and Didn't go through) on made-up people's real stores and through lib/career-apply-runs.js, with the kernel's ticket port stood in at the harness boundary as a work record per ticket.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-replace.test.mjs]}
+    expected:
+      - A run Career paused at its wait for the person is replaced by a newer approval of fresh documents and stopped with "Replaced by a newer approval while it was paused. Nothing was submitted.", the newer run named on it and on its stopped event; the computer then fills in the fresh documents, and the job's page reads the newer approval.
+      - An approval that never started is replaced as before; a run queued, running or waiting for the person on the computer, one at Ready, and any run that pressed Submit still refuse other documents with run_conflict and keep their state.
+      - Go on on a replaced run is refused with run_replaced and its words, publishes no attempt and starts nothing; the newer approval's Go on starts it with the documents approved last.
+      - The question the replaced run raised stays with its job in Answers to review until the newer approval starts; once answered it is not given back again, and the run on the computer carries the answer.
+      - Didn't go through does not list the replaced run while its newer approval waits in line.
+    prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port is a scripted stand-in and no employer site is contacted."}
+    limits: {timeoutMs: 180000, maxMemoryMb: 1024}
+    installation: never
+  - id: assisted-application-employer-limit
+    name: Fill in several and the Answers to review put-back hold to the person's limit on one employer
+    purpose: Prove the per-employer limit where Career puts a job in line by itself, through Career's real routes (the fill-in queue's, the assisted application's, Answers to review and Saved answers) on made-up people's real stores, with the kernel's ticket port stood in at the harness boundary as a work record per ticket.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-employer-limit.test.mjs]}
+    expected:
+      - With one job applied at an employer and three put back past a limit of two, exactly one starts; once it is sent the other two end skipped with the jobs that fill the limit, their approvals stopped with the same words, and the next job starts.
+      - An employer under the limit is unaffected, every job put back starts in turn, and each entry is marked as put back by Answers to review.
+      - A job the person approved by hand is marked theirs and starts though its employer's limit is filled.
+      - A queue file kept with no marker stays readable and its entries are held to the limit as Career's own; an employer under it still starts.
+      - The put-back sends back no job past the limit, refuses it with code employer_limit and the words naming the jobs that fill it, leaves its paused run as it is, and does so again on a refresh.
+      - Eleven jobs the limit holds back take none of a put-back's room, so the job after them still goes back.
+    prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port is a scripted stand-in and no employer site is contacted."}
+    limits: {timeoutMs: 180000, maxMemoryMb: 1024}
+  - id: assisted-application-live-answers
+    name: A question the person's record answers is answered while the form is open
+    purpose: Prove POST /apply-settle, the route the kernel's own run asks before it raises a card, through Career's real routes on made-up people's real stores, with the kernel's ticket port stood in at the harness boundary as a work record per ticket.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-settle.test.mjs]}
+    expected:
+      - The kernel's own run of the person's approved application, being filled in now, is answered from their record and Saved answers with the card's own option words or the words for a box and the rule that gave them, for Zone 5 Technologies' US citizen, sponsorship, how they heard and LinkedIn questions.
+      - Each answer is listed under Answered automatically in Answers to review, from the record, where the person can change it, and is kept in the question bank so the next approval's packet carries it.
+      - A fact the record does not hold, a check that a person is human, a month card and a request outside the card's closed shape are answered none, and nothing of them is kept.
+      - The person's own answer in Saved answers comes before the record's, and an answer they gave in Answers to review keeps their decision there.
+      - Answers to review keeps at most 200 questions, the oldest answered from the record going first, so an open question is never pushed out.
+      - A browser, another kind of kernel call, no person, another person's run, a paused or stopped run, another attempt, another job and another run's card get nothing; nothing logged holds an answer.
+    prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port is a scripted stand-in and no employer site is contacted."}
+    limits: {timeoutMs: 120000, maxMemoryMb: 1024}
     installation: never
   - id: assisted-application-batch-pages
     name: Fill in several on my Chrome on My jobs and the job page
@@ -4396,15 +4485,66 @@ cases:
     expected:
       - Options are matched as whole words ("No" is never found inside "Now") and long-worded options by what they mean (yes, no, prefer not); pay and years fall inside the option whose range holds them.
       - Work authorization, sponsorship, citizenship, 18 or older (only when the record proves it) and a clearance (from a saved answer) are answered from each person's own answers, and a question about another country or two questions in one stay theirs.
-      - Self-identification takes the standing answers, else the form's prefer-not option; questions no standing answer covers are declined, or left when the form offers no prefer-not.
+      - Self-identification takes only the person's own standing answers; a blank one leaves the question to them (never the form's prefer-not option, which is taken only when they chose Prefer not to say).
       - Relocation, office days and "within N miles" follow the Matching area and the job's distance; country, state, time zone (only for a state in one zone), listed states, sanctioned countries and where they work from follow the record.
-      - Names, current employer, past employment at this employer, an area the record names, profile links and pay from a saved answer are answered; years with one skill, a preferred name and a missing fact are not.
-      - Terms and acknowledgements only under the Attestations switch; marketing, text-message and recording consents are a no; "why us" is the job's own letter; how they heard is their standing answer, else the employer's site.
+      - Names ("First and Last Name" the whole name), current employer, past employment at this employer, an area the record names to the question's end and profile links are answered; pay (except from the range the employer lists, salary-answers), years with one skill, a preferred name and a missing fact are not.
+      - Terms and acknowledgements only under the Attestations switch; a marketing, text-message, talent-community or WhatsApp consent with no standing answer, and every recording, is the person's; "why us" is theirs to write; how they heard is only their standing answer.
       - A check that a person is human, a start date, a notice period, time off and a non-compete are never answered by rule, and an empty record answers nothing.
+      - Relatives working at the employer and Three or more consecutive days off planned answer those questions for every employer (relatives elsewhere, their names, the dates, a longer run or time off for a reason stay the person's); without a standing answer they stay the person's.
+      - The country the person lives in, the passport country, a "City, ST" location list, a yes-or-no time zone, Hybrid schedule and In-office days, arbitration agreements and a consent written into the question (Attestations only, never about a criminal record), a province list outside Canada, the zip or postal code and the e-mail are answered from the record; where the person found the job is asked before profile links.
+      - Work authorization headings and an employer's support to keep it, U.S. person statuses and an export-control list, a sanctioned country's statement, the person's own government service, the city, state, zip and working location, the highest degree, a signature field (signature switch only) and today's date where the person lives are answered from the record.
+      - Relocation assistance, office days by the posting's own place, travel by Travel for work, past employment at every employer named and a policy heading are answered from the record; relatives of officials, a financial interest, debarment and earlier applications stay the person's.
+      - A list of check boxes is one question (lib/career-apply-record-groups.js), "None of the above" only when the record says no to every other choice seen, "Not applicable ... the prior question" by the list before it, a "none" beside U.S. person statuses left to the person when the U.S. citizen choice may be hidden, and fields that only look like choices never grouped; a posting's own place is its city point or the cities its place words name.
+      - Text-message consents follow Text messages about my applications; talent communities, other roles, recruiters, job alerts, newsletters and marketing mail follow Employers may contact me about other roles, and a consent naming both needs both.
+      - Without WhatsApp a WhatsApp consent or "Do you use WhatsApp?" is a no (or the list's own words for it) and a preferred messaging app takes None or Not applicable; a WhatsApp number box is never typed by rule; with it a WhatsApp consent follows the text-message answer.
+      - A person without the three contact standing answers gets no answer to those consents; a recording is theirs, terms need the Attestations switch, and no yes goes to a criminal record or a phone number box.
+      - With no sexual orientation, transgender or pronouns answer, every such question in Greenhouse, Lever, Ashby and Workday wordings is the person's, as are veteran, disability, gender, race and Hispanic or Latino with a blank answer.
+      - Set, each takes the form's own wording (Heterosexual or straight, Straight / Heterosexual, No, I am not transgender, He/Him/His, Lever's pronoun check boxes), and LGBTQ+ is a yes from either answer that says so and a no only when both say no.
+      - Gay or Lesbian takes only a combined choice, Another orientation only a list naming no other, a "not Hispanic or Latino" race only a person who said No to it, the sex assigned at birth only a person not transgender; an accommodation is no disability status.
+      - A chosen Prefer not to say takes the form's prefer-not option, "I don't wish to answer" in a box, and no pronoun box ticked; without a prefer-not option the question is the person's.
+      - How the person heard is only their own answer; an Other box is never typed N/A; an in-person interview and keeping the camera on are theirs; a location list's North America or Americas only for a person whose country is in it.
+      - The sent-answers audit: no pay figure by rule (a saved one never copied into another question), no consent without a standing answer, no phone type, an experience question never read as the job's office days, and a yes only when the record names everything the question names.
     prerequisites: [runner:node-test]
     sideEffects: none
     isolation: {mode: disposable, cleanup: "No fixtures are created."}
     limits: {timeoutMs: 30000, maxMemoryMb: 256}
+    installation: never
+  - id: salary-answers
+    name: A salary question answered the way best practice says, from the range the employer lists
+    purpose: >-
+      Prove lib/career-apply-salary.js through lib/career-apply-record-rules.js (the owner, 2026-11-28: "usually when it asks it has
+      a range listed. so what ever best practices are. research this") on a made-up person in Lakeland, Florida and made-up
+      employers' postings written the way real boards print pay, and the person view and Answers to review's bridge that carry it.
+    level: unit
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-salary.test.mjs]}
+    expected:
+      - One range in a posting's words gives one number three quarters of the way up it (to the nearest $1,000), the range from that figure to the top in a box, the option that holds the figure, Yes to whether the range works, and never a figure above the top.
+      - Ranges by place take the one naming the person's city, else their state as a whole (a list of states holding FL), else all other U.S. locations; zones naming only other places, Florida cities other than theirs, zones by number with example cities, ranges only for other states and a place said after a range ("in Denver ..., and ... for San Francisco") give no range; an on-site job takes the zone of its own place.
+      - The job row's listed range is used when the words hold none, never Career's own estimate (ai_estimated, heuristic) or an Ashby summary of several zones ("Multiple Ranges"); a national range the posting says depends on location asks at its middle.
+      - An hourly range answers hourly questions and names its unit in a box, never converted; a number in another unit, a C2C rate where the posting lists a W-2 one, and total pay where it lists only base pay (in a number or a list) are the person's; on-target earnings answer total pay, and base pay answers total pay in words with the rest of the package open.
+      - With no range for the person a box takes "Open to discussing based on the full compensation package", a list its negotiable choice when it has one; a number, a list without one, and Yes to a range are the person's; a range the form's own words list is used.
+      - Current or past pay, the least or the most the person would take are never answered by rule; a question that only says not to give past pay is answered.
+      - The person's own saved answer answers its own question first, and while they gave one for a job every other pay question of that job is theirs; the person view carries the posting's pay only from a row read with it; the parser refuses a malformed amount, a "k" one end carries, a stipend and another currency.
+      - No answer holds a figure outside a range the posting or the form lists, and none holds a figure when no range applies.
+    prerequisites: [runner:node-test, fixture:store-toolchain]
+    sideEffects: none
+    isolation: {mode: disposable, cleanup: "No fixtures are created."}
+    limits: {timeoutMs: 30000, maxMemoryMb: 256}
+    installation: never
+  - id: salary-answers-page
+    name: Salary answers from each job's own posting, over Career's routes and on Answers to review at 1440x900 and 412x915
+    purpose: Prove a salary question through Career's real routes (the assisted application's and Answers to review) on a made-up person's real store and three made-up employers' postings in the corpus, and the shipped Answers to review page in Chromium; the kernel's ticket and card routes are stood in.
+    level: browser
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-salary-review-browser.test.mjs]}
+    expected:
+      - Three jobs paused on the same salary box are answered automatically from each job's own posting (three quarters of the way up its range to the top; Zone 3, all other U.S. locations; the no-range words), nothing waits for the person, and each job's answer says which range it came from.
+      - Refresh puts the three jobs back in Fill in several and each new packet carries its own job's answer under the question's id; a box that takes only numbers at the employer that lists no range waits for the person.
+      - A salary card the kernel's run meets while the form is open (POST /apply-settle) is answered from the posting's range with the rule pay-posted-range, and Answered automatically keeps the words saying which range it came from.
+      - The page shows each job's answer with the range its employer lists under Answered automatically, From your record, says a changed pay answer goes to these jobs only, and nothing is wider than the screen.
+    prerequisites: [runner:node-test, browser:chromium, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Close the browser contexts and remove the disposable store root; the kernel's routes are scripted stand-ins."}
+    limits: {timeoutMs: 240000, maxMemoryMb: 1536}
     installation: never
   - id: question-bank
     name: The questions the person's runs met, kept and answered for the next approval
@@ -4416,6 +4556,7 @@ cases:
       - Each question is kept once, owner-only, with the longest options any card listed and the jobs it stopped; a malformed entry is never kept.
       - The record answers kept questions for the next approval with an option's exact words, never what Saved answers already answer, and leaves a bot check and an unsettled question out; another person's record answers them their way.
       - The cards a page reads are kept and answered only when they are this run's.
+      - The questions that stopped this very job come first in its approval's answers; a saved answer kept in other words answers the same question; a list of check boxes a run waited on is kept for its employer and answered as one question there only, and a run's cards that are one list's choices are answered as the list; the kept lists never make the bank too large to read (the oldest questions' lists go first).
     prerequisites: [runner:node-test]
     sideEffects: fixture-write
     isolation: {mode: disposable, cleanup: "Remove the temporary store folder."}
@@ -4500,10 +4641,19 @@ cases:
       - A run waiting on a written question card and a run that paused on it (its receipt's card id) list one question with both jobs, the one on the computer marked.
       - Career asks its specialist for a draft only of a written question (never a check or a fact no record holds), once while it is ready, never while another Career run holds the person's store, and at most three times when the record does not support it; the draft names the role it drew on.
       - Approve keeps the answer in Saved answers under the exact id and the other ids its words take, puts the paused job back in Fill in several approved again with that answer in its packet, and names the card still waiting for the page to answer.
-      - The same question at another employer goes back with the saved answer by itself, at most twice a job; then it is the person's again.
+      - The same plain question at another employer goes back with the saved answer by itself, at most twice a job; then it is the person's again. A written answer or a salary figure approved for one job is the person's to approve again for another (a box that takes only numbers, at an employer that lists no pay range).
       - A plain question and a check take the person's answer; a check is never kept; an answer over 2,000 characters is refused.
       - Skip and Review again; another person never sees or answers it, and a card of another person's run is not taken.
       - Answer written questions without my review is off by default; on, a ready draft is used straight away, still listed as answered automatically, and a later edit replaces it.
+      - Each question is first offered to Saved answers and the record for each waiting job; what they settle is answered automatically, only the rest is open and counted, and a read puts nothing back.
+      - A job whose every question is settled goes back in Fill in several with the record's answers in its new packet; one with a question only the person can answer waits, and goes back with the record's answers and theirs once they answer it.
+      - A card still waiting on the computer that the record settles is said back for the page to answer; Change answer keeps the person's own words, which win over the record's.
+      - A job that stops again on a question the record answered goes back twice at most, then the question is the person's; with no standing answer, relatives and time off stay theirs, and set they are answered.
+      - A list of check boxes whose choices the run raised one by one is one question; the job goes back with every choice answered (the "none" choices by the list) under each check box's own id, and the next job at the same employer is answered before it stops, never another employer's "none" choice alone.
+      - A job whose runs never carried the record's answer goes back again, at most four times; a saved answer kept in other words settles the question and the next packet carries it; Travel for work is closed to its choices and answers a first week in the office.
+      - The three contact standing answers are closed to their choices; unset, a paused job's text-message, talent-community and WhatsApp questions are the person's; set, they are answered from them and its next packet carries them.
+      - Sexual orientation, Transgender and Pronouns are closed to their choices; a paused job's sexual orientation, transgender, pronouns and LGBTQ+ questions are the person's while none is set, and set, the job goes back with them answered in its next packet.
+      - Website and GitHub are open standing answers kept in the person's own words; a paused job's Website and GitHub questions are theirs while blank, and set, they reach the packet as links.website and links.github and the job goes back with them.
     prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
     sideEffects: fixture-write
     isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port and the background start are scripted stand-ins."}
@@ -4536,9 +4686,64 @@ cases:
       - Didn't go through opens with Answers to review and its count, its tab carries N to review, and the waiting job leads with Answer the question.
       - Saved answers has Answer written questions without my review, off, which saves on with Undo; nothing waiting reads Nothing to review.
       - Every button is a 44px target (48px and full width on a phone) and nothing is wider than the screen.
+      - What the record answers is under Answered automatically, From your record, its waiting card answered in the person's session without Keep; only the question nothing answers waits; Change answer offers the employer's own choices and keeps the one chosen.
+      - Saved answers lists Relatives working at the employer and Three or more consecutive days off planned, each Ask me each time, No or Yes, saved with Save answers.
+      - Saved answers lists Text messages about my applications and Employers may contact me about other roles (Not chosen, Yes, No) and WhatsApp (Not chosen, I use WhatsApp, I don't use WhatsApp), each saying what Not chosen does, saved with Save answers and drawn back after a reload.
+      - "With one job applied at an employer and two there paused on the start date, Approve says one job went back in Fill in several and, for the other, Not put back with the jobs that fill the limit (the one sent and the one put back first)."
+      - Saved answers lists Sexual orientation, Transgender and Pronouns; every self-identification answer starts at Ask me each time and ends with Prefer not to say, says what each does, and none offers Decline on the form; saved and drawn back after a reload.
+      - Saved answers lists Website and GitHub, open boxes that say what Blank does, saved and drawn back after a reload.
     prerequisites: [runner:node-test, browser:chromium, fixture:store-toolchain, fixture:python-engine]
     sideEffects: fixture-write
     isolation: {mode: disposable, cleanup: "Close the browser contexts and remove the disposable store root; the kernel's routes are scripted stand-ins."}
+    limits: {timeoutMs: 240000, maxMemoryMb: 1536}
+    installation: never
+  - id: apply-for-me
+    name: Apply for me chooses the next saved jobs and keeps Generate again and Fill in several fed with no page open
+    purpose: Prove Apply for me's rules (lib/career-apply-for-me.js, lib/career-job-country.js) on made-up jobs and people, and the career-apply-queue schedule's step (POST /apply-batch/tick) with it on over Career's real routes on made-up people's real stores, with the kernel's ticket port stood in at the harness boundary as a work record per ticket.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-for-me-rules.test.mjs, tests/career-apply-for-me.test.mjs]}
+    expected:
+      - Off by default a tick approves nothing and writes nothing of Apply for me; switching it on starts a new run, and the setting refuses anything outside its choices.
+      - Saved jobs inside the Matching rules are approved into Fill in several with their exact packets, best fit first and the newest posting first among equal fits, while fewer than five wait, each logged by Apply for me on its run and in the queue.
+      - Each of these is left out and listed on Didn't go through as not applied with its reason, a job past the person's distance, one needing a move, a role in another country than theirs, one with no online application, the same job twice, an employer at its limit with its names folded, a Workday site until marked ready and a closed posting.
+      - Of the next 40 chosen jobs, one whose documents are not today's goes into Generate again and is not approved, and none is put in line twice.
+      - While another Career run holds the person's store the tick answers 409 career_run_in_progress and changes nothing; a job that ended in this run is not picked again until Apply for me is switched on again.
+      - A queued job approved before the person changed a saved answer keeps its documents and starts with the answer as it is now, approved again; one whose answers did not change starts as approved; one written under an older documents revision is refused at its start and written again.
+      - A queued job never takes a written answer the person approved for another job before its first start; it starts on the approval he made.
+    prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port is a scripted stand-in."}
+    limits: {timeoutMs: 180000, maxMemoryMb: 1024}
+    installation: never
+  - id: documents-check
+    name: No job is approved unless its résumé and cover letter match the person's own record
+    purpose: Prove the check every approval runs last (lib/career-documents-check.js with the engine's jobhunter.documents_check over years_truth) over Career's real routes on made-up people's real stores, with the kernel's ticket port stood in at the harness boundary as a work record per ticket.
+    level: integration
+    runner: {kind: node-test, scope: package, files: [tests/career-documents-check.test.mjs]}
+    expected:
+      - Clean documents are approved and nothing is kept against them.
+      - A role's dates that are not the record's, a role listed twice, a years claim that is not the person's figure and a cover letter dated an earlier day each refuse the approval and name the problem.
+      - The job goes into Generate again once with the problem on its line; documents written again that still do not match are refused with Career's documents did not match your record and listed on Didn't go through until documents that match clear it.
+      - Fill in several's batch approval, Apply for me's approvals and a queued job's first start pass the same check, and a check that cannot run approves nothing.
+    prerequisites: [runner:node-test, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Remove the disposable store root; the kernel's ticket port is a scripted stand-in."}
+    limits: {timeoutMs: 120000, maxMemoryMb: 1024}
+    installation: never
+  - id: apply-for-me-page
+    name: The Apply for me card on Saved answers and its not applied jobs at 1440x900 and 412x915
+    purpose: Prove the Apply for me card on the shipped Saved answers page and My jobs' Didn't go through in Chromium for made-up people, every Career call going to Career's real routes on the person's real store; the kernel's schedules, the person and the counts are stood in.
+    level: browser
+    runner: {kind: node-test, scope: package, files: [tests/career-apply-for-me-browser.test.mjs]}
+    expected:
+      - The card is off by default and its own words say that turning it on is the person's approval for each job Career picks under the rules it lists, and that Submit follows their Submit setting as it is now.
+      - Switching it on saves it with Undo and turns on the person's career-apply-queue and career-regenerate jobs, and says so when they cannot be turned on; Most applications to one employer and the Workday and BrassRing switches save at once.
+      - A change another window made first is refused with its reason and the card goes back.
+      - After a step the card says what Apply for me did with a link to Didn't go through, where each job it left out reads Not applied with its reason and Open the job.
+      - Every control is a 44px target and nothing is wider than the screen.
+    prerequisites: [runner:node-test, browser:chromium, fixture:store-toolchain, fixture:python-engine]
+    sideEffects: fixture-write
+    isolation: {mode: disposable, cleanup: "Close the browser contexts and remove the disposable store root; the kernel's schedules are scripted stand-ins."}
     limits: {timeoutMs: 240000, maxMemoryMb: 1536}
     installation: never
   - id: assisted-application-replay
@@ -4785,7 +4990,8 @@ cases:
       "We have your application." The shipped lib/career-email-updates.js over real SQLite with the engine's own schema,
       the real application-email-state.json and job-board-state.json, and a scripted mailbox, for a made-up person and
       made-up employers. Production, 2026-11-27: two of six automatic confirmations named the employer and no job, one in
-      Workday words that read as nothing, and were linked to no application.
+      Workday words that read as nothing, and were linked to no application. Production, 2026-11-28: an employer's
+      Greenhouse-hosted receipt whose "What to Expect" section described its interviews moved its job to interview.
     level: integration
     runner: {kind: node-test, scope: package, files: [tests/career-email-updates.test.mjs]}
     expected:
@@ -4797,6 +5003,8 @@ cases:
       - A Workday-hosted confirmation ("Thank you for your job application with us!") and a SmartRecruiters-hosted one that name the employer and no job link to the one application there from five minutes before its applied_at to an hour after. Two applications there in that hour leave it for review, and three hours later it links to nothing.
       - A rejection, an interview or an offer that names only the employer links to nothing, and the Workday receipt words never turn a rejection into an acknowledgement.
       - The first check after the upgrade reads again, once, the newest fifty messages it had linked to nothing, only in the room its own reading leaves of its two messages. It records only acknowledgements and passes over a message deleted since.
+      - An employer's receipt (its subject or opening thanks the person for applying or says the application was received) keeps its job applied however much of it describes the interviews and the offer to come, in the Greenhouse-hosted shape of 2026-11-28 and in the Lever, Ashby, Workday and SmartRecruiters wording; it is still a rejection when it states a decision.
+      - A real invitation moves its job to interview, in a receipt too: words that ask the person to interview, to choose a time or to share their availability, a link to a scheduling page, a calendar invitation, or interview words in the subject. A receipt read through the real check and an invitation two days later move the job only on the invitation, and an offer made to the person is an offer.
     prerequisites: [runner:node-test]
     sideEffects: fixture-write
     isolation: {mode: disposable, cleanup: "Close the in-memory database and remove the temporary store folder."}

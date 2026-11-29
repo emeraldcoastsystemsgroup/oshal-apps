@@ -5,6 +5,7 @@
 # 1 | maintainer@emeraldcoastsystemsgroup.com | 1.67.3 (Roger, 2026-11-16: "the system isnt using my most recent expierence to generate the resume"): the engine half of the current-role guard, on a made-up candidate whose current role is first with no end date and whose profile is longer than every limit suspected (the guided editor's 32,000 characters, the kernel's 65,536-byte agentic turn). The input builder carries the complete profile and lists the roles to carry, current first; the REAL generate_for and prepare_job, with only the model, the PDF renderer and (for generate_for) the posting row replaced, write a résumé that carries the current role first when the scripted model leaves it out, exactly as production's model did. Red on store main 82d67aa7/d28c8c02 (no ROLES TO CARRY block, the packet starts at the older employer), green with role_plan.
 # 2 | maintainer@emeraldcoastsystemsgroup.com | Keep recorded month/year dates in generation prompts, restored entries and existing current entries while leaving ambiguous merged periods untouched.
 # 3 | maintainer@emeraldcoastsystemsgroup.com | 1.69.1: a linked client engagement and a role whose recorded employer or title has " - " are written once, through the reviewer's revision too (the dash cleanup made them ", " and the exact match restored a second copy).
+# 4 | maintainer@emeraldcoastsystemsgroup.com | Production 1.79.3, 2026-11-28 (an "Early career" line dated 2000 to 2002 over two jobs whose records say 2000 to 2001 and 2001 to 2002): a merged entry over two recorded periods was left with the span the model made up, which these checks held as right. It is now written as both jobs, each with its own recorded dates (role_plan.as_recorded), never one period for both, a model-supplied ID included.
 """Current-role contract: the prompt names the roles to carry and every generated résumé carries them, most recent first."""
 from __future__ import annotations
 
@@ -340,12 +341,13 @@ def date_precision() -> None:
                            {"id": "b", "title": "Engineer", "org": "Example", "start": "2021-04", "end": "2022-05"}]}
     merged = {"experience": [{"title": "Engineer", "org": "Example", "span": "2019 to 2022", "bullets": []}]}
     role_plan.carry(merged, role_plan.plan(duplicate, TODAY), duplicate)
-    check("a merged ambiguous employer entry is not silently assigned one recorded period",
-          merged["experience"][0]["span"] == "2019 to 2022")
-    merged["experience"][0]["id"] = "a"
-    role_plan.carry(merged, role_plan.plan(duplicate, TODAY), duplicate)
-    check("a model-supplied ID cannot disambiguate two recorded periods",
-          merged["experience"][0]["span"] == "2019 to 2022")
+    both = ["Apr 2021 to May 2022", "Feb 2019 to Mar 2020"]
+    check("a merged entry over two recorded periods is never given one of them: it is written as both, each with its own dates",
+          [entry["span"] for entry in merged["experience"]] == both)
+    named = {"experience": [{"id": "a", "title": "Engineer", "org": "Example", "span": "2019 to 2022", "bullets": []}]}
+    role_plan.carry(named, role_plan.plan(duplicate, TODAY), duplicate)
+    check("a model-supplied ID cannot give a merged entry one recorded period",
+          [entry["span"] for entry in named["experience"]] == both)
 
     unchanged = []
     for first, last in ((None, "2016-07"), ("2010-02", "unreadable"), ("not recorded", None)):

@@ -6,6 +6,7 @@
  * 1 | maintainer@emeraldcoastsystemsgroup.com   | Mutation-proof the catalog dependency mirror: a tier the catalog flattens, an optional app it drops, a connector allow-list it invents where the manifest declares none, and an unreadable block that must be reported rather than mirrored as "no dependencies". The real-repository case is the one that matters most - the drift this closes was invisible for the whole tiered migration precisely because no check ever read the 61 manifests against the catalog.
  * 2 | maintainer@emeraldcoastsystemsgroup.com   | Pin the flat compatibility keys the mirror must keep emitting. Mirroring the tiers alone dropped `dependencies.apps`/`dependencies.tools`/`dependencies.connectors` from all 61 entries, which is what every consumer written before the tiers reads - the product-site generator builds each package page from `connectors` and `apps`, and a package suite asserts an empty `apps` array rather than an absent key. The consumer-read case reads a generated entry exactly the way that generator does, and the repository case asserts the flat keys ARE the contract reductions (required apps, required tools, both-tier connector allow-list) and that the store still yields a non-empty set of each.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Prove bot imports survive catalog generation and refuse missing owners, malformed bindings and tier conflicts.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Include description in the catalog fixture now that check-catalog enforces manifest-to-catalog description parity (AGY-14).
  */
 
 import test from 'node:test';
@@ -33,6 +34,7 @@ const TIERED_MANIFEST = [
   'name: example',
   'suite: ai-engineering # reviewed shelf',
   'displayName: Example App',
+  'description: Example application for dependency mirror tests.',
   'version: 1.2.3',
   'uses: [app-dependencies]',
   'dependencies:',
@@ -90,6 +92,7 @@ function createFixture(t, { manifest = TIERED_MANIFEST, dependencies = TIERED_MI
     name: 'example',
     suite: 'ai-engineering',
     displayName: 'Example App',
+    description: 'Example application for dependency mirror tests.',
     version: '1.2.3',
     source: { ...SOURCE },
     audit: { record: 'audits/example.json', sourceSha: AUDIT_SHA },
@@ -231,7 +234,7 @@ test('the generator rewrites a drifted catalog into the one the gate accepts', (
   assert.deepEqual(rewritten.apps[0].dependencies, TIERED_MIRROR);
   assert.deepEqual(
     Object.keys(rewritten.apps[0]),
-    ['name', 'suite', 'displayName', 'version', 'dependencies', 'source', 'audit'],
+    ['name', 'suite', 'displayName', 'description', 'version', 'dependencies', 'source', 'audit'],
     'a generated dependency block lands before source, where the catalog already carries it, '
       + 'and the audit binding keeps its place after it — the real catalog\'s order',
   );

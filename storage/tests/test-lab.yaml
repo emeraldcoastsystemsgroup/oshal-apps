@@ -17,6 +17,7 @@
 # 13 | maintainer@emeraldcoastsystemsgroup.com | 1.3.1: register storage-ux-batch7 (storage--storage-assistant MERGE + storage--storage-settings FIX-LAYOUT).
 # 14 | maintainer@emeraldcoastsystemsgroup.com | 1.4.3: register product-name (what a person reads or hears names the product Open Swarm; technical provider ids stay oshal-local).
 # 15 | maintainer@emeraldcoastsystemsgroup.com | 1.4.4: the assistant page is the kernel's one chat window as Storage's concierge: audience-view and storage-ux-batch7 expect the mount, the four starter prompts and the help line, and no chat of the page's own.
+# 16 | maintainer@emeraldcoastsystemsgroup.com | Register storage-prefs, storage-github-repos, and storage-set-targets on kernel-egress-providers with PUT /prefs target validation coverage.
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -58,12 +59,12 @@ cases:
     installation: never
   - id: kernel-egress-providers
     name: Native kernel GitHub and Dropbox calls through the declared egress
-    purpose: Drive the compiled storage handlers with OSHAL_EGRESS=kernel, a recording fetch, a stubbed assistant reply and synthetic connection metadata.
+    purpose: Drive the compiled storage handlers (including storage-prefs on GET /prefs, storage-github-repos on GET /github/repos, and storage-set-targets on PUT /prefs) with OSHAL_EGRESS=kernel, a recording fetch, a stubbed assistant reply and synthetic connection metadata.
     level: unit
     runner: { kind: node-test, scope: package, files: [tests/kernel-egress.test.cjs] }
     expected:
-      - The repo list, repo creation, Dropbox folder picker and the assistant's create_repo and list_files reach api.github.com or api.dropboxapi.com with only accepted headers, no Authorization header and no key in the URL; answers map as before.
-      - GET /prefs lists the caller's usable connections from connection metadata (Google aliases as google) and does not read the framework connections table.
+      - The repo list (storage-github-repos), repo creation, Dropbox folder picker and the assistant's create_repo and list_files reach api.github.com or api.dropboxapi.com with only accepted headers, no Authorization header and no key in the URL; answers map as before.
+      - GET /prefs (storage-prefs) lists the caller's usable connections from connection metadata (Google aliases as google) and does not read the framework connections table; PUT /prefs (storage-set-targets) validates and persists { code, files } targets and refuses invalid bodies (400) or signed-out callers (401).
       - A kernel "not connected" refusal, or metadata with no usable connection, gives each route's own not-connected answer.
       - Outside the kernel the brokered token is still sent as the Bearer header and the connections table still answers GET /prefs.
       - The manifest declares api.github.com and api.dropboxapi.com with their Bearer credentials.

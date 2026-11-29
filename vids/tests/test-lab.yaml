@@ -7,6 +7,7 @@
 # 6 | maintainer@emeraldcoastsystemsgroup.com | Register vids-api-tools: the operator's route-backed jobs, clip and brand tools.
 # 7 | maintainer@emeraldcoastsystemsgroup.com | 1.6.7: register phone-first-screen (lane mobilesweep2).
 # 8 | maintainer@emeraldcoastsystemsgroup.com | 1.6.8: register vids-tool-parity covering orientation normalization, Brand/Story controls, export tools, and job cancel/retry.
+# 9 | maintainer@emeraldcoastsystemsgroup.com | Register vids-source-list, vids-source-contract, and vids-source-read on source-editor-authority and bounded-source-contract.
 version: 1
 cases:
   - id: package-readiness
@@ -172,11 +173,11 @@ cases:
 
   - id: bounded-source-contract
     name: Bounded native source operation contract
-    purpose: Execute the actual closed operation examples and keep model-facing contract responses within an 8KiB observation budget.
+    purpose: Execute the actual closed operation examples and keep model-facing contract responses within an 8KiB observation budget, covering vids-source-list, vids-source-contract, and vids-source-read.
     level: unit
     runner: {kind: node-test, scope: package, files: [tests/source-contract.test.mjs]}
     expected:
-      - Contract and native held-tool description examples execute through the actual package validator.
+      - Contract and native held-tool description examples for vids-source-list, vids-source-contract, and vids-source-read execute through the actual package validator.
       - Invented operation aliases, type discriminators and unrelated fields remain refused.
     prerequisites: [runner:node, runtime:canonical-store-toolchain]
     sideEffects: none
@@ -187,12 +188,12 @@ cases:
 
   - id: source-editor-authority
     name: Owned source editor authority
-    purpose: Exercise actual source guards and exact named route bindings without generation or anonymous dispatch claims.
+    purpose: Exercise actual source guards and exact named route bindings for vids-source-list, vids-source-contract, and vids-source-read without generation or anonymous dispatch claims.
     level: unit
     runner: {kind: node-test, scope: package, files: [tests/authorization-catalog.test.mjs]}
     expected:
       - The source editor cannot generate, publish or attach rendered media.
-      - Source reads and edits retain original identity, current grants and owned resource adapters.
+      - Source reads and edits (vids-source-list, vids-source-contract, vids-source-read) retain original identity, current grants and owned resource adapters.
       - Anonymous media declarations require the paired native catalog-read capability.
     prerequisites: [runner:node, runtime:canonical-store-toolchain]
     sideEffects: none

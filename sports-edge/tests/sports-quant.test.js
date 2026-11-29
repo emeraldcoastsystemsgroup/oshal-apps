@@ -17,6 +17,7 @@
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com   | Initial — outlier-trimmed ledger robustness, read-only quant HTTP endpoints, and Sports Quant manifest/persona/approval-gate assertions.
  * 2 | maintainer@emeraldcoastsystemsgroup.com   | 0.12.2: the Concierge rail is the kernel's one chat window (Roger, 2026-11-16: every concierge is the core Jarvis chat window). The page keeps the rail and draws no chat of its own; concierge.js mounts /shared/ui/js/jarvis-chat-frame.js as sports-edge's concierge for sports-quant with the starter prompts, and sends no turn of its own. The browser proof is tests/sports-edge-one-chat-window.test.js.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com   | Cover explicit strategy query parameter for sports_edge_roi (GET /quant/roi) and eventId/league plus 404 refusal for sports_edge_game (GET /quant/game) under read-only admission.
  */
 
 'use strict';
@@ -254,4 +255,26 @@ test('manifest and persona bind sports-quant and require approval before recordi
   assert.match(concierge, /Which games have edge tonight\?/);
   assert.match(concierge, /prepare: function \(\) \{ return Promise\.resolve\(\{ screen_state: screenState\(\) \}\); \}/);
   assert.doesNotMatch(concierge, /\/api\/swarm\/bots\/|fetch\(/, 'the page sends no chat turn of its own');
+});
+
+test('sports_edge_roi strategy filter and sports_edge_game eventId/league inputs stay read-only', async () => {
+  const preview = storedFixturePreview();
+  const settled = makeSettledRows(Array.from({ length: 24 }, () => ({ pnl: 0.95, clv: 0.03, brier: 0.17, marketBrier: 0.23 })), 12);
+  const pool = quantReaderPool(preview, settled);
+  const router = routes.createSportsEdgeRoutes({ pool, appPackageDir: PKG_DIR });
+
+  const roiRes = resDouble();
+  await getHandler(router, 'get', '/quant/roi')({ ...PERSON, query: { strategy: 'ensemble' } }, roiRes);
+  assert.equal(roiRes.code, 200);
+  assert.equal(roiRes.body.strategy, 'ensemble');
+
+  const gameById = resDouble();
+  await getHandler(router, 'get', '/quant/game')({ ...PERSON, query: { eventId: preview.eventId, league: 'nfl' } }, gameById);
+  assert.equal(gameById.code, 200);
+  assert.equal(gameById.body.eventId, preview.eventId);
+
+  const missingGame = resDouble();
+  await getHandler(router, 'get', '/quant/game')({ ...PERSON, query: {} }, missingGame);
+  assert.equal(missingGame.code, 404);
+  assert.equal(pool.sql.some((q) => WRITE_SQL.test(q)), false, 'parameterized quant reads never write');
 });

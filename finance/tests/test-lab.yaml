@@ -26,6 +26,8 @@
 # 11 | maintainer@emeraldcoastsystemsgroup.com | 1.8.2: register phone-orb (lane mobilesweep1).
 # 22 | maintainer@emeraldcoastsystemsgroup.com | 1.8.3: existing application/record browser cases cover source-separated saved bank activity, explicit units/window coverage/cap 25, nested navigation and held-read recovery with no bank-to-ledger posting.
 # 23 | maintainer@emeraldcoastsystemsgroup.com | 1.8.4: register finance-routes-no-ddl (no HTTP request runs DDL or schema bootstrap, PostgreSQL catalog check issues zero DDL when schema matches, bounded lock_timeout rolls back cleanly); plaid-link and bank-snapshot-browser cover 409 plaid_reconnect_needed on Sync, preserved saved snapshot, direct reconnect link and Last synced freshness on ?view=banks.
+# 24 | maintainer@emeraldcoastsystemsgroup.com | Register bill-event-actions covering finance-dismiss-bill, finance-bill-skip, and finance-bill-unpaid over disposable PostgreSQL.
+# 25 | maintainer@emeraldcoastsystemsgroup.com | Register all 23 Tier-B finance tools across ledger, day-records, day-corrections, mail-bills, and recurring so tool-level searches find their compiled route suites.
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -505,6 +507,7 @@ cases:
     - A linked bank's saved snapshot and its analysis are never rewritten by an import or a typed entry; without a link the snapshot is the records' own with balancesComplete and transactionsComplete false.
     - Demo data writes 1.6.5's sample snapshot and the same household as sample records; a person's own records survive its removal.
     - No ledger module creates a table; every statement names the owner and keeps the kernel's plain shapes.
+    - Tool endpoints finance-add-account, finance-add-transaction, finance-change-transaction, finance-statement-preview, finance-statement-add, and finance-statement-undo enforce owner isolation, deduplication, and confirmation rules.
     prerequisites:
     - runner:node-test
     - fixture:disposable-postgres
@@ -534,6 +537,7 @@ cases:
     - A typed bill is a bill at once; Set aside says no money moved and progress is what was set aside; taking back more than is held is refused in words.
     - The month answers money in and out with sources and dates and has no left to spend without a plan; closing a month needs confirmation.
     - Another person sees and answers none of it; migration 004 is plain and the day modules create no table and move no money.
+    - Tool endpoints finance-add-bill, finance-confirm-bill, finance-bill-paid, finance-set-plan, finance-add-goal, finance-set-aside, and finance-take-back enforce validation, confirmation, and owner isolation.
     prerequisites:
     - runner:node-test
     - fixture:disposable-postgres
@@ -562,6 +566,7 @@ cases:
     - A second preview of the same file is not listed among the statements brought in, and is still read by its id.
     - An ended bill is deleted only with confirm true, its due dates go, and a bill found in payments is not proposed again from the same charges; a typed bill is removed outright.
     - A closed goal is deleted with what was set aside for it; an open goal is refused in words; another person can delete nothing.
+    - Tool endpoints finance-end-bill, finance-delete-bill, finance-change-goal, and finance-delete-goal enforce state preconditions, confirmation, and owner isolation.
     prerequisites:
     - runner:node-test
     - fixture:disposable-postgres
@@ -612,6 +617,7 @@ cases:
     - Add with a yes makes a bill or brings the person's bill for that payee up to date; Not a bill keeps that payee from being proposed again.
     - A check reads at most 20 messages and the next continues; no connection, an expired one and a refused permission are said in words; another person sees and answers nothing.
     - Migration 005 is plain and the mail module creates no table, sends no mail and moves no money.
+    - Tool endpoints finance-mail-switch, finance-mail-check, finance-mail-add, and finance-mail-dismiss enforce opt-in confirmation, bounded message reads, and owner isolation.
     prerequisites:
     - runner:node-test
     - fixture:disposable-postgres
@@ -640,6 +646,7 @@ cases:
     - Every monthly charge is listed with what it costs a year as an estimate with its source and date; a price that went up says so; a GET writes nothing.
     - Keep is recorded; Track as a bill needs confirm true and makes it a bill; Mark to cancel says Finance cancels nothing and leaves it out of the totals; Review again takes the answer back.
     - A payment marked to cancel that is charged again says so; another person sees and answers nothing; migration 006 is plain and the module creates no table and moves no money.
+    - Tool endpoints finance-recurring-answer and finance-recurring-clear persist recurring decisions and clear prior answers strictly within the caller's own scope.
     prerequisites:
     - runner:node-test
     - fixture:disposable-postgres
@@ -820,6 +827,33 @@ cases:
     sideEffects: none
     isolation:
       mode: none
+    limits:
+      timeoutMs: 120000
+    installation: never
+  - id: bill-event-actions
+    name: Bill dismiss, skip, and unpaid tool routes
+    purpose: >-
+      Drive POST /:billId/dismiss, POST /events/:eventId/skip, and POST /events/:eventId/unpaid behind
+      finance-dismiss-bill, finance-bill-skip, and finance-bill-unpaid on disposable PostgreSQL.
+    level: integration
+    runner:
+      kind: node-test
+      scope: package
+      files:
+        - tests/bill-event-actions.test.cjs
+    expected:
+      - Manifest declares finance-dismiss-bill, finance-bill-skip, and finance-bill-unpaid with their compiled bill route endpoints.
+      - Dismissing a proposed bill marks it dismissed and removes it from proposals; dismissing a non-proposed bill refuses 409 already_answered.
+      - Skipping a due event marks it skipped and marking it unpaid restores due state; anonymous callers receive 401 and another person receives 404.
+    prerequisites:
+      - runner:node-test
+      - fixture:disposable-postgres
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      fixtures:
+        - tests/ledger.fixture.cjs
+      cleanup: Each case creates its own uniquely named database on OSHAL_TEST_POSTGRES and drops it when the case ends.
     limits:
       timeoutMs: 120000
     installation: never

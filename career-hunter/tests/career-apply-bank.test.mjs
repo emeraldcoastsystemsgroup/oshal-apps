@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career banks what the person kept on a question card by itself (the owner, 2026-11-26: "are you building a bank of my answers"; kept answers stayed in the kernel because only the job page's Keep wrote them). Through Career's real routes on made-up people's real stores, with only the kernel's ticket port stood in (its accepted answer shaped as oshald node_work/apply_evidence.rs writes it): when a run's attempt ends, POST /apply-runs/:id/sync puts every card answered with Keep into Saved answers under the question id the kernel computed for the page's words and the field's kind (Career's own questionId, and the kernel's own test vector), with no page open, and the next job's packet and approved input carry it. A card not kept, answered on the page, of another run, or for a month is not banked; another person reads and writes nothing; a result for other input banks nothing. Once per card: a second sync, the job page's Keep for the same card and the same answer kept again write nothing. A newer answer replaces the older with Undo; one given earlier never replaces a newer. Standing self-identification answers and the Attestations stay as they were; a full Saved answers list keeps the run's end and leaves the card for the job page. An attempt that ended before this version is read once at the next sync of any of his runs, and one the kernel no longer answers is asked once. Red before on store main 2c81c6a4: nothing was banked without the page.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the sent-answers audit, 2026-11-28: an essay kept on one Replit application was sent again on the next): a written answer kept on a card keeps its job and is sent again only on that job (the same words kept on another job's card make it that job's too); another job's packet and approved input leave it to the person, unless Answer written questions without my review is on; a plain answer keeps no job and goes everywhere as before; a pay figure kept on a card is that job's alone, whatever the switch. Red on 1.80.5.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -246,3 +247,34 @@ test('an attempt that ended before Career banked by itself is read once at the n
     assert.deepEqual([watch.calls.get(old.workId), watch.calls.get(gone.workId)], [1, 1], 'each earlier attempt is read once, the one the kernel no longer answers too');
   } finally { watch.restore(); }
 });
+
+test('1.80.7 a written answer kept on one job\'s card is sent again on that job only; another job\'s packet leaves it to the person unless written answers go without review', async () => {
+  const wes = h.person('wes-written'), s = await start(wes), essay = 'What excites you about Sample Workflow?', sponsor = 'Will you now or in the future require sponsorship?';
+  const written = card(s, essay, 'textarea', 'Leading reliability at Sample Workflow fits how I work.'), plain = card(s, sponsor, 'listbox', 'No');
+  const salary = card(s, 'What is your desired salary?', 'text', '$150,000');
+  ended(s, data([written, plain, salary]));
+  assert.equal((await sync(s)).code, 200);
+  const kept = (await saved(wes)).answers;
+  assert.deepEqual(kept.find((a) => a.text === essay)?.jobs, [7], 'kept with the job its card was answered for');
+  assert.equal(kept.find((a) => a.text === sponsor)?.jobs, undefined, 'a plain answer keeps no job');
+  assert.deepEqual(kept.find((a) => a.text === 'What is your desired salary?')?.jobs, [7], 'a pay figure is the job\'s too');
+  h.job(wes.sub, 8);
+  const other = (await h.call('GET', '/apply-review/8', null, wes.sub)).body;
+  assert.deepEqual(other.answers.map((a) => a.text), [sponsor], 'another job takes the plain answer, never the essay or the salary figure (1.80.5 sent all three)');
+  const approved = await h.call('POST', '/apply-runs', { postingId: 8, packetDigest: other.packetDigest, approved: true }, wes.sub);
+  assert.equal(input(wes, approved.body.run.id).task.answers.some((a) => a.id === written.questionId), false, 'nor does its approved input');
+  // Kept again with the same words on another job's card, it is that job's too.
+  const t = await start(wes, 8);
+  ended(t, data([card(t, essay, 'textarea', 'Leading reliability at Sample Workflow fits how I work.', { at: '2026-11-22T09:00:00.000Z' })]));
+  assert.deepEqual((await sync(t)).body.run.keptCards.map((c) => c.result), ['kept']);
+  assert.deepEqual((await saved(wes)).answers.find((a) => a.text === essay)?.jobs, [7, 8]);
+  // With Answer written questions without my review on, any job may take it.
+  h.job(wes.sub, 9);
+  assert.equal((await h.call('GET', '/apply-review/9', null, wes.sub)).body.answers.some((a) => a.id === written.questionId), false);
+  const page = await saved(wes);
+  assert.equal((await h.call('POST', '/saved-answers', { revision: page.revision, written: { auto: true } }, wes.sub)).code, 200);
+  const nine = (await h.call('GET', '/apply-review/9', null, wes.sub)).body.answers;
+  assert.equal(nine.some((a) => a.id === written.questionId), true);
+  assert.equal(nine.some((a) => a.id === salary.questionId), false, 'a pay figure never goes to another job, whatever the switch');
+});
+

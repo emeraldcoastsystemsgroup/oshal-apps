@@ -11,6 +11,7 @@
 # 7 | maintainer@emeraldcoastsystemsgroup.com | 2.4.0 (backlog item 8): the deposit report groups paydays by deposit period with IRS-holiday due dates, applies the $100,000 rule to taxes accumulated in the period, reports a forced switch to semiweekly and the $2,500 pay-with-return test; Settings works out the depositor status from the four lookback quarters.
 # 8 | maintainer@emeraldcoastsystemsgroup.com | 2.4.0 (backlog item 7): garnishment orders through one allocator with cumulative federal ceilings (support at its own percentage, agency orders per 31 CFR 285.11, the federal levy against the 2026 Publication 1494 exempt amount), support before a levy only when entered before it, refusals where priority is state law; approval keeps earning-row lines on their engine and settles each order's balance; Employees > orders; migration 002 adds the order facts.
 # 9 | maintainer@emeraldcoastsystemsgroup.com | 2.4.0 (backlog item 3): hours by the workday on earning rows with the workweek from the employer's fixed workweek; a workweek two checks split is paid over the whole workweek; Reports > FLSA payroll record (29 CFR 516.2) from stored rows with keep-until dates; migration 003 adds the work date, the workweek start time and the employee's occupation and title.
+# 10 | maintainer@emeraldcoastsystemsgroup.com | Align manifest description with marketplace.json.
 # -----------------------------------------------------------------------------
 # ─────────────────────────────────────────────────────────────────────────────
 # OSHAL app package — payroll ("Payroll")
@@ -45,20 +46,14 @@ rating:
   features: []   # no model in the loop (T0)
 displayName: Payroll
 description: >-
-  Run payroll for your team, ADP-style. Earnings CODES (regular, overtime, double
-  time, holiday, PTO, sick, commission, tips, imputed income) with FLSA overtime
-  computed PER WORKWEEK and a weighted regular rate; typed deductions with annual
-  caps, arrears, and garnishments applied in statutory priority under one CCPA
-  ceiling; encrypted SSN/EIN so a W-2 is a document rather than a preview;
-  gross-up; void corrections; a change audit log; and GL journal + federal
-  deposit-schedule reports. Produces the artifacts that get people paid and
-  returns filed — the NACHA ACH file, printable checks, Form 941/940 and Florida
-  RT-6 worksheets, issuable W-2s and the SSA EFW2 submission — then reads the
-  bank's returns and notifications of change back in, so a failed deposit is
-  visible instead of silent. Deterministic engine — no LLM ever computes a
-  dollar, and every tax constant cites the primary IRS/SSA document it was
-  verified against. Open Swarm computes and produces; your bank and the agencies
-  execute. It transmits nothing.
+  Run payroll for your team, ADP-style, then pay, file and RECONCILE from the same place.
+  Earnings codes with FLSA overtime computed per workweek; typed deductions with garnishment
+  priority; encrypted SSN/EIN; gross-up; void corrections. Produces the NACHA ACH file your own
+  bank executes, printable checks, Form 941/940 and Florida RT-6 worksheets, issuable W-2s and
+  the SSA EFW2 submission, then reads your bank's returns and notifications of change back in so
+  a failed deposit is visible instead of silent. Deterministic: no LLM computes a dollar, and
+  every tax constant cites the primary IRS/SSA document it was verified against.
+  Open Swarm computes and produces; your bank and the agencies execute. It transmits nothing.
 version: 2.4.0
 status: active
 

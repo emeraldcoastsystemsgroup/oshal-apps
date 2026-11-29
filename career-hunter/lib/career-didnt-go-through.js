@@ -1,10 +1,14 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | 1.77.6 (the owner, 2026-11-27: "for any aplication that doesnt submit correctly have a new tab that listas the failed aplications and what went wrong"): Didn't go through on My jobs reads this. GET /didnt-go-through lists every job of the signed-in person's that Career tried to apply to and did not submit, newest first, one row per job (its latest attempt): company, title, the employer's site, when it ended, what went wrong in Career's own words and what to do next with its button. It reads the person's own store only and writes nothing: the assisted-application runs (apply-runs.json: failed, stopped, paused, not seen, an approval that ended, a form left open at Review), the Fill in several queue (apply-batch.json: failed, skipped, waiting for you, left open at Review) and Generate again (regenerate-queue.json: a failed job, or one skipped because its posting closed). A job applied, removed, or whose latest attempt was sent or is still going is not listed. A source that cannot be read leaves the others listed and is named in `unread`. `onComputer` names the jobs Career's records say are being filled in on the person's computer now, so the page's Go on starts no second one beside them, as the fill-in queue starts none.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0 (the coordinator, 2026-11-28): a job whose documents Career wrote again and which still did not match the person's record (career-documents-check.js, the last check of every approval) is listed with Career's documents did not match your record: <problems> and Open the job, whoever pressed the approval; a later attempt of the job, or documents that match, replace it.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me: while the person's Apply for me is on, each saved job it left out in this run (career-apply-for-me-step.js leftOf: outside their Matching rules, in another country, the same job as another, an employer at its limit, a site waiting for their account, a closed posting, a posting with no online application, an approval refused, documents it could not write) is listed as not applied, "Not applied: <the reason>", with what to do next, from when it was first left out for that reason. A later attempt of the job replaces it, as any later attempt does; a job applied, removed or still going is not listed. A record that cannot be read is named in `unread` as apply-for-me.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | A newer approval now replaces a paused run (career-apply-runs REPLACED). The replaced run's stopped time is later than the moment the fill-in queue's newer entry records as approved, so the job was listed "Replaced by a newer approval while it was paused" with Approve again while that approval waited in line. A run a newer approval replaced (replacedBy) is no attempt of its own: the newer approval speaks for the job.
  */
 'use strict';
 const {createChildLogger}=require('@/shared/logger');
 const {callerSub,findUserPaths,openUserDb}=require('../routes/career-user-store');
-const runs=require('./career-apply-runs'),batch=require('./career-apply-batch'),regen=require('./career-regenerate'),{SITES}=require('./career-apply-sites');
+const runs=require('./career-apply-runs'),batch=require('./career-apply-batch'),regen=require('./career-regenerate'),{SITES}=require('./career-apply-sites'),forMeStep=require('./career-apply-for-me-step');
+const documentsCheck=require('./career-documents-check');
 const logger=createChildLogger({module:'career-didnt-go-through'});
 /** Job statuses that are not listed: applied or later, and removed. */
 const GONE=new Set(['applied','interview','offer','rejected','dismissed']);
@@ -20,7 +24,17 @@ const NEXT={
  documents:'Open the job and press Generate résumé & cover letter to make its documents again.',
  needsDocuments:'Open the job and press Generate résumé & cover letter first: Career fills in a form only with the job’s own résumé and cover letter.',
  closed:'Nothing to send: the employer’s posting is no longer open.',
+ area:'Nothing to do: Career keeps to your Matching rules. Change your Matching area in Settings, What I’m looking for, to include it, or apply to it yourself.',
+ limit:'Nothing to do: raise Most applications to one employer under Apply for me on Saved answers to include it, or apply to it yourself.',
+ duplicate:'Nothing to do: Career applies to one listing of the same job.',
+ review:'Open the job and do what it asks; Apply for me picks it again once it can be approved.',
+ forMeDocuments:'Open the job and press Generate résumé & cover letter to make its documents again.',
+ noApplication:'Nothing to do in Career: apply on the employer’s own site if it lists the job there.',
+ refused:'Open the job to see what it needs; Apply for me tries it again the next time you switch it on.',
+ mismatch:'Open the job and check its résumé and cover letter against your record; Career approves it once they match.',
 };
+/** Apply for me's reasons, by its code, to the next step's words (a reason that brings its own words keeps them). */
+const NOT_APPLIED={area:'area',abroad:'area',limit:'limit',duplicate:'duplicate',closed:'closed',review:'review',documents:'forMeDocuments','no-application':'noApplication',refused:'refused'};
 /** Career's words for an attempt whose record carries none of its own. */
 const WHAT={
  failed:'Your computer stopped before the form reached Review. Nothing was submitted.',
@@ -128,6 +142,15 @@ function fromRegenerate(entry,row){
  if(entry.state==='skipped'&&row.active===0)return {...base,what:words(entry.reason)||WHAT.closed,action:'none',next:'closed'};
  return null;
 }
+/**
+ * @description A saved job Apply for me left out in this run, as an attempt that ended not applied: its reason in Career's
+ * words and the next step, from when it was first left out for that reason. @param {object} item leftOf()'s entry. @returns {object}
+ */
+function fromForMe(item){
+ const next=NOT_APPLIED[item.code]||'review';
+ return {postingId:item.postingId,state:'ended',at:item.since,created:item.since,from:'apply-for-me',title:item.title,company:item.company,
+  what:'Not applied: '+words(item.why),action:['closed','no-application'].includes(item.code)?'none':'open',next,nextWords:words(item.next||'')};
+}
 /** @description Read one source of the person's store; a source that cannot be read is named and left out. */
 function source(name,read,unread){
  try{return read();}
@@ -142,21 +165,26 @@ const newer=(a,b)=>time(a.at)-time(b.at)||time(a.created)-time(b.created);
  */
 function attemptsOf(dir,now,wallMs,unread){
  const all=source('runs',()=>runs.read(dir).runs,unread)||{},queue=source('queue',()=>batch.read(dir),unread);
+ const left=new Map((source('apply-for-me',()=>forMeStep.leftOf(dir),unread)||[]).map(item=>[item.postingId,fromForMe(item)]));
  const governed=new Set(),attempts=new Map(),add=item=>{if(!attempts.has(item.postingId))attempts.set(item.postingId,[]);attempts.get(item.postingId).push(item);};
+ // Documents Career wrote again that still did not match the person's record: never approved (career-documents-check.js).
+ for(const item of source('documents-check',()=>documentsCheck.mismatched(dir),unread)||[])add({...item,state:'ended',created:item.at,from:'documents-check',action:'open',next:'mismatch'});
  for(const entry of queue?.entries||[]){
   const run=all[entry.runId]||null;
   if(run&&!(entry.active||entry.state==='waiting')&&runMovedOn(run,entry))continue;
   governed.add(entry.runId);add(fromEntry(entry,run,queue,now));
  }
- for(const run of Object.values(all))if(!governed.has(run.id))add(fromRun(run,now,wallMs));
+ // A run a newer approval replaced (career-apply-runs replacedBy) is not an attempt of its own: the newer approval speaks for the job.
+ for(const run of Object.values(all))if(!governed.has(run.id)&&!all[run.replacedBy])add(fromRun(run,now,wallMs));
  const documents=new Map((source('documents',()=>regen.read(dir),unread)?.entries||[]).map(entry=>[entry.postingId,entry]));
- return {attempts,documents};
+ return {attempts,documents,left};
 }
 /**
  * @description The next step's words and button for one job, with what the job is now: a closed posting has nothing to
  * send, and Approve again needs the job's own documents. @param {object} item @param {object} row @returns {{action:string,next:string}}
  */
 function nextFor(item,row){
+ if(item.from==='apply-for-me')return {action:row.active===0?'none':item.action,next:item.nextWords||NEXT[item.next]||''};
  let {action,next}=item;
  if(row.active===0&&(['go-on','approve-again'].includes(action)||item.from==='documents'))[action,next]=['none','closed'];
  else if(action==='approve-again'&&!(row.has_resume&&row.has_cover))[action,next]=['open','needsDocuments'];
@@ -171,8 +199,8 @@ function nextFor(item,row){
  */
 function listFor(dir,rowsOf,{now=Date.now(),wallMs}){
  if(!(wallMs>0))throw Error('listFor needs the longest time one attempt runs (wallMs)');
- const unread=[],{attempts,documents}=attemptsOf(dir,now,wallMs,unread),items=[],onComputer=[];
- const rows=rowsOf([...new Set([...attempts.keys(),...documents.keys()])]);
+ const unread=[],{attempts,documents,left}=attemptsOf(dir,now,wallMs,unread),items=[],onComputer=[];
+ const rows=rowsOf([...new Set([...attempts.keys(),...documents.keys(),...left.keys()])]);
  for(const item of [...attempts.values()].flat())if(item.state==='live'&&item.onComputer&&!onComputer.some(one=>one.postingId===item.postingId)){
   const row=rows.get(item.postingId)||{};onComputer.push({postingId:item.postingId,company:words(row.company,300)||words(item.company,300),title:words(row.title,300)||words(item.title,300)});
  }
@@ -181,7 +209,7 @@ function listFor(dir,rowsOf,{now=Date.now(),wallMs}){
   const own=(attempts.get(postingId)||[]).sort(newer).at(-1);
   if(own&&own.state!=='ended')continue;
   const made=documents.has(postingId)?fromRegenerate(documents.get(postingId),row):null;
-  const item=[own,made].filter(Boolean).sort(newer).at(-1);if(!item)continue;
+  const item=[own,made,left.get(postingId)].filter(Boolean).sort(newer).at(-1);if(!item)continue;
   const place=item.host?{site:item.site,host:item.host}:siteOfUrl(row.url);
   items.push({postingId,company:words(row.company,300)||words(item.company,300),title:words(row.title,300)||words(item.title,300),site:place.site||'',host:place.host||'',
    endedAt:new Date(time(item.at)||now).toISOString(),from:item.from,what:sentence(item.what),...nextFor(item,row),runId:item.runId||null,

@@ -15,6 +15,9 @@
  *   submit environment switch with strict server-derived state on this dispatch input. Absent or
  *   non-boolean state stays in assist mode, so model text cannot authorize the final click.
  * 2026-08-05 22:30:00 | maintainer@emeraldcoastsystemsgroup.com | Name an optional direct-child confirmation image in the strict result so the controller can retain and validate evidence before promoting worker-reported provenance.
+ * 2026-11-28 00:00:00 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: a voluntary self-identification field
+ *   absent from the approved profile defers like every other missing fact; the prompt no longer tells the model to choose
+ *   the form's decline option for the person, who never gave that answer.
  */
 
 'use strict';
@@ -83,8 +86,9 @@ function buildApplyPrompt(input, opts) {
     'SPAM/BOT REJECTION: if the ATS visibly rejects the submission as possible spam or bot, re-enter the',
     'final fields with slow, deliberate, human-paced OS clicks and typing and resubmit ONCE. Defer if it',
     'flags spam a second time.',
-    'For a VOLUNTARY demographic self-identification field absent from the approved profile, select',
-    '"Decline to self-identify" or "Prefer not to say" when offered. All other missing facts defer.',
+    'A VOLUNTARY demographic self-identification field takes only an explicit matching value from',
+    './profile.json; never choose "Decline to self-identify" or "Prefer not to say" for the person. Every',
+    'missing fact, a self-identification answer included, defers.',
     '',
     'FINAL RESPONSE - output exactly one JSON object and no markdown or surrounding prose:',
     '{"result":"applied|deferred|dismissed","note":"confirmation seen, or the precise blocker, plus milestones","confirmationFile":"optional-direct-child.png"}',

@@ -11,8 +11,33 @@
 # 7 | maintainer@emeraldcoastsystemsgroup.com | Quote the case camera-bot-tools-contract purpose in single quotes. The plain value held ": ", so the kernel's serde_yaml refused the whole catalog ("the catalog is not valid YAML") and this package's Test Lab showed no case; js-yaml and PyYAML refused it too. The text is unchanged and no case was added or removed.
 # 8 | maintainer@emeraldcoastsystemsgroup.com | 1.2.3: release the already-quoted Test Lab catalog so installed cases are visible in production.
 # -----------------------------------------------------------------------------
+# 9 | maintainer@emeraldcoastsystemsgroup.com | Register installed native desktop/touch generated-camera acceptance with independent download decoding and exact session revocation.
 version: 1
 cases:
+  - id: installed-generated-capture
+    name: Installed Camera generated-device capture on desktop and phone
+    purpose: >-
+      Run node camera/tests/installed-capture-acceptance.mjs --execute with
+      OSHAL_CAMERA_ACCEPTANCE_BASE_URL, OSHAL_CAMERA_ACCEPTANCE_TOKEN,
+      OSHAL_CAMERA_ACCEPTANCE_OUTPUT and STORE_CI_TOOLCHAIN. Use an existing
+      authorized actor, a real native session and explicitly generated Chromium
+      camera input. Require an empty remote fleet; no physical camera or remote
+      command, provider, new person or role grant is involved.
+    level: live
+    runner:
+      kind: external
+      scope: package
+      files: [tests/installed-capture-acceptance.mjs]
+    expected:
+      - Actual desktop and touch-phone controls save PNG photos and real video/timelapse files; FFprobe and FFmpeg independently decode nonempty image content and multiple recorded frames.
+      - The temporary strip clears only after in-page confirmation, tracks stop, no remote-camera command or page/native dialog error occurs, and the exact minted native session is revoked and then refused.
+    prerequisites: [runner:node, credential:camera-acceptance-actor, install:camera, runtime:chromium, runtime:ffmpeg-ffprobe]
+    sideEffects: external-write
+    isolation:
+      mode: live
+      cleanup: Stop generated camera tracks, clear only each new context's temporary strip, revoke only the minted native session and close contexts/browser. Retain uniquely named downloaded evidence. No production camera data is changed.
+    limits: {timeoutMs: 180000, maxMemoryMb: 1024}
+    installation: never
   - id: audience-view
     name: Audience view contract
     purpose: >-

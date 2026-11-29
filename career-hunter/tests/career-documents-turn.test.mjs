@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (the coordinator, 2026-11-27: a Career release must not make every person's documents be written again): lib/career-documents-turn.js staleWhy on made-up packets in a temporary folder. Proved: documents written today by an earlier Career (1.77.6, no documents revision recorded) stay fresh under this Career, so a plain Career version bump makes nothing stale; a bump of the documents revision makes a packet that records an older revision, or none, stale, and one that records the current revision stays fresh; a cover letter dated an earlier day than today in the letter's zone is stale, read from the letter itself, else from when the documents were last written, and a letter written late in the evening is still today in that zone; the revision is the engine's own constant, read from a packet's first bytes or its whole record.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Documents revision 2: the plain-version-bump packets record the current documents revision, so they still prove that a Career version alone makes nothing stale once the revision has moved past 1 (a packet that records none is revision 1, and the revision-bump case proves it stale after a bump).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,11 +45,11 @@ test('the documents revision is the engine\'s own constant, recorded on every ge
 });
 
 test('a plain Career version bump makes nothing stale: documents written today by Career 1.77.6 stay fresh under this Career', () => {
-  const today = packet({ career_version: '1.77.6' }, NOW);
+  const today = packet({ career_version: '1.77.6', documents_revision: ENGINE }, NOW);
   assert.equal(stale(today), '', 'an earlier Career version alone never asks for new documents');
   assert.equal(stale(today, { row: { generated_at: new Date(NOW).toISOString() }, receipt: { phase: 'ready', completedAt: new Date(NOW).toISOString() } }), '');
-  assert.equal(stale(packet({ career_version: '1.0.0' }, NOW)), '', 'however old the version');
-  assert.equal(stale(packet({}, NOW)), '', 'or none recorded');
+  assert.equal(stale(packet({ career_version: '1.0.0', documents_revision: ENGINE }, NOW)), '', 'however old the version');
+  assert.equal(stale(packet({ documents_revision: ENGINE }, NOW)), '', 'or none recorded');
 });
 
 test('a documents revision bump makes older packets stale, and a packet of the current revision stays fresh', () => {

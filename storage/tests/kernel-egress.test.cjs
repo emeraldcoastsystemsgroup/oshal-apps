@@ -15,6 +15,7 @@
  *   empty on the live kernel; the legacy framework still lists its per-user directory.
  * 4 | maintainer@emeraldcoastsystemsgroup.com | 1.4.3: default GitHub repository description and local-store assistant replies name the product Open Swarm while
  *   keeping User-Agent: OSHAL and provider: oshal-local unchanged.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com | Cover PUT /prefs (storage-set-targets tool): validates { code, files } targets, persists sanitized preferences, and rejects missing/invalid targets (400) or unauthenticated callers (401).
  */
 'use strict';
 const test = require('node:test');
@@ -35,6 +36,7 @@ const nativeFiles = [];
 const prefs = { files: 'oshal-local' };
 // Framework modules the compiled routes import at load; the broker records every token lookup.
 const brokerCalls = [];
+const savedPrefs = [];
 const broker = { getValidAccessToken: async (_pool, sub, provider) => { brokerCalls.push([sub, provider]); return broker.token; }, token: null };
 const bot = { reply: '{}' };
 const STUBS = {
@@ -43,7 +45,7 @@ const STUBS = {
   '@/app/routes/connectors-routes': broker,
   '@/app/routes/storage-target': {
     getStoragePrefs: async () => ({ code: { provider: 'github' }, files: { provider: prefs.files, repo: prefs.files === 'github' ? 'alice/site' : undefined } }),
-    setStoragePrefs: async () => undefined, ensureStoragePrefsSchema: async () => undefined, sanitizeSubfolder: (v) => String(v || ''),
+    setStoragePrefs: async (_ctx, sub, next) => { savedPrefs.push({ sub, next }); }, ensureStoragePrefsSchema: async () => undefined, sanitizeSubfolder: (v) => String(v || ''),
   },
   '@/features/agent-management': { BotNodeClient: class {}, createRegistryEndpointResolver: () => ({}) },
   '@/app/routes/inline-bot-execution': { executeBotOrInline: async () => ({ response: bot.reply }) },
@@ -290,4 +292,27 @@ test('list_files lists the store the Files bucket points at, and OSHAL local nev
   await r['GET /local/list'](req(), legacy);
   assert.deepEqual(legacy.body.files.map((f) => f.name), ['sandbox-only.txt']);
   nativeFiles.length = 0;
+});
+
+test('PUT /prefs (storage-set-targets) validates and persists { code, files } targets', async () => {
+  savedPrefs.length = 0;
+  const { r } = routes(connected);
+  const ok = res();
+  await r['PUT /prefs'](req({ code: { provider: 'github', repo: 'alice/site' }, files: { provider: 'oshal-local' } }), ok);
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.body.ok, true);
+  assert.equal(ok.body.prefs.code.provider, 'github');
+  assert.equal(ok.body.prefs.files.provider, 'oshal-local');
+  assert.equal(savedPrefs.length, 1);
+  assert.equal(savedPrefs[0].sub, SUB);
+
+  const bad = res();
+  await r['PUT /prefs'](req({ code: { provider: 'invalid' }, files: { provider: 'oshal-local' } }), bad);
+  assert.equal(bad.statusCode, 400);
+  assert.equal(savedPrefs.length, 1);
+
+  const anonOut = res();
+  await r['PUT /prefs']({ oidc: null, body: { code: { provider: 'oshal-local' }, files: { provider: 'oshal-local' } } }, anonOut);
+  assert.equal(anonOut.statusCode, 401);
+  assert.equal(savedPrefs.length, 1);
 });

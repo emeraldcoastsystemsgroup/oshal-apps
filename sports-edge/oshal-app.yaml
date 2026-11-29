@@ -98,12 +98,13 @@ rating:
       degrade: template
 displayName: Sports Edge
 description: >-
-  Follow a team and really know its next game. Sports Edge builds a line from the ground up —
-  Elo and schedule-adjusted power ratings from the season tape, an offence-versus-defence unit
-  matchup, injury reports weighted by each player's real share of team production, plus rest and
-  travel — then compares that line to the book's moneyline and spread. Every call is registered
-  before kickoff and graded on closing-line value, so the model has to beat the market before it is
-  allowed to stake anything. Fantasy leagues moved to their own app, Fantasy Football.
+  Follow a team and really know its next game. The odds maker builds a line from the ground up -
+  Elo and schedule-adjusted power ratings from the season tape, a two-sided
+  offence-versus-defence unit matchup, both injury reports weighted by each player's real share
+  of team production, plus rest and travel - and measures it against the book's moneyline and
+  spread. Every call is registered before kickoff and graded on closing-line value, so the model
+  has to beat the market before it is allowed to stake anything. No order path. Fantasy leagues
+  moved to their own app, Fantasy Football, grouped with this one as Intelligent Sports.
 version: 0.12.4
 status: active
 chatBot: sports-quant

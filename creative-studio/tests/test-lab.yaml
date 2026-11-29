@@ -7,6 +7,7 @@
 # 3 | maintainer@emeraldcoastsystemsgroup.com | 1.2.3: the company audience view registered beside the family one (ADR-164 D6); the audience-view case covers both and the browser fixture expects the same card under each.
 # 4   | maintainer@emeraldcoastsystemsgroup.com     | Register the design-standard browser case (contract, one primary, Back closes layers, in-page asks, planned controls).
 # 5 | maintainer@emeraldcoastsystemsgroup.com | The design-standard browser case also measures the buttons (Roger F14, 2026-11-06): one-line labels they hug, 44px and 16px on a phone, a 36px toolbar and 15px on a desktop, icon buttons with no fill or edge, saved projects as list rows.
+# 6 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tools creative-studio-source-list, creative-studio-source-read, and creative-studio-source-contract on their backing endpoint cases (AGY-24).
 version: 1
 cases:
   - id: creative-theme-browser
@@ -104,11 +105,11 @@ cases:
 
   - id: durable-source-projects
     name: Durable owned source and assistant handoff
-    purpose: Drive real Chromium through the package typed HTTP routes into disposable application-owned FORCE-RLS PostgreSQL.
+    purpose: Drive real Chromium through the package typed HTTP routes (including creative-studio-source-list and creative-studio-source-read) into disposable application-owned FORCE-RLS PostgreSQL.
     level: browser
     runner: {kind: node-test, scope: package, files: [tests/source-projects-browser.test.mjs]}
     expected:
-      - Focused edits save and reopen with stable source object IDs and immutable revisions.
+      - Focused edits save and reopen with stable source object IDs and immutable revisions, covering creative-studio-source-list (GET /api/creative-studio/source-projects) and creative-studio-source-read (GET /api/creative-studio/source-projects/{id}).
       - Assistant edits refresh the same document while concurrent browser drafts remain untouched.
       - The AI panel sends actual saved identity and selection and reports an unavailable provider honestly.
       - Original grants and owner isolation remain enforced; generation is never invoked by saving source.
@@ -123,11 +124,11 @@ cases:
 
   - id: bounded-source-contract
     name: Bounded native source operation contract
-    purpose: Execute the actual closed operation examples and keep model-facing contract responses within an 8KiB observation budget.
+    purpose: Execute the actual closed operation examples and creative-studio-source-contract (GET /api/creative-studio/source-projects/contract) while keeping model-facing contract responses within an 8KiB observation budget.
     level: unit
     runner: {kind: node-test, scope: package, files: [tests/source-contract.test.mjs]}
     expected:
-      - Contract and native held-tool description examples execute through the actual package validator.
+      - Contract (creative-studio-source-contract) and native held-tool description examples execute through the actual package validator.
       - Invented operation aliases, type discriminators and unrelated fields remain refused.
     prerequisites: [runner:node, runtime:canonical-store-toolchain]
     sideEffects: none

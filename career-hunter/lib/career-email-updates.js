@@ -3,6 +3,7 @@
  * 2 | maintainer@emeraldcoastsystemsgroup.com | An employer's automatic confirmation was recorded as a rejection and its job set to rejected (production, 2026-11-26: two applications, each confirmed within seconds; one confirmation says what to do "if you are not selected for this position"). The rejection words were tested before the acknowledgement words, anywhere in the text. Now (1) a message that confirms receipt is a rejection only when it states a decision; (2) rejection words count only in what a sentence states: a clause that holds "if", "unless", "until", "should we", "in the event", "in case", "whether" or "when the position", or that speaks of candidates in general, does not count, nor does the rest of its sentence; (3) a message dated earlier than five minutes after a job's applied_at, the slack the matcher already allows before it, is not a rejection of that application. The next check relabels a stored rejection whose subject is a confirmation inside that time, and puts its job back when nothing else says rejected.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | 1.76.16 (Roger's PointClickCare application, 2026-11-26): its confirmation's subject is "Thank you for your application to PointClickCare!", words the receipt pattern did not have (it knew "thank you for applying"), so it was stored as a rejection and the repair could not see it as a confirmation. "Thank you for your application" and its near forms confirm receipt.
  * 4 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5 (production, 2026-11-27: six applications, all six employers confirmed within two seconds, and two confirmations were linked to nothing, because every link needed the job title). A Workday-hosted confirmation ("Thank you for your job application with us!", "We just wanted to confirm that we have received it") read as nothing; a SmartRecruiters-hosted one read as an acknowledgement but named the employer and no job. (1) Those Workday words (RECEIPT) read as an acknowledgement and, unlike CONFIRMS, never set the rejection words aside, so no message that read as a rejection reads otherwise. (2) An acknowledgement that names an employer and no submitted job is linked to the person's one application at that employer dated from an hour before the message to five minutes after it; two or more wait for review. A rejection, an interview and an offer still need the title. (3) A state the earlier rules wrote reads again, once (readerRevision, beside version 1, which the earlier reader requires and the job board reads), the newest fifty messages they read and linked to nothing, in the room a check's own reading leaves of its two messages; it records only acknowledgements, so it changes no status, and passes over a message deleted since.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com | 1.80.2 (production, 2026-11-28: an employer's Greenhouse receipt, "Thank you for applying to <employer> - <role>!", opening "your application has been received!" and then a "What to Expect" section about the hiring stages, moved its job from applied to interview). The interview words were tested before the receipt words, anywhere in the text, so a receipt that describes its interviews read as an invitation. Now a message whose subject or opening carries the receipt words (CONFIRMS or RECEIPT) is a receipt, and in a receipt an interview or an offer needs words that ask this person (INVITED, OFFERED: an invitation to interview, a request to choose a time or share availability, an offer made to them) in what a sentence states, a calendar invitation or a link to a scheduling page, or the subject's own words; what its body says about later stages does not count, so a receipt keeps its job applied. In any other message the interview and offer words count anywhere, as before, and so do those signals.
  */
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
@@ -14,8 +15,30 @@ const SLACK=300000;
 const RECEIPT_HOUR=3600000;
 /** The revision of the reading rules; a state an earlier one wrote reads again, once, up to READ_AGAIN of the messages it linked to nothing. */
 const READER_REVISION=2,READ_AGAIN=50;
+/** Offer and interview words, wherever they stand. They count in a subject, and in the body of a message that is not a receipt: a receipt's body uses them about the hiring stages. */
 const OFFER=/(?:offer of employment|job offer|offer letter|pleased to offer)/;
 const INTERVIEW=/(?:schedule.{0,30}interview|interview invitation|invite.{0,30}interview|interview availability|interview with|next step.{0,30}interview)/;
+/** How much of a message's body, after the subject, is its opening, the part that says what the message is: about its first three sentences. */
+const OPENING=400;
+/** What an employer asks a person to, in a sentence about it. */
+const MEETING='(?:interviews?|conversations?|calls?|chats?|meetings?|screens?|screenings?)';
+/** "We would like to", "we are pleased to" and their near forms: an employer saying what it asks of this person now. */
+const ASK='(?:(?:would|d) (?:like|love)|(?:am|m|are|re) (?:happy|glad|pleased|delighted|excited|thrilled)) to (?:\\w+ ){0,2}?';
+/** An invitation to this person in what a sentence states: asked to an interview or a call, told they are invited or selected for one, asked to choose its time or to share their availability. A description of the hiring process ("a recruiter will reach out to schedule an interview", "next step: interview with the team") uses none of them. */
+const INVITED=new RegExp([
+  ASK+'(?:invite|schedule|set up|arrange|book|line up) (?:you )?(?:\\w+ ){0,3}?'+MEETING+'\\b',
+  ASK+'(?:interview you|move you forward)\\b',
+  '(?<!\\b(?:once|when|after|before|soon as) )you (?:are|re|have been|ve been) (?:\\w+ ){0,2}?(?:invited|selected|shortlisted) (?:to|for) (?:\\w+ ){0,3}?'+MEETING+'\\b',
+  '(?:please|kindly) (?:(?:use|click|follow|visit|open|tap|go to|log in to|sign in to) (?:\\w+ ){0,5}?to )?(?:self )?(?:schedule|book|select|choose|pick|reserve) (?:\\w+ ){0,4}?(?:'+MEETING+'|times?|slots?)\\b(?! zones?\\b)',
+  '(?:please|kindly) (?:share|send|provide|let us know|tell us|confirm|(?:reply|respond)(?: \\w+){0,3}? with) (?:\\w+ ){0,4}?(?:availability|available times|times? that work|dates? and times?)\\b',
+  '(?:click|tap|use|follow|press) (?:on )?(?:here|below|(?:the|this) (?:\\w+ )?(?:link|button))(?: below| above| here)? (?:to )?(?:self )?(?:schedule|book|choose|pick|select|reserve) (?:\\w+ ){0,4}?(?:'+MEETING+'|times?|slots?|availability)\\b(?! zones?\\b)',
+  '^(?:please )?(?:self )?(?:schedule|book|choose|pick|select|reserve) (?:a|an|your) (?:\\w+ ){0,2}?(?:time|slot)s?\\b(?! zones?\\b)',
+].join('|'));
+/** An offer of the job made to this person in what a sentence states. "We would like to offer you our thanks" and an interview offered are no offer. */
+const OFFERED=new RegExp(ASK+'(?:offer you (?:the |this |a |an |our )?(?:\\w+ ){0,3}?(?:role|position|job|employment)|extend (?:to you |you )?(?:an? |the |this |our )?(?:\\w+ ){0,2}?offer)\\b(?! (?:to |for )?(?:an? |the )?(?:\\w+ )?interview)'
+  +'|(?:your|the) (?:\\w+ )?offer letter (?:is )?(?:attached|enclosed)|attached (?:is|please find|you ll find|you will find) (?:your|the) (?:\\w+ )?offer\\b');
+/** A link that picks a meeting time: a scheduling service, or a calendar's booking page, read as host and path. */
+const SCHEDULER=/^(?:[a-z0-9-]+\.)*(?:calendly\.com|goodtime\.io|savvycal\.com|youcanbook\.me|zcal\.co|chilipiper\.com|doodle\.com|cal\.com|calendar\.app\.google|modernloop\.io)\/|^calendar\.google\.com\/calendar\/(?:u\/\d+\/)?appointments\b|^outlook\.office(?:365)?\.com\/(?:owa\/calendar\/[^/]+\/bookings|bookwithme|book)\//;
 /** The words that confirm an application arrived. */
 const CONFIRMS=/(?:application.{0,25}(?:received|submitted|review)|received.{0,25}application|we have your application|thank you for applying|thanks for applying|thank(?:s| you) for (?:your|the|submitting (?:your|an)) application)/;
 /** Receipt words of a Workday-hosted confirmation. They read a message as an acknowledgement; unlike CONFIRMS they leave the rejection words counting, so a message that read as a rejection reads as one still. */
@@ -65,6 +88,18 @@ function content(part){
   }
   return text+'\n\n'+(part?.parts||[]).slice(0,12).map(content).join('\n\n');
 }
+/** @description Whether a link opens a page that picks a meeting time. @param {string} link A link as written in a message. @returns {boolean} */
+function scheduling(link){
+  if(!URL.canParse(link))return false;
+  const url=new URL(link);
+  return SCHEDULER.test(url.hostname.replace(/^www\./,'')+url.pathname);
+}
+/** @description Whether a message asks for a meeting by its form: a calendar invitation (a text/calendar or .ics part) or a link to a page that picks a time, in the part or in up to twelve parts inside it. @param {object} part A payload part. @returns {boolean} */
+function invitation(part){
+  if(/^(?:text\/calendar|application\/ics)\b/i.test(part?.mimeType||'')||/\.ics$/i.test(part?.filename||''))return true;
+  const data=part?.body?.data?Buffer.from(part.body.data,'base64url').toString('utf8').slice(0,24000):'';
+  return (data.match(/https?:\/\/[^\s"'<>()]+/gi)||[]).some(scheduling)||(part?.parts||[]).slice(0,12).some(invitation);
+}
 /** @description Mail text without its character references: one that stands for an apostrophe becomes one, any other a space, so the semicolon that ends a reference is never read as the end of a sentence. @param {string} text @returns {string} */
 function plain(text){return String(text||'').replace(/&(?:#0*39|#x0*27|#8217|#8216|apos|rsquo|lsquo);/gi,"'").replace(/&#?[a-z0-9]{2,8};/gi,' ');}
 /** @description The part of one sentence that states something: its clauses up to the first one that holds a condition. "If you are not selected, keep an eye on our careers page" states nothing; "we will not be moving forward, but if another role fits, apply" states its first clause. @param {string} sentence One sentence as written. @returns {string} The stated part, normalised. */
@@ -73,16 +108,20 @@ function statement(sentence){
   return (condition<0?clauses:clauses.slice(0,condition)).filter(Boolean).join(' ');
 }
 /**
- * @description What one message says about an application, from its words alone. An offer comes first. A rejection needs a statement: a stated decision in a message that confirms receipt, a decision or the older rejection words in one that does not (the RECEIPT words do not count as confirming receipt there). Then an interview, then a confirmation, by CONFIRMS or RECEIPT.
+ * @description What one message says about an application. A message whose subject or opening (the first OPENING characters of the body) has the receipt words, CONFIRMS or RECEIPT, is the employer's receipt. An offer comes first: an offer made to the person in a statement (OFFERED), or the offer words in the subject, or anywhere in a message that is not a receipt. A rejection needs a statement: a stated decision in a message that confirms receipt, a decision or the older rejection words in one that does not (the RECEIPT words do not count as confirming receipt there). Then an interview: the message's own invitation (a calendar invitation or a scheduling link, which the caller reads), an invitation to the person in a statement (INVITED), or the interview words in the subject, or anywhere in a message that is not a receipt; a receipt's body describing its hiring stages is no invitation. Then a confirmation, by CONFIRMS or RECEIPT.
  * @param {string} subject The subject line.
  * @param {string} rest The snippet and the body; '' reads the subject alone.
+ * @param {boolean} [invited] Whether the message carries a calendar invitation or a link that picks a meeting time.
  * @returns {{kind:string|null,otherwise:string|null,text:string}} The kind; the kind with the rejection left out, for a message too early to be one; the normalised text.
  */
-function reading(subject,rest){
-  const raw=plain(subject)+'\n\n'+plain(rest),text=normal(raw);
-  if(OFFER.test(text))return {kind:'offer',otherwise:'offer',text};
-  const confirms=CONFIRMS.test(text),otherwise=INTERVIEW.test(text)?'interview':(confirms||RECEIPT.test(text))?'acknowledged':null;
-  const rejected=raw.split(SENTENCE_END).map(statement).some(said=>DECISION.test(said)||(!confirms&&REJECTION_WORDS.test(said)));
+function reading(subject,rest,invited=false){
+  const raw=plain(subject)+'\n\n'+plain(rest),text=normal(raw),stated=raw.split(SENTENCE_END).map(statement);
+  const head=normal(plain(subject)),opening=normal(plain(rest).replace(/\s+/g,' ').slice(0,OPENING));
+  const loose=[head,opening].some(part=>CONFIRMS.test(part)||RECEIPT.test(part))?head:text;
+  if(OFFER.test(loose)||stated.some(said=>OFFERED.test(said)))return {kind:'offer',otherwise:'offer',text};
+  const confirms=CONFIRMS.test(text),asked=invited||INTERVIEW.test(loose)||stated.some(said=>INVITED.test(said));
+  const otherwise=asked?'interview':(confirms||RECEIPT.test(text))?'acknowledged':null;
+  const rejected=stated.some(said=>DECISION.test(said)||(!confirms&&REJECTION_WORDS.test(said)));
   return {kind:rejected?'rejected':otherwise,otherwise,text};
 }
 /**
@@ -94,7 +133,7 @@ function reading(subject,rest){
 function match(message,jobs){
   const headers=message.payload?.headers||[];
   const header=name=>String(headers.find(h=>h.name.toLowerCase()===name)?.value||'');
-  const subject=header('subject').slice(0,500),said=reading(subject,(message.snippet||'')+'\n\n'+content(message.payload)),text=' '+said.text+' ';
+  const subject=header('subject').slice(0,500),said=reading(subject,(message.snippet||'')+'\n\n'+content(message.payload),invitation(message.payload)),text=' '+said.text+' ';
   const at=Number(message.internalDate),date=Number.isFinite(at)?new Date(at).toISOString():null;
   let kind=said.kind;
   if(!kind||!date)return null;

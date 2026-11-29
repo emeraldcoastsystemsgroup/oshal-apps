@@ -35,6 +35,7 @@
 # 34 | maintainer@emeraldcoastsystemsgroup.com | 1.20.3: readiness 1.20.3; phone-control-one-chat-window registers the Chromium guard (tests/phone-control-one-chat-window.test.cjs) proving Device Concierge, Connection Concierge and Today's Phone & Device Control screen mount the kernel's one chat window with device-concierge.
 # 35 | maintainer@emeraldcoastsystemsgroup.com | 1.20.4: readiness 1.20.4; phone-control-device-path now holds two declarations: the Fire TV guide's and Play a Show on a TV's computer-plan way (the kernel's `template` checks in its own words, the tool's own input fields, and what the bridge's play_title does on a scripted Fire TV, so the case needs python3). phone-control-play-way-live registers the check on a test slot (tests/phone-control-play-way-live-proof.mjs): a made-up person, a made-up computer and a made-up Fire TV the application saved, and the kernel's own device.path answer; no real device is contacted. phone-control-play-way-proof registers the check of that check against a stand-in kernel (tests/phone-control-play-way-live-proof.test.mjs, which the gate job's own glob runs).
 # 36 | maintainer@emeraldcoastsystemsgroup.com | 1.20.4, the same release: phone-control-play-way-disposable registers the check on a throwaway kernel (tests/live/play-way-disposable.sh: a throwaway PostgreSQL and oshald on a random loopback port, this package as its only store application, one local model for Jarvis), which is how the kernel's reading of the declaration is known before any delivery. Its first run found two things the check then learned: a person needs the Jarvis application's chat-user role for a turn, and a computer reads as connected with its control off for 45 seconds after it joins, so the check waits before it asks.
+# 37 | maintainer@emeraldcoastsystemsgroup.com | Register all 15 Tier-B phone-control tools across phone-control-routes and phone-control-rp-features so tool-level searches find their compiled route suites.
 version: 1
 cases:
   - id: package-readiness
@@ -69,6 +70,7 @@ cases:
       - Link, title, app-list and sequence plans return planned true and executed false, preserve the exact computer command and write no execution history; actual recorded success and failure remain owner-scoped.
       - The Connection Concierge never offers Connect in console; an RDP question gets Check RDP port only, and a model reply naming connect_rdp is dropped.
       - Every 1.0.0 device row (each carries the invented handshake), its frames and its blob files are deleted once; other rows stay.
+      - Tool routes phone-control-read-device, phone-control-hardware-status, phone-control-history, phone-control-plan-command, phone-control-rdp-command, phone-control-register-device, and phone-control-update-device enforce auth, validation, and owner isolation.
     prerequisites:
       - runner:node-test
     sideEffects: none
@@ -291,7 +293,7 @@ cases:
 
   - id: phone-control-rp-features
     name: Session preferences, captures, transfers, chat, whiteboard, and concierge turn planner
-    purpose: Verify owner-isolated SQLite persistence and binary payload storage under OSHAL_PACKAGE_DATA_DIR for RP-PHC-01..13 session routes and editor handoff snapshots.
+    purpose: Verify owner-isolated SQLite persistence and binary payload storage under OSHAL_PACKAGE_DATA_DIR for RP-PHC-01..13 session routes and editor handoff snapshots, covering phone-control-session-preferences, phone-control-update-preferences, phone-control-list-chat, phone-control-send-chat, phone-control-list-whiteboard, phone-control-add-whiteboard, phone-control-clear-whiteboard, and phone-control-stage-transfer.
     level: integration
     runner:
       kind: node-test
@@ -300,6 +302,7 @@ cases:
         - tests/phone-control-rp-features.test.cjs
     expected:
       - Preferences, chat, whiteboard overlays, captures, and transfers validate inputs and enforce owner 404 isolation.
+      - Session tool routes phone-control-session-preferences, phone-control-update-preferences, phone-control-list-chat, phone-control-send-chat, phone-control-list-whiteboard, phone-control-add-whiteboard, phone-control-clear-whiteboard, and phone-control-stage-transfer persist under OSHAL_PACKAGE_DATA_DIR with owner isolation.
     prerequisites:
       - runner:node-test
     sideEffects: none

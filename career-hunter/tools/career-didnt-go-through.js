@@ -1,6 +1,7 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | 1.77.6 (the owner, 2026-11-27: "for any aplication that doesnt submit correctly have a new tab that listas the failed aplications and what went wrong"): Didn't go through, the tab of My jobs after Getting ready. It reads GET /didnt-go-through (the person's own list, newest first, one row per job) and draws each job: its title (a link to the job's own page), company, the employer's site, when it ended, What went wrong in Career's own words and What to do next with the button the pages already have for it. Go on is the job page's Go on (POST /apply-runs/:id/go-on), refused while Career's records say another job is being filled in on the person's computer (the list's onComputer, the fill-in queue's job among them), and then opens the job's page to follow it; Approve again is the fill-in queue's own approval sheet for that one job (CareerApplyBatch.confirm); Open the job opens its page. The stage row's count is this list's count.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review: when questions only the person can answer hold up their jobs (tools/career-answers-review.js read), the list opens with Answers to review and its count, saying how many questions hold up how many jobs; a job that waits on one leads with Answer the question (a 44px link to that page) and says what to do in those words, its other buttons beside it. With none, the tab is as it was.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me: a saved job Apply for me left out reads Not applied with its reason under What went wrong and its next step, with Open the job; a record of Apply for me that cannot be read is named like the others, and so is the record of the check of a job's documents against the person's record.
  */
 (()=>{'use strict';
  const API='/api/career-hunter',BOARD=API+'/board-native',FRESH_MS=3000,REVIEW=API+'/answers-to-review-ui';
@@ -60,7 +61,7 @@
  const askedOf=(review,id)=>[...(review?.written||[]),...(review?.plain||[])].filter(question=>(question.jobs||[]).some(job=>Number(job.postingId)===id)).map(question=>question.text);
  const EMPTY='<div class="ck-empty dg-empty"><h2>Nothing to fix</h2><p>When Career tries to apply to a job and it is not submitted, the job is listed here with what went wrong and what to do next.</p>'
   +`<a class="ck-primary" href="${BOARD}?view=queue" data-career-tool="career-submissions">Open Getting ready</a></div>`;
- const SOURCES={runs:'your applications filled in on your Chrome',queue:'your fill-in queue',documents:'Generate again'};
+ const SOURCES={runs:'your applications filled in on your Chrome',queue:'your fill-in queue',documents:'Generate again','apply-for-me':'Apply for me','documents-check':'the check of your documents'};
  /**
   * @description Draw the person's list into `host` and answer its buttons. @param {Element} host The list.
   * @param {{status:Element,say:Function,onCount?:Function}} options The page's request line, its status line, and who

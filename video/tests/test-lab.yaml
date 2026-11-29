@@ -26,6 +26,8 @@
 # 25 | maintainer@emeraldcoastsystemsgroup.com | Register decoded long-title export fitting and browser/export sizing parity.
 # 26 | maintainer@emeraldcoastsystemsgroup.com | Include the actual native sandbox helper contract and decoded MP4 in title fitting.
 # 27 | maintainer@emeraldcoastsystemsgroup.com | Check the final decoded punctuation glyph after a Unicode title, in addition to safe bounds.
+# 28 | maintainer@emeraldcoastsystemsgroup.com | Update editor-live-acceptance and editor-acceptance-loopback for native oshal video.editor chunked media uploads, native artifact download, and native test slot invocation, and bump install pin to video 1.14.9.
+# 29 | maintainer@emeraldcoastsystemsgroup.com | Register video-editing-contract, video-list-projects, video-list-renders, video-render-status, video-cancel-render, and video-import-motion-render on editor-postgres, editor-export-postgres, and editor-motion-lineage.
 version: 1
 cases:
   - id: package-readiness
@@ -190,7 +192,7 @@ cases:
     name: Manual editor projects, media and ownership in PostgreSQL
     purpose: >-
       Apply Video's declared migrations twice as the owning application role to a uniquely named disposable PostgreSQL and drive the
-      compiled editor routes over HTTP, with the named fixture prober in place of ffprobe.
+      compiled editor routes (including video-editing-contract and video-list-projects) over HTTP, with the named fixture prober in place of ffprobe.
     level: integration
     runner:
       kind: external
@@ -206,6 +208,7 @@ cases:
       - A permission revoked before commit rolls the write back; per-owner byte quotas refuse before publishing; cleanup keeps referenced media.
       - A max-two pool completes concurrent writes whose authorization reads share it, with exactly one winner per project.
       - An unused upload can be deleted by its owner (file and row); one a retained revision uses is refused, and another owner reaches nothing.
+      - Tool routes video-editing-contract (GET /editor/editing-contract) and video-list-projects (GET /editor/projects) enforce owner isolation and read-only contract semantics.
     prerequisites:
       - runner:node
       - core:dependencies
@@ -316,7 +319,7 @@ cases:
   - id: editor-export-postgres
     name: Export jobs over HTTP and PostgreSQL
     purpose: >-
-      Drive the compiled export routes and runner over a disposable forced-RLS PostgreSQL with the NAMED video-editor-fixture-encoder
+      Drive the compiled export routes (covering video-list-renders, video-render-status, and video-cancel-render) and runner over a disposable forced-RLS PostgreSQL with the NAMED video-editor-fixture-encoder
       and output prober in place of FFmpeg.
     level: integration
     runner:
@@ -326,8 +329,8 @@ cases:
         - tests/video-editor-export-postgres.test.mjs
     expected:
       - A job renders exactly its saved revision, previews at 640x360, and downloads only once verified, as an attachment or inline.
-      - One job per owner and one encode per process; cancelling a running and a queued job leaves no output and a queued job never starts.
-      - Another owner and a colliding issuer see, cancel and download nothing.
+      - One job per owner and one encode per process; cancelling a running and a queued job (video-cancel-render) leaves no output and a queued job never starts.
+      - Another owner and a colliding issuer see, cancel and download nothing across video-list-renders, video-render-status, and video-cancel-render.
       - A prior-epoch job reads as and is recorded as interrupted and never blocks a new export; revocation before start and changed media on disk fail the job before any encode.
       - A project keeps at most three exports, and revision retention never retires a revision an export is rendering.
     prerequisites:
@@ -389,8 +392,9 @@ cases:
   - id: editor-acceptance-loopback
     name: The installed-box acceptance, proven on loopback
     purpose: >-
-      Drive the same acceptance function the box runs against the real compiled routes over a disposable PostgreSQL, with the NAMED
-      acceptance-clip prober (answers only for the committed clip's bytes) and the named fixture encoder.
+      Drive the same acceptance function the slot runs against the real compiled routes over a disposable PostgreSQL in both
+      native mode (storageModel kernel-scoped-documents with the video.editor intent double for chunked uploads, export receipts
+      and nativeArtifact streaming) and legacy multipart mode (with the NAMED acceptance-clip prober and fixture encoder).
     level: integration
     runner:
       kind: external
@@ -399,7 +403,8 @@ cases:
         - tests/editor-live-acceptance.test.mjs
         - tests/editor-live-acceptance.mjs
     expected:
-      - The full walk passes and leaves no editor row and no media or export file.
+      - The full walk passes over both compiled native routes (native-chunked begin/chunk/finish upload, native export download and prune) and legacy multipart routes, leaving no editor row, blob or file.
+      - A legacy multipart upload sent to the compiled native media route is refused with 400 invalid_video_edit_upload.
       - A missing permission fails the walk before anything is created.
       - An incomplete cleanup is reported as a failure, never a pass.
     prerequisites:
@@ -421,12 +426,15 @@ cases:
       maxMemoryMb: 1024
     installation: never
   - id: editor-live-acceptance
-    name: The manual editor on the installed box
+    name: The manual editor on the installed native slot
     purpose: >-
-      After Video 1.14.6 is installed and its catalog migrated, drive the real editor routes as the operator automation identity
-      (OSHAL_VERIFY_OPERATOR_PAT, read by name, never printed). Upload the committed clip, create one uniquely tagged project, save and
-      have a stale save refused, export with the box's own FFmpeg, then delete exactly what was created. Run with
-      OSHAL_VERIFY_BASE_URL=http://localhost:35457 OSHAL_VERIFY_ENV_FILE=<box .env> node video/tests/editor-live-acceptance.mjs.
+      After Video 1.14.9 is installed on a native oshal slot, drive the real editor routes as the operator automation identity
+      (OSHAL_VERIFY_OPERATOR_PAT, read by name, never printed). Read GET /api/video/editor/permissions for permissions and
+      nativeMedia.chunkBytes, upload the committed clip through POST /api/video/editor/media?kind=video using the native
+      three-step JSON chunked protocol (begin, SHA-256 verified base64 chunks, finish; probed by the native executor's ffprobe),
+      create one uniquely tagged project, save revision 2 and have a stale save refused (409), start and poll a native FFmpeg
+      export and download the verified 20-frame MP4 stream, then delete the project and upload and read each back as 404. Run
+      with OSHAL_VERIFY_BASE_URL=http://127.0.0.1:38798 OSHAL_VERIFY_ENV_FILE=<slot oshald.env> node video/tests/editor-live-acceptance.mjs.
     level: live
     runner:
       kind: external
@@ -434,16 +442,16 @@ cases:
       files:
         - tests/editor-live-acceptance.mjs
     expected:
-      - One RESULT line with state pass; evidence names the tag, the clip measured by the box's ffprobe and the export's 20 frames, duration and size.
-      - An incomplete cleanup is reported as a failure, never a pass.
+      - One RESULT line with state pass; evidence names the tag, uploadTransport native-chunked, the 30-frame 160x90 H.264/AAC clip measured by the native executor's ffprobe, and the verified 20-frame export's duration and byte size.
+      - An incomplete cleanup (project, pruned export download or media upload not reading 404) is reported as a failure, never a pass.
     prerequisites:
       - runner:node
       - credential:operator-pat
-      - install:video-1.14.6
+      - install:video-1.14.9
     sideEffects: external-write
     isolation:
       mode: live
-      cleanup: The walk deletes the one project it created (its revisions, export row and export file go with it) and its upload in a finally step, and reads each back as 404; anything less fails the case.
+      cleanup: The walk deletes the one project it created (cascading revisions/export rows and pruning native export bytes) and its upload in a finally step, and reads each back as 404; anything less fails the case.
     limits:
       timeoutMs: 240000
       maxMemoryMb: 256
@@ -561,7 +569,7 @@ cases:
       - Foreign, stripped, forged, revoked, corrupt and incompatible locked source changes refuse.
       - Bounded source chunks become genuine uploaded cache bytes and retries recover one immutable owned import.
       - Human selection, save, reopen, undo and refresh work at phone width without losing drafts.
-      - Agent discovery lists complete protected owned ready jobs; closed approved job import mints typed handles internally and refuses malformed selection or withdrawn grants.
+      - Agent discovery lists complete protected owned ready jobs; closed approved job import (video-import-motion-render on POST /api/video/editor/motion-media) mints typed handles internally and refuses malformed selection or withdrawn grants.
       - Named native acknowledgement loss reuses the sealed upload and odd source frames keep verified even encoded dimensions.
     prerequisites: [runner:node, runner:playwright, browser:chromium, harness:oshal-core-root, engine:ffprobe, engine:ffmpeg, harness:shared-disposable-postgres]
     sideEffects: fixture-write

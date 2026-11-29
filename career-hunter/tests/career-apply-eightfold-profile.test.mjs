@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Lane SITE-FIT, Eightfold (2026-11-26): the Eightfold rules against the labels a real Eightfold application form gives (read without an account, read-only): one page with no steps, whose lists name their options only once opened, behind a welcome message that covers a first visit.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: the Eightfold rules carry no decline wordings, so the kernel never picks I do not wish to self-identify for a person who did not choose it; the case that pinned them as decline words now pins that there are none (red on 1.80.5).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,10 +50,9 @@ test('its statement of agreement is his: the Yes it asks for is no terms box rul
   assert.ok(![...(rules.signature?.name || []), ...(rules.signature?.date || [])].some((label) => norm(label) === norm(SIGN)));
 });
 
-test('the form\'s own decline wordings are decline words, and an answer is not', () => {
-  for (const option of ['I do not wish to self-identify', 'I am not a protected Veteran / I prefer not to answer']) assert.ok(listed(rules.decline, option), option);
-  for (const option of ['Male', 'Female', 'Hispanic or Latino', 'White (Not Hispanic/Latino)', 'Yes', 'No',
-    'I identify as one or more of the Classifications of Protected Veteran Listed above']) assert.ok(!listed(rules.decline, option), option);
+test('the rules hand the kernel no decline wording: "I do not wish to self-identify" is never chosen for a person who did not choose it (1.80.7)', () => {
+  // The kernel chose a site's decline option for every self-identification question nobody answered (receipts: from decline).
+  assert.equal('decline' in rules, false);
 });
 
 test('the résumé goes to Resume/CV as a Word file, and the form is one page: none of its buttons is a Continue word', () => {

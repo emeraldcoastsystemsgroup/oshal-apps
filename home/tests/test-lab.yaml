@@ -26,6 +26,7 @@
 # 21 | maintainer@emeraldcoastsystemsgroup.com | 1.9.2: register product-name guard (tests/product-name.test.cjs) and align Show Open Swarm wording on home-lan-devices and home-tvs.
 # 22 | maintainer@emeraldcoastsystemsgroup.com | Register available-width Home layout, explicit details selection, close focus and responsive overflow regressions against the shipped page.
 # 23 | maintainer@emeraldcoastsystemsgroup.com | 1.9.4: register tv-apps-card (tests/browser/tv-apps-card.test.cjs) for Roku and Samsung TV card application controls and in-front status display at 412 x 915 and 1440 x 900.
+# 24 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tools home-devices, home-scenes, home-refresh, home-control, and home-scene-run on their backing cases kernel-egress-smartthings and home-overview (AGY-24).
 # -----------------------------------------------------------------------------
 version: 1
 cases:
@@ -46,11 +47,11 @@ cases:
     installation: never
   - id: kernel-egress-smartthings
     name: Native kernel SmartThings calls through the declared egress
-    purpose: Drive the compiled refresh, control and scene-run handlers with OSHAL_EGRESS=kernel, a recording fetch and synthetic connection metadata.
+    purpose: Drive the compiled home-devices, home-refresh, home-control, and home-scene-run handlers with OSHAL_EGRESS=kernel, a recording fetch and synthetic connection metadata.
     level: unit
     runner: { kind: node-test, scope: package, files: [tests/kernel-egress.test.cjs] }
     expected:
-      - Refresh, control and scene run reach api.smartthings.com with no Authorization header and no key in the URL; the device index and command bodies are the same as before.
+      - Refresh (home-refresh), devices (home-devices), control (home-control) and scene run (home-scene-run) reach api.smartthings.com with no Authorization header and no key in the URL; the device index and command bodies are the same as before.
       - A kernel "not connected" refusal, or metadata with no usable smartthings connection, answers each route's own 409 without reaching the provider when the metadata says so.
       - A SmartThings failure under the kernel stays a 502.
       - Outside the kernel the brokered token is still sent as the Bearer header and a missing token still answers 409.
@@ -272,7 +273,7 @@ cases:
     installation: never
   - id: home-overview
     name: Searchable Smart Home overview and reported device controls
-    purpose: Exercise the shipped overview and extracted assets at desktop, phone and framed-phone sizes with synthetic reads and controlled refusal
+    purpose: Exercise the shipped overview (including home-scenes on GET /api/home/scenes) and extracted assets at desktop, phone and framed-phone sizes with synthetic reads and controlled refusal
       responses.
     level: browser
     runner:

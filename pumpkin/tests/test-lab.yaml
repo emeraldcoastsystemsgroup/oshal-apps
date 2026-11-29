@@ -17,8 +17,34 @@
 # 13 | maintainer@emeraldcoastsystemsgroup.com | Quote the case pumpkin-bot-tools-contract purpose in single quotes. The plain value held ": ", so the kernel's serde_yaml refused the whole catalog ("the catalog is not valid YAML") and this package's Test Lab showed no case; js-yaml and PyYAML refused it too. The text is unchanged and no case was added or removed.
 # 14 | maintainer@emeraldcoastsystemsgroup.com | 1.4.2: release the already-quoted Test Lab catalog so installed cases are visible in production.
 # -----------------------------------------------------------------------------
+# 15 | maintainer@emeraldcoastsystemsgroup.com | Register actual native poll relay, pairing refusal, saved-line persistence and exact fixture expiry without a projector or provider.
 version: 1
 cases:
+  - id: installed-poll-relay
+    name: Installed Pumpkin pairing and poll relay with exact cleanup
+    purpose: >-
+      Run node pumpkin/tests/installed-poll-acceptance.mjs --execute with
+      OSHAL_PUMPKIN_ACCEPTANCE_BASE_URL, OSHAL_PUMPKIN_ACCEPTANCE_TOKEN and
+      OSHAL_PUMPKIN_ACCEPTANCE_OUTPUT. Use an existing authorized actor, one unique
+      room and one synthetic line; the HTTP poll clients are the entire projector
+      fixture. Require fewer than ten saved responses, well below the forty-row
+      retention bound; preserve baseline rows. No projector browser, speech,
+      model/provider, physical output, service-secret bypass or identity grant.
+    level: live
+    runner:
+      kind: external
+      scope: package
+      files: [tests/installed-poll-acceptance.mjs]
+    expected:
+      - The native register route names poll transport; wrong pairing tokens refuse with403, and the correct synthetic speak then Stop events arrive in order for one polling client.
+      - The synthetic line persists once as mimic; delete only its captured exact row, preserve baseline IDs and verify the temporary room expires and then polls as409. Cleanup failure fails the case and retains a private recovery journal.
+    prerequisites: [runner:node, credential:pumpkin-acceptance-actor, install:pumpkin]
+    sideEffects: external-write
+    isolation:
+      mode: live
+      cleanup: Delete only the captured uniquely named synthetic response, preserve preexisting rows, stop polling/heartbeats and verify the90-second idle room expires within125 seconds. Retain public result evidence; keep the private pairing journal only on incomplete cleanup.
+    limits: {timeoutMs: 180000, maxMemoryMb: 256}
+    installation: never
   - id: audience-view
     name: Audience view contract
     purpose: >-

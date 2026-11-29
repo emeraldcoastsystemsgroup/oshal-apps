@@ -23,6 +23,7 @@
 # 55 | maintainer@emeraldcoastsystemsgroup.com | 1.76.2 (Roger's Honeycomb letter, made 6:17 PM Central on 2026-11-25, was dated "November 26, 2026"): the letter's date is the calendar day in Career's time zone (America/Chicago, the zone its schedules run on; CAREER_TIME_ZONE overrides), not the server's UTC day.
 # 56 | maintainer@emeraldcoastsystemsgroup.com | A cover letter read "In my own open-source work on <project> | independent product, I designed ...": the model copied a recorded label with its " | descriptor" tail into a sentence. After the term pass and before the review is judged again, _tailored_packet runs label_prose.rewrite (_plain_labels): in the letter's paragraphs and the résumé's summary and bullets, a label the person's records hold with such a tail is written as the name before the bar; heading fields and lines of columns stay. It runs last because the cover editor, the letter's second writing and the résumé reviewer can each write the label back. The claims receipt's letter fingerprint follows the letter when this pass changed it, so a letter marked needs your review stays marked, and application.json records what was rewritten as label_prose.
 # 57 | maintainer@emeraldcoastsystemsgroup.com | 1.78.0: application.json also records documents_revision (documents_revision.py DOCUMENTS_REVISION), the revision of how documents are written, right after career_version so a reader finds it in the first bytes. A release moves career_version; only a change to how documents are written moves the revision, and only that (or a letter dated an earlier day) makes Fill in several write a job's documents again. rerender_packet keeps the recorded revision, as it keeps the version: it writes no new content.
+# 58 | maintainer@emeraldcoastsystemsgroup.com | Production 1.79.3, 2026-11-28 (documents written by Generate again): a résumé gave two early jobs one "Early career" line dated 2000 to 2002 (the record holds 2000 to 2001 and 2001 to 2002) and another listed a job twice. The EXPERIENCE rule asked the model to collapse work over 20 years old into one "Early career" line, a span no record holds; it now asks for each such job's own one-line entry with its recorded title, employer and dates, or none, and never one entry over several jobs. _packet_files first holds the written résumé to the record (role_truth.hold: each recorded job once, with its recorded title, employer and dates, or no file is made and the generation fails with the reason), for new packets and re-rendered ones; application.json records what it did as role_truth.
 """Generate a powerful, tailored resume + cover letter for one job, as PDF.
 
 Pipeline: pull the job + the candidate's full career_db -> ask the LLM to select and sharpen
@@ -54,6 +55,7 @@ from . import (
     resume_review,
     role_hierarchy,
     role_plan,
+    role_truth,
     skill_tenure,
     term_fidelity,
     years_truth,
@@ -354,7 +356,7 @@ Produce a tailored resume and cover letter. Return STRICT JSON only:
     "closing": "Sincerely,"
   }}
 }}
-EXPERIENCE — favor a tight, senior, ~2-page résumé over completeness. Reverse-chronological, no fabricated gaps. Give the RECENT, relevant roles full weight: the current role and the other recent roles most relevant to THIS job each get 3-4 quantified bullets. Condense older mid-career roles to ONE tight line each. Collapse EVERYTHING more than roughly 20 years old into AT MOST one brief "Early career" line — or omit it entirely — and do NOT spend bullets on 20+-year-old work. NEVER show a placeholder or generic employer name (e.g. never an industry label in place of a company); if an employer name isn't a real, specific company in the profile, leave that role's org blank or omit the role. Each kept entry cites a CONCRETE real accomplishment — never generic filler like "led enterprise applications." Do not pad the résumé to look complete; relevance and altitude beat length. Keep every bullet under the role where it ACTUALLY occurred — NEVER move an accomplishment into a different role to make that role look more relevant to the job."""
+EXPERIENCE — favor a tight, senior, ~2-page résumé over completeness. Reverse-chronological, no fabricated gaps. Give the RECENT, relevant roles full weight: the current role and the other recent roles most relevant to THIS job each get 3-4 quantified bullets. Condense older mid-career roles to ONE tight line each. Leave out work more than roughly 20 years old, or give each such role its OWN one-line entry with its recorded title, employer and dates and no bullets; NEVER merge several roles into one entry (no "Early career" line over several jobs), and NEVER write dates for a role other than the dates the profile records for it. NEVER show a placeholder or generic employer name (e.g. never an industry label in place of a company); if an employer name isn't a real, specific company in the profile, leave that role's org blank or omit the role. Each kept entry cites a CONCRETE real accomplishment — never generic filler like "led enterprise applications." Do not pad the résumé to look complete; relevance and altitude beat length. Keep every bullet under the role where it ACTUALLY occurred — NEVER move an accomplishment into a different role to make that role look more relevant to the job."""
 
 
 def _start_year(span: str) -> int:
@@ -779,8 +781,11 @@ def _tailored_packet(prof, selected, row, company_doc, include_oshal, guidance):
 
 def _packet_files(outdir, data, ctx, family: str | None = None, roles: list | None = None):
     """Render HTML templates, matched executive DOCX/RTF/PDF artifacts and the parse résumé (Resume_Parse.docx,
-    with the recorded `roles` for each role's recorded dates and location)."""
+    with the recorded `roles` for each role's recorded dates and location). Before any file, the résumé is held to
+    the recorded `roles` (role_truth.hold): each recorded job once, with its recorded title, employer and dates; one
+    it cannot put right raises role_truth.RecordMismatch and nothing is written."""
     resume = data["resume"]
+    checked = role_truth.hold(resume, roles, _dewash)
     resume["experience"] = role_hierarchy.ordered(resume.get("experience", []) or [])
     recent, earlier = role_hierarchy.compact(resume["experience"], _start_year)
     clean_contact = dict(ctx.get("contact") or {})
@@ -799,7 +804,7 @@ def _packet_files(outdir, data, ctx, family: str | None = None, roles: list | No
         "Resume_1page": _env.get_template("resume_1page.html").render(r=resume, recent=recent, earlier=earlier, **render_ctx),
         "CoverLetter": _env.get_template("cover.html").render(c=data["cover"], **render_ctx),
     }
-    paths: dict = {"template_family": docx_info["family"],
+    paths: dict = {"template_family": docx_info["family"], "role_truth": checked,
                    "Resume_Parse": docx_parse.render_parse_resume(clean_contact, resume, outdir / docx_parse.FILE_NAME, roles=roles)}
     lo_pdfs = {"Resume_ATS": docx_info.get("resume_pdf"), "CoverLetter": docx_info.get("cover_pdf")}
     for name, html in renders.items():
@@ -864,7 +869,7 @@ def generate_for(posting_id: int, include_oshal: bool = False, guidance: str = '
                         "url": row["url"], "stories_cited": stories_cited, "roles_carried": roles_carried,
                         "claims_check": claims_checked, "resume_review": resume_reviewed,
                         "years_truth": years_truth.receipt(skill_tenure.compute_tenure(prof_doc, selected), years_fixed),
-                        "term_fidelity": terms_fixed, "label_prose": labels_fixed,
+                        "term_fidelity": terms_fixed, "label_prose": labels_fixed, "role_truth": paths["role_truth"],
                         "profile_snapshot": prof_doc,
                         "job_context": {"description": row['description'],
                             **row.get('description_context', {'basis':'corpus-description'}),
@@ -906,6 +911,7 @@ def rerender_packet(posting_id: int, family: str | None = None) -> str:
     paths = _packet_files(outdir, gen, ctx, family=family or data.get("template_family"),
                           roles=(data.get("profile_snapshot") or {}).get("roles"))
     data["template_family"] = paths["template_family"]
+    data["role_truth"] = paths["role_truth"]
     (outdir / "application.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     return str(outdir)
 

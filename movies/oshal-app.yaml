@@ -7,6 +7,7 @@
 # 3 | maintainer@emeraldcoastsystemsgroup.com | 1.1.6 (UX audit 2026-11-06): ribbon.hideAssistant: the in-page Ask sheet is the one assistant entry; on the trial at 1440x900 the shell's orb sat on the sheet's Send button.
 # 4 | maintainer@emeraldcoastsystemsgroup.com | 1.1.7 (concierge audit T15, the store's PENDING list): movies-concierge runs inline under the same UUID b00b0000-0000-0000-0000-000000000001 and is the chatBot, as Create's create-editor and the eats, rides and shopping concierges are. Declared as a dedicated-node bot it was answered only as a plain completion, and a Jarvis request to plan or make something stayed with the assistant because this workflow application named no chatBot. Its persona follows Create's pattern (plain prose, runtime harness claude-code; no ```tool_call fence, as this package declares no route tools) and returns the Ask sheet's reply object when the chat route asks for it. ribbon.hideAssistant still keeps the in-page Ask sheet the one assistant entry. No route, tool or permission changed.
 # 5 | maintainer@emeraldcoastsystemsgroup.com | 1.1.8 (lane CHATCORE3; Roger, 2026-11-16: every concierge is the core Jarvis chat window, with its model menu). The Ask sheet no longer draws a chat of its own over POST /api/movies/chat: it holds the kernel's one chat window as the Movie Concierge (movies-concierge), told the screen before each turn (the view, the titles on it with their keys, the type shown, the watchlist). What the page's chat route gave the concierge in its prompt (the TMDB candidates, the profile, the remembered notes, the watchlist) and did on its reply (saving watchlist keys and notes) are now its tools over the package's own routes: search-titles, trending-titles, title-details, movie-tickets, read-watchlist, add-to-watchlist, read-movie-taste and remember-movie-taste (new GET and POST /api/movies/notes). The persona names them. ribbon.hideAssistant stays. Needs a kernel with /shared/ui/js/jarvis-chat-frame.js (00c62f98 or later).
+# 6 | maintainer@emeraldcoastsystemsgroup.com | Align manifest description with marketplace.json.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # OSHAL app package — movies ("Movies & TV")
@@ -45,9 +46,8 @@ rating:
       degrade: disable
 displayName: Movies & TV
 description: >-
-  AI movies & TV concierge — search films and shows, see where they're streaming,
-  watch trailers, get recommendations, build a watchlist, and find showtimes. Other
-  swarm bots can ask it what to watch or where to watch it.
+  AI movies & TV concierge — search films and shows, see where they're streaming, watch
+  trailers, get recommendations, build a watchlist, and find showtimes.
 version: 1.1.8
 testing:
   version: 1

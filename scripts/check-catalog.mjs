@@ -8,6 +8,7 @@
  * 2026-08-06 00:10:00 | maintainer@emeraldcoastsystemsgroup.com   | Export the checker and allow fixture-only README-generation suppression so mutation tests can prove fail-closed drift detection without invoking repository-local generator code from a temporary tree.
  * 2026-09-16 00:00:00 | maintainer@emeraldcoastsystemsgroup.com   | Mirror each manifest's dependency block too. It was the one field the catalog copied and the gate did not check, so the whole tiered-dependency migration left marketplace.json on the pre-tier flat shape unnoticed - creative-studio advertising one dependency where its manifest lists four, and the launchers advertising as hard dependencies the apps they merely route to. A manifest whose block cannot be read is a problem, never a silent "no dependencies".
  * 2026-09-16 12:00:00 | maintainer@emeraldcoastsystemsgroup.com   | Check the AUDIT BINDING the installer enforces: audits/<name>.json must exist and its app/version/sourceSha must match the catalog entry. calendar 1.1.0 shipped with its record left at 1.0.0, this gate passed, and EVERY install of that package was refused fail-closed ('audit version does not match catalog version') - green CI while the product could not be installed. The gate now mirrors exactly what scripts/oshal-package-audit.js treats as structural, so drift fails here instead of on an operator's machine.
+ * 2026-11-28 03:32:00 | maintainer@emeraldcoastsystemsgroup.com   | Enforce manifest-to-catalog description parity (AGY-14): parse plain, quoted, folded (>), and literal (|) YAML descriptions with zero dependencies, compare whitespace-normalized text against marketplace.json, and fail closed on drift, missing descriptions, or stale exemptions.
  *
  * Usage: node scripts/check-catalog.mjs
  */
@@ -20,6 +21,87 @@ import { readManifestDependencies, sameDependencies } from './manifest-dependenc
 
 const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CURRENT_SCHEMA = 'https://github.com/emeraldcoastsystemsgroup/oshal/blob/main/docs/adr/085-remote-app-packages-and-registries.md';
+
+/**
+ * Packages temporarily exempt from manifest-to-catalog description parity, each with the reason.
+ * Self-expiring: once an exempt package's descriptions agree, the gate fails until it is removed.
+ */
+export const DESCRIPTION_PARITY_EXEMPT = Object.freeze({
+  'intelligent-career': 'Career package text is owned by the Career lane (out of AGY-13/AGY-14 scope).',
+});
+
+/** Normalize whitespace so folded YAML lines and single-line JSON descriptions compare on text. */
+export function normalizeDescription(value) {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+}
+
+/** Decode a single- or double-quoted YAML scalar, or strip an unquoted trailing comment. */
+function decodeYamlScalar(raw) {
+  const trimmed = raw.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try { return JSON.parse(trimmed); } catch { return null; }
+  }
+  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replace(/''/g, "'");
+  }
+  return trimmed.replace(/\s+#.*$/, '').trim();
+}
+
+/** Read a top-level YAML block scalar (`>` / `>-` / `|` / `|-`) starting after its header line. */
+function readBlockScalar(lines, startIndex) {
+  let indent = null;
+  const body = [];
+  for (let i = startIndex + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^[ \t]*$/.test(line)) { body.push(''); continue; }
+    const lead = line.match(/^[ ]*/)[0].length;
+    if (lead === 0) break;
+    if (indent === null) indent = lead;
+    if (lead < indent) break;
+    body.push(line.slice(indent));
+  }
+  return normalizeDescription(body.join(' '));
+}
+
+/** Read and whitespace-normalize a manifest's top-level `description` scalar without dependencies. */
+export function readManifestDescription(text) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^description:[ \t]*(.*)$/.test(line));
+  if (start === -1) return null;
+  const rest = lines[start].replace(/^description:[ \t]*/, '');
+  if (/^[>|][+-]?\d?(?:[ \t]+#.*)?$/.test(rest.trim())) {
+    const value = readBlockScalar(lines, start);
+    return value || null;
+  }
+  const parts = [rest.trim()];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!/^[ \t]+\S/.test(line)) break;
+    parts.push(line.trim());
+  }
+  const decoded = decodeYamlScalar(parts.filter(Boolean).join(' '));
+  const value = normalizeDescription(decoded);
+  return value || null;
+}
+
+/** Verify a package's manifest description matches its marketplace.json description. */
+function descriptionParityProblems(directory, packageName, manifestText, entry, exempt) {
+  const manifestDesc = readManifestDescription(manifestText);
+  if (!manifestDesc) return [`${directory}/oshal-app.yaml has no top-level description`];
+  const catalogDesc = normalizeDescription(entry.description);
+  if (!catalogDesc) return [`${directory}: marketplace.json entry has no description`];
+  const isExempt = Object.hasOwn(exempt, packageName);
+  if (manifestDesc === catalogDesc) {
+    return isExempt
+      ? [`${directory}: listed in DESCRIPTION_PARITY_EXEMPT but manifest and catalog descriptions now agree; remove the exemption`]
+      : [];
+  }
+  if (isExempt) return [];
+  return [
+    `${directory}: catalog description differs from ${directory}/oshal-app.yaml description `
+    + `(catalog=${JSON.stringify(catalogDesc)}, manifest=${JSON.stringify(manifestDesc)})`,
+  ];
+}
 
 /** Read a top-level one-line YAML scalar without adding a YAML runtime dependency to CI. */
 function scalar(text, key) {
@@ -43,7 +125,10 @@ function mappingScalar(text, mapping, key) {
 }
 
 /** Return every catalog/manifest/generated-document drift without mutating the repository. */
-export function catalogProblems(repositoryRoot = REPOSITORY_ROOT, { checkGeneratedReadme = true } = {}) {
+export function catalogProblems(
+  repositoryRoot = REPOSITORY_ROOT,
+  { checkGeneratedReadme = true, descriptionExempt = DESCRIPTION_PARITY_EXEMPT } = {},
+) {
   const problems = [];
   const marketplacePath = path.join(repositoryRoot, 'marketplace.json');
   const marketplace = JSON.parse(fs.readFileSync(marketplacePath, 'utf8'));
@@ -87,6 +172,8 @@ export function catalogProblems(repositoryRoot = REPOSITORY_ROOT, { checkGenerat
         problems.push(`${directory}: catalog ${key}=${JSON.stringify(entry[key])}, manifest ${key}=${JSON.stringify(manifestValue)}`);
       }
     }
+
+    problems.push(...descriptionParityProblems(directory, packageName, manifestText, entry, descriptionExempt));
 
     const mirrored = readManifestDependencies(manifestText, `${directory}/oshal-app.yaml`);
     if (mirrored.problems.length) problems.push(...mirrored.problems);

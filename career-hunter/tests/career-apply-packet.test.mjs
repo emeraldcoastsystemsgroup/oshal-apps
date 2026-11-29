@@ -15,6 +15,7 @@
  * 10 | maintainer@emeraldcoastsystemsgroup.com | task.assist carries only the switches the kernel acts on (signIn, createAccount, mailCodes): Remember each employer site and Look at the page before moving on are not available yet, so no packet carries them and a request to switch one on is refused. Red before: both rode in every packet as true.
  * 11 | maintainer@emeraldcoastsystemsgroup.com | 1.77.1: Workday's attest.terms rule names Create Account's privacy box (createAccountCheckbox) beside Voluntary Disclosures' terms box.
  * 12 | maintainer@emeraldcoastsystemsgroup.com | 1.77.5: the signature switch's words, off and on, say it also covers an application's signature line that asks for the name and the date, such as an acknowledgment (BrassRing's rules name one); the on sentence is now checked too.
+ * 13 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: withAnswers() leaves out the decline wordings an approval made before 1.80.7 carried in its site's rules (the kernel chose one for every self-identification question the person had not answered), so Fill in several approves such a job again without them before its first start; a task with none keeps its rules object, and its digest. Red on 1.80.5.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -343,3 +344,19 @@ test('a start refused for want of a Job Apply computer fails the ticket; Go on t
   assert.equal(h.port.started.length, startedBefore + 1, 'a second Go on starts nothing more');
   assert.notEqual(again.code, 500);
 });
+
+test('1.80.7: an approval made before 1.80.7 carried the site\'s decline wordings; withAnswers() leaves them out before its first start, and a task with none keeps its rules', () => {
+  const packet = require('../lib/career-apply-packet');
+  const rules = { id: 'lever', version: 1, document: 'docx', steps: {}, press: { open: [], next: [] }, fields: [], groups: [], equivalents: {}, signature: null, upload: { resume: ['Resume/CV'], cover: [] } };
+  const bytes = Buffer.from('%PDF-1.7 sample letter');
+  const task = { postingId: 7, url: 'https://jobs.lever.co/sample7/0b6f2a6e-5d8a-4c55-9a1e-2f0e1c3d4b5a/apply', facts: { 'name.full': 'Ada Q Example', email: 'ada@example.test' },
+    documents: [{ id: 'cover-pdf', name: 'Cover Letter.pdf', type: 'application/pdf', sha256: sha(bytes), base64: bytes.toString('base64') }],
+    roles: [], education: [], answers: [], attest: { terms: false, selfIdSignature: false }, rules };
+  const old = packet.withAnswers({ ...task, rules: { ...rules, decline: ['Prefer not to disclose', "I don't wish to answer"] } }, { answers: [], recordAnswers: [] });
+  assert.equal('decline' in old.task.rules, false, 'the kernel chose a site\'s decline option for every self-identification question nobody answered');
+  const none = packet.withAnswers(task, { answers: [], recordAnswers: [] });
+  assert.equal(none.task.rules, rules, 'a task whose rules hold none keeps them as approved, so its digest does not change');
+  assert.deepEqual(old.task.rules, rules);
+  assert.equal(old.packetDigest, none.packetDigest, 'the older approval is approved again as one made without them');
+});
+

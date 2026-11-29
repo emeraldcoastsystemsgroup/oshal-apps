@@ -14,6 +14,7 @@
 # CHANGE LOG: 14 | maintainer@emeraldcoastsystemsgroup.com | 1.5.0: register home-summary-live (Home and the agenda read Google Calendar live, combined with the events added in Open Swarm, under a read-only admission; the saved copy only when Google did not answer). The kernel-egress case now proves the live summary read instead of connected-not-synced, and the audience-view and design-standard cases follow the live summary.
 # CHANGE LOG: 15 | maintainer@emeraldcoastsystemsgroup.com | The design-standard case picks its days for the moment it runs: it added its event on the 15th, which Added in Open Swarm (events from today in UTC) no longer lists from the 16th, so it failed from the 16th to the end of every month. Its new expectation names the fixed-moment proof.
 # CHANGE LOG: 16 | maintainer@emeraldcoastsystemsgroup.com | The compact Chromium case reads the grid's month in the browser's zone: it took the month from the test process's own zone (UTC on the gate host), a month ahead of the grid from 00:00Z to 06:00Z on the 1st, so it failed then every month. Its new expectation names the month-boundary proof.
+# CHANGE LOG: 17 | maintainer@emeraldcoastsystemsgroup.com | Name Tier-B API tool calendar-briefs on its backing GET /api/calendar/meeting-briefs case meeting-brief-agent (AGY-24).
 version: 1
 cases:
   - id: home-summary-live
@@ -119,12 +120,12 @@ cases:
     installation: never
   - id: meeting-brief-agent
     name: Consent before reading, delivery parity, and the ambient consent gates
-    purpose: Drive the compiled collector, surface read and real briefing service over synthetic SQL and loopback HTTP.
+    purpose: Drive the compiled collector, calendar-briefs surface read (GET /api/calendar/meeting-briefs) and real briefing service over synthetic SQL and loopback HTTP.
     level: integration
     runner: { kind: node-test, scope: package, files: [tests/meeting-briefs.core.test.js] }
     expected:
       - An owner who never enabled this source has nothing of theirs read, delivered or stored.
-      - The stored brief carries the exact bytes delivered, and the surface returns those bytes.
+      - The stored brief carries the exact bytes delivered, and the calendar-briefs surface route returns those bytes.
       - With ambient capture off the transcript and review tables are never read.
       - A voice that declined, was never asked, is a minor, or is unattributed is never cited.
       - Neither the query, the delivered notification nor the stored row carries the recorded words.

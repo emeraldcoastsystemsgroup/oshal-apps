@@ -1,4 +1,5 @@
 # CHANGE LOG
+# 8 | maintainer@emeraldcoastsystemsgroup.com | A résumé the packet writer refuses because it does not match the person's record (role_truth.RecordMismatch) ends the preparation with its own reason, resume_record_mismatch, in place of preparation_failed, and the problems are in the engine's log.
 # 7 | maintainer@emeraldcoastsystemsgroup.com | 1.66.0 (Roger, 2026-11-15: "make the user get the position details and paste them before generating the resume"): a preparation may carry the description the person pasted from the posting. It is kept as their own copy of this listing before scoring (job_context.remember_pasted), the nightly "details needed" mark is cleared, and scoring and generation read it like an employer's text. Text outside 200 to 20,000 characters is refused as pasted_details_invalid before any model call.
 # 6 | maintainer@emeraldcoastsystemsgroup.com | Resolve explicit additional experience revisions before scoring or generation and retain per-job selection receipts.
 # 5 | maintainer@emeraldcoastsystemsgroup.com | Explain unavailable or changed scoring configuration through bounded terminal receipts without replacing existing fits.
@@ -13,7 +14,7 @@ import json
 import os
 import re
 import uuid
-from . import config, db, profile, score, generate, render, job_context, enrich, experience_bank
+from . import config, db, profile, score, generate, render, job_context, enrich, experience_bank, role_truth
 
 
 def _state():
@@ -44,6 +45,25 @@ def _receipt(posting_id, **patch):
     finally:
         temporary.unlink(missing_ok=True)
     return state['jobs'][key]
+
+
+# The reasons a preparation receipt names; any other failure is preparation_failed.
+_REASONS = ('resume_required', 'posting_not_found', 'score_unavailable', 'already_submitted', 'renderer_unavailable',
+            'job_details_unavailable', 'profile_too_large_for_scoring', 'job_context_too_large', 'job_context_unavailable',
+            'job_context_limit_reached', 'model_identity_unavailable', 'model_identity_mismatch',
+            'experience_selection_invalid', 'experience_selection_changed', 'experience_unavailable',
+            'pasted_details_invalid', 'resume_record_mismatch')
+
+
+def failure_reason(error) -> str:
+    """@description The reason a failed preparation's receipt names: the worker's model-identity refusals, the packet
+    writer's refusal of a résumé that does not match the record (role_truth.RecordMismatch), a named refusal raised with
+    its code, else preparation_failed. @param error - The exception. @returns The reason code."""
+    if isinstance(error, enrich.CareerWorkerUnavailable) and error.reason in ('model-identity-unavailable', 'model-identity-mismatch'):
+        failure = error.reason.replace('-', '_')
+    else:
+        failure = error.reason if isinstance(error, role_truth.RecordMismatch) else str(error)
+    return failure if failure in _REASONS else 'preparation_failed'
 
 
 def prepare_job(posting_id: int, documents=True, include_oshal=False, request_id='', guidance='', experience_ids=None, experience_revision='', pasted_description=''):
@@ -92,8 +112,6 @@ def prepare_job(posting_id: int, documents=True, include_oshal=False, request_id
         _receipt(posting_id, phase=phase, completedAt=now(), error=None)
         return {'ok':True,'postingId':posting_id,'phase':phase,'fitScore':int(fit)}
     except Exception as error:
-        failure = (error.reason.replace('-', '_') if isinstance(error, enrich.CareerWorkerUnavailable)
-                   and error.reason in ('model-identity-unavailable', 'model-identity-mismatch') else str(error))
-        reason = failure if failure in ('resume_required','posting_not_found','score_unavailable','already_submitted','renderer_unavailable','job_details_unavailable','profile_too_large_for_scoring','job_context_too_large','job_context_unavailable','job_context_limit_reached','model_identity_unavailable','model_identity_mismatch','experience_selection_invalid','experience_selection_changed','experience_unavailable','pasted_details_invalid') else 'preparation_failed'
+        reason = failure_reason(error)
         _receipt(posting_id, requestId=request_id, phase='failed', completedAt=now(), error=reason)
         return {'ok':False,'postingId':posting_id,'phase':'failed','error':reason}

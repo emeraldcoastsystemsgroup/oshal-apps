@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | The smart build (design apply-smart-design-2026-11-26, section 2.4 and guard I3): the lookup of one verification code in the person's own mailbox, POST /apply-code, over a made-up person's real store and Career's real routes, against a stand-in Gmail behind the injected fetcher (never a real mailbox). Proved: it makes only the listed Gmail GETs (profile, one list, at most three messages in full) and requires nothing that could ask a model; the list query is bounded by the moment the code was asked for and by the approved senders, and Career checks each message's time and sender domain again itself (a subdomain is the sender, a name that only ends the same is not, a message from before is not used, and a request cannot name senders or reach before the approval); the code is taken by the two closed patterns and an ordinary word is never one; two different codes are ambiguous; a mailbox that is not the application's email, a refused or unreachable mailbox are unavailable; with the switch off, for a run that is not his, not being filled in or of another attempt, nothing is read; the code is in no log line; and the route answers only the kernel's own run, never a browser.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27): Greenhouse's security code came from no-reply@us.greenhouse-mail.io. On a Greenhouse job the lookup takes that message, because the packet's senders now name greenhouse-mail.io beside greenhouse.io; the 1.79.0 packet named greenhouse.io alone, and the lookup answered none. The message's body here is a stand-in: Greenhouse's own words were not seen.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -201,4 +202,21 @@ test('the route answers only the kernel’s own run: a browser is refused before
     assert.equal(answered.headers.get('cache-control'), 'private, no-store');
     assert.deepEqual(await answered.json(), { status: 'found', code: CODE, from: SITE, at, messageId: 'a' }, 'the closed answer the kernel checks');
   } finally { globalThis.fetch = real; }
+});
+
+test('a Greenhouse security code from us.greenhouse-mail.io is taken on a Greenhouse job, whose senders name that domain', async () => {
+  const sub = 'gail-greenhouse-code', gail = h.person(sub, { url: 'https://job-boards.greenhouse.io/chainguard/jobs/4723566006' });
+  const review = await h.call('GET', '/apply-review/7', null, sub);
+  const approved = await h.call('POST', '/apply-runs', { postingId: 7, packetDigest: review.body.packetDigest, approved: true }, sub);
+  const id = approved.body.run.id;
+  assert.equal((await h.call('POST', `/apply-runs/${id}/bind`, {}, sub)).code, 200);
+  assert.equal((await h.call('POST', `/apply-runs/${id}/start`, {}, sub)).code, 200);
+  const run = { ...gail, sub, id, approvedAt: Date.parse(runs.get(gail.dir, id).approvedAt) };
+  const since = run.approvedAt + 1000, at = since + 20000, sender = 'Greenhouse <no-reply@us.greenhouse-mail.io>';
+  const mail = [message('m-gh', at, sender, 'Security code for your application to Chainguard',
+    'Copy and paste this code into the security code field on your application:\n\nX7K2M9PQ\n')];
+  const answer = await codes.lookup(run.dir, ask(run, since), { fetcher: gmail('dana@example.test', mail).fetcher });
+  // The 1.79.0 packet named only greenhouse.io, so this message was never taken and the lookup answered none.
+  assert.deepEqual(answer, { status: 'found', code: 'X7K2M9PQ', from: 'no-reply@us.greenhouse-mail.io', at, messageId: 'm-gh' });
+  assert.deepEqual(runs.snapshot(run.dir, id, 1).task.assist.mailCodes.senders, ['greenhouse.io', 'greenhouse-mail.io']);
 });

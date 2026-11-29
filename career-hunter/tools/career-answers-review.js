@@ -1,5 +1,8 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (the owner, 2026-11-27: "i would like to review them for now.. so when we have those there will need to have an approval page or on the review page or something .. make it nice"). The page (tools/career-answers-review.html): it reads GET /answers-to-review and draws it at once, then reads the person's waiting question cards from the kernel in their own session (GET /api/apply/cards, Career's only) and hands them to POST /answers-to-review/refresh, which learns them and asks Career's specialist for the drafts still missing; while a draft is being written it reads again every few seconds, never redrawing a card the person is typing in. A written question shows Career's draft read-only with the roles it drew on: Approve sends it as it is, Edit then Approve opens it for editing, Write my own empties the box (Use Career's draft brings it back), Skip sets it aside. A plain question and a check take the person's own answer (the employer's choices when it listed them). Approve (POST /answers-to-review/approve) is a change the page's door keeps while Career is busy; its answer says which jobs went back in Fill in several, which could not and why, and names the cards still waiting on the person's computer, which the page answers in their own session (POST /api/apply/cards/:id/answer, the card's own option for these words or the words, never Keep: Career kept it), then moves the fill-in queue on. Answered automatically has Change answer; Skipped has Review again. Shared with My jobs and the job page: read(), count() (the stage row's badge and Didn't go through's entry) and note(host, postingId), the job page's line when that job waits on a question.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.1: Answered automatically also lists what the person's record and Saved answers answered (how: record), with a line saying where it came from and, when the jobs' answers differ, each job's own. Change answer offers the employer's own choices when it listed them (Approve sends the choice exactly as the employer wrote it), else the box. The cards such a refresh says back are given in the person's own session as an approval's are.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27: Greenhouse emailed a security code after Career's Submit): the person's waiting code cards (a card whose `ask.code` is true, raised by the kernel's run when it could not read the code from his mail) are shown under Codes a site sent you with the kernel's own words and a one-line box (the browser may fill it from a message); Enter code sends the code to that card's own route in the person's own session with keep false, says the kernel's own sentence, and keeps nothing. A code card is never handed to Career's refresh, so no code card is ever learned as a question or kept as an answer. The page reads the cards again every few seconds while it is open, so a card raised after it opened shows, never redrawing one the person is typing in.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: an answer from the record that says where it came from (why: a pay answer names the range the employer lists and how Career chose its figure) shows those words under the answer, and under each job's answer when the jobs' answers differ, before the line that says Change answer gives the person's own words; for a pay question (perJob) that line says the person's words go to these jobs only, as a pay answer does since 1.80.7.
  */
 (()=>{'use strict';
  const API='/api/career-hunter',PAGE=API+'/answers-to-review-ui',FRESH_MS=3000,POLL_MS=4000,SLOW_MS=20000,FAST_FOR_MS=3*60*1000,ASK_EVERY_MS=60000,MAX=2000;
@@ -54,7 +57,9 @@
   const response=await fetch('/api/apply/cards/'+encodeURIComponent(card.id)+'/answer',{method:'POST',headers:{'Content-Type':'application/json','X-OSHAL-Apply-Card':'1'},body:JSON.stringify(body),cache:'no-store'});
   return response.ok;
  }
- window.CareerAnswersReview={PAGE,read,count,note,kernelCards,answerCard};
+ /** @description Whether a card asks for a code a site sent (the kernel's code card): never a question to learn or keep. */
+ const isCode=card=>card?.ask?.code===true;
+ window.CareerAnswersReview={PAGE,read,count,note,kernelCards,answerCard,isCode};
 
  const root=document.getElementById('answersReview');
  if(!root){
@@ -63,8 +68,38 @@
   return;
  }
  // ── The page ──────────────────────────────────────────────────────────────────────────────────────────────────────
- const $=id=>document.getElementById(id),modes=new Map(),typed=new Map(),done=new Map();
- let data=null,cards=[],pressing=false,timer=null,startedAt=Date.now(),askedAt=0;
+ const $=id=>document.getElementById(id),modes=new Map(),typed=new Map(),done=new Map(),CODE_POLL_MS=6000;
+ let data=null,cards=[],codes=[],pressing=false,timer=null,startedAt=Date.now(),askedAt=0;
+ /** @description One code card: the kernel's own words, a one-line box and Enter code. */
+ function codeMarkup(card){
+  const id='ar-code-'+String(card.id).slice(-12),lead=card.ask.lead?`<p class="ar-tags"><span class="ar-kind" data-kind="code">${esc(card.ask.lead)}</span></p>`:'';
+  return `<article class="ar-card" data-ar-code="${esc(card.id)}" aria-labelledby="${id}-q">${lead}<h3 class="ar-q" id="${id}-q">${esc(card.ask.question)}</h3>`
+   +`<div class="ar-box"><label for="${id}">The code</label><input id="${id}" type="text" autocomplete="one-time-code" spellcheck="false" maxlength="32" data-ar-code-box></div>`
+   +'<p class="ar-note">Career types it in for you once and keeps no code.</p><div class="ar-actions"><button type="button" class="ck-primary" data-ar-code-act>Enter code</button></div><p class="ar-said" role="status"></p></article>';
+ }
+ /** @description The code cards as they wait now; a card the person is typing in, or one just answered, stays as it is. */
+ function drawCodes(){
+  const host=$('codes'),keep=new Map([...host.querySelectorAll('[data-ar-code]')].map(element=>[element.dataset.arCode,element]));
+  const busy=element=>Boolean(element)&&(element.hasAttribute('data-done')||element.contains(document.activeElement)||Boolean(element.querySelector('[data-ar-code-box]')?.value));
+  const ids=[...new Set([...codes.map(card=>card.id),...[...keep.keys()].filter(id=>busy(keep.get(id)))])];
+  host.replaceChildren(...ids.map(id=>{
+   if(busy(keep.get(id)))return keep.get(id);
+   const holder=document.createElement('div');holder.innerHTML=codeMarkup(codes.find(card=>card.id===id));return holder.firstElementChild;
+  }));
+  $('codeSection').hidden=!ids.length;
+ }
+ /** @description Give a code card the code typed in its box, in the person's own session, never kept. */
+ async function sendCode(element){
+  const box=element.querySelector('[data-ar-code-box]'),said=element.querySelector('.ar-said'),code=box.value.trim();
+  if(!code){said.textContent='Type the code first.';box.focus();return;}
+  const response=await fetch('/api/apply/cards/'+encodeURIComponent(element.dataset.arCode)+'/answer',{method:'POST',headers:{'Content-Type':'application/json','X-OSHAL-Apply-Card':'1'},body:JSON.stringify({answer:code,keep:false}),cache:'no-store'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){said.textContent=result.detail||result.error||'The code was not taken (HTTP '+response.status+').';said.setAttribute('data-bad','');return;}
+  element.setAttribute('data-done','');box.value='';box.disabled=true;element.querySelector('[data-ar-code-act]')?.remove();
+  said.removeAttribute('data-bad');said.textContent=result.result?.said||'Career enters it in the Chrome window it opened.';
+ }
+ /** @description The person's waiting cards: code cards to this page's own section, the questions to Career. */
+ async function readCards(){const all=await kernelCards();codes=all.filter(isCode);drawCodes();return all.filter(card=>!isCode(card));}
  const say=(text,bad=false)=>{$('status').textContent=text;$('status').toggleAttribute('data-bad',bad);};
  const BUTTONS={approve:['Approve','ck-primary'],edit:['Edit then Approve','ck-btn'],own:['Write my own','ck-btn'],skip:['Skip','ck-tertiary'],
   'approve-edit':['Approve','ck-primary'],'approve-own':['Approve my answer','ck-primary'],'use-draft':['Use Career’s draft','ck-btn'],cancel:['Cancel','ck-tertiary'],
@@ -74,9 +109,12 @@
  function jobsMarkup(question){
   return `<ul class="ar-jobs" aria-label="Jobs waiting on this question">${(question.jobs||[]).map(job=>`<li><a href="${esc(job.href)}" data-career-tool="career-submissions"><b>${esc(job.company||'Employer')}</b> <span>· ${esc(job.title||'Job')}</span>${job.live?' <span class="ar-live">On your computer now</span>':''}</a></li>`).join('')}</ul>`;
  }
- function tags(question){
-  const kind=question.kind==='written'?'Written question':question.kind==='check'?'A check that you are a person':'Only you can answer',n=(question.jobs||[]).length;
-  return `<p class="ar-tags"><span class="ar-kind" data-kind="${esc(question.kind)}">${kind}</span>${n?`<span>${plural(n,'job waits','jobs wait')} on it</span>`:''}</p>`;
+ /** @description What a card is and how many jobs it is for: an answer Career gave from the record says so, never "Only you can answer". */
+ function tags(question,section){
+  const record=section==='automatic'&&question.answer?.how==='record',n=(question.jobs||[]).length;
+  const kind=record?(question.answer.source==='saved'?'From your Saved answers':'From your record'):question.kind==='written'?'Written question':question.kind==='check'?'A check that you are a person':'Only you can answer';
+  const count=!n?'':section==='automatic'?`<span>For ${plural(n,'job','jobs')}</span>`:`<span>${plural(n,'job waits','jobs wait')} on it</span>`;
+  return `<p class="ar-tags"><span class="ar-kind" data-kind="${esc(record?'record':question.kind)}">${kind}</span>${count}</p>`;
  }
  const drawnFrom=roles=>roles?.length?`<p class="ar-from" data-ar-from>Drawn from: ${roles.map(role=>`<b>${esc([role.title,role.org].filter(Boolean).join(' at '))}</b>`).join('; ')}</p>`:'';
  function box(question,label,text,readonly,rows=5){
@@ -92,17 +130,37 @@
   return box(question,mode==='edit'?'Edit Career’s draft':'Career’s draft',text,mode==='view')+drawnFrom(draft.roles)
    +'<p class="ar-note">Career wrote this from your record. Approve it only if every word of it is true.</p>'+(mode==='edit'?actions(['approve-edit','cancel']):actions(['approve','edit','own','skip']));
  }
+ /** @description The employer's own choices for a question, the chosen one ticked. */
+ function choices(question,chosen){
+  const id=fieldId(question);
+  return `<fieldset class="ar-choices"><legend>Your answer</legend>${(question.options||[]).map(option=>`<label class="ar-choice"><input type="radio" name="${id}" value="${esc(option)}"${chosen===option?' checked':''}><span>${esc(option)}</span></label>`).join('')}</fieldset>`;
+ }
  function plainBody(question){
-  const id=fieldId(question),options=question.options||[],chosen=typed.get(question.key)||'';
-  const input=options.length?`<fieldset class="ar-choices"><legend>Your answer</legend>${options.map(option=>`<label class="ar-choice"><input type="radio" name="${id}" value="${esc(option)}"${chosen===option?' checked':''}><span>${esc(option)}</span></label>`).join('')}</fieldset>`
-   :box(question,'Your answer',chosen,false,2);
+  const options=question.options||[],chosen=typed.get(question.key)||'';
+  const input=options.length?choices(question,chosen):box(question,'Your answer',chosen,false,2);
   const words=question.kind==='check'?'This checks that you are a person, so Career never answers it and keeps no answer: Approve gives yours to a form waiting on it now, and the other jobs ask you again.'
    :'Career keeps your answer in Saved answers and gives it to every form that asks this.';
   return input+`<p class="ar-note">${words}</p>`+actions(['approve-plain','skip']);
  }
+ const SOURCE={record:'Career answered this from your record. Change it and Career gives your words to every form that asks this.',
+  saved:'Career answered this from your Saved answers. Change it and Career gives your words to every form that asks this.',
+  // A pay answer is each job's own (1.80.7): changed, it goes to the jobs listed here only.
+  recordJobs:'Career answered this from your record. Change it and Career gives your words to these jobs only.',
+  savedJobs:'Career answered this from your Saved answers. Change it and Career gives your words to these jobs only.'};
+ const jobName=(question,id)=>{const job=(question.jobs||[]).find(one=>Number(one.postingId)===Number(id));return job?`${job.company||'Employer'} · ${job.title||'Job'}`:'Job '+id;};
+ /** @description An answer given without the person: each job's own when they differ; where it came from; Change answer (the employer's choices when it listed them). */
  function autoBody(question){
-  if(modes.get(question.key)==='change')return box(question,'Change the answer',typed.has(question.key)?typed.get(question.key):question.answer.value,false)+actions(['approve-change','cancel']);
-  return `<p class="ar-answer" data-ar-used>${esc(question.answer.value)}</p>`+drawnFrom(question.answer.roles)+actions(['change']);
+  const answer=question.answer||{},chosen=typed.has(question.key)?typed.get(question.key):answer.value;
+  if(modes.get(question.key)==='change')return ((question.options||[]).length?choices(question,chosen):box(question,'Change the answer',chosen,false))+actions(['approve-change','cancel']);
+  const each=Array.isArray(answer.each)&&answer.each.length>1;
+  const said=why=>why?`<span class="ar-why-from" data-ar-why-from>${esc(why)}</span>`:'';
+  const shown=each?`<ul class="ar-each" data-ar-used>${answer.each.map(one=>`<li><span>${esc(jobName(question,one.postingId))}</span> <b>${esc(one.value)}</b>${one.why?' '+said(one.why):''}</li>`).join('')}</ul>`
+   :`<p class="ar-answer" data-ar-used>${esc(answer.value)}</p>`;
+  // A rule that says where its answer came from (a pay answer: which employer's range) is shown in its own words.
+  const own=answer.how==='record'&&!each&&answer.why?`<p class="ar-note" data-ar-why-from>${esc(answer.why)}</p>`:'';
+  const note=question.perJob?(answer.source==='saved'?SOURCE.savedJobs:SOURCE.recordJobs):SOURCE[answer.source]||SOURCE.record;
+  const from=answer.how==='record'?own+`<p class="ar-note" data-ar-source>${note}</p>`:drawnFrom(answer.roles);
+  return shown+from+actions(['change']);
  }
  /** @description What the card of an approved answer says: what was kept, which jobs went back, which could not and why. */
  function doneBody(question,result){
@@ -116,7 +174,7 @@
  function card(question,section){
   const body=done.has(question.key)?doneBody(question,done.get(question.key)):section==='automatic'?autoBody(question):question.kind==='written'?writtenBody(question):plainBody(question);
   return `<article class="ar-card" data-ar="${esc(question.key)}" data-ar-kind="${esc(question.kind)}" data-ar-section="${section}" aria-labelledby="${fieldId(question)}-q">`
-   +tags(question)+`<h3 class="ar-q" id="${fieldId(question)}-q">${esc(question.text)}</h3>`+jobsMarkup(question)+body+'<p class="ar-said" role="status"></p></article>';
+   +tags(question,section)+`<h3 class="ar-q" id="${fieldId(question)}-q">${esc(question.text)}</h3>`+jobsMarkup(question)+body+'<p class="ar-said" role="status"></p></article>';
  }
  const find=key=>[...(data?.written||[]),...(data?.plain||[]),...(data?.automatic||[]),...(data?.skipped||[])].find(question=>question.key===key)||done.get(key)?.question;
  /** @description Whether a card holds something the person is doing (typing, editing) that a redraw would lose. */
@@ -157,16 +215,18 @@
  }
  /** Hand Career the waiting cards and learn what waits; a refusal while Career is busy leaves the list as read. */
  async function refresh(){
-  askedAt=Date.now();cards=await kernelCards();
+  askedAt=Date.now();cards=await readCards();
   const response=await fetch(API+'/answers-to-review/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cards}),cache:'no-store',careerBatch:true});
   if(!response.ok)return;
   data=await response.json();last={at:Date.now(),data};draw();
   if(data.answerCards?.length)await giveCards(data.answerCards);
+  // Jobs the record settled went back in Fill in several: move the queue on, as an approval here does.
+  if(data.back?.length)void fetch(API+'/apply-batch/advance',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store',careerBatch:true}).catch(()=>{});
  }
  /** Answer the cards still waiting with the approved words, in the person's own session. @returns {Promise<number>} How many took it. */
  async function giveCards(list){
   let given=0;if(!list?.length)return 0;
-  if(list.some(item=>!cards.some(one=>one.id===item.card)))cards=await kernelCards();
+  if(list.some(item=>!cards.some(one=>one.id===item.card)))cards=await readCards();
   for(const item of list){const found=cards.find(one=>one.id===item.card);try{if(found&&await answerCard(found,item.value))given+=1;}catch(error){console.warn('career: card not answered',error.message);}}
   return given;
  }
@@ -213,6 +273,12 @@
   const counter=element.querySelector('[data-ar-count]');if(counter&&event.target.matches('[data-ar-text]'))counter.textContent=event.target.value.length.toLocaleString()+' / 2,000';
  });
  root.addEventListener('click',event=>{
+  const entered=event.target.closest('button[data-ar-code-act]');
+  if(entered){
+   const element=entered.closest('[data-ar-code]');entered.disabled=true;
+   void sendCode(element).catch(error=>{const said=element.querySelector('.ar-said');said.textContent=error.message;said.setAttribute('data-bad','');}).finally(()=>{entered.disabled=false;});
+   return;
+  }
   const button=event.target.closest('button[data-ar-act]');if(!button||pressing)return;
   const element=button.closest('[data-ar]');if(!element)return;
   pressing=true;
@@ -225,6 +291,8 @@
   try{data=await read({fresh:true});draw();}catch(error){say(error.message,true);}
   try{await refresh();}catch(error){console.warn('career: answers to review not refreshed',error.message);}
   later();
+  // A code card can be raised while the page is open: read the cards again now and then, while it is showing.
+  setInterval(()=>{if(document.visibilityState==='visible')void readCards().catch(()=>{});},CODE_POLL_MS);
  }
  void boot();
 })();
