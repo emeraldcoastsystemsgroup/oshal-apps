@@ -3,6 +3,8 @@
  * -----------------------------------------------------------------------------
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
+ * 13 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12: `job(sub, id, {description})` gives a made-up job's posting its text in the corpus (postings_corpus.description, HTML or plain), so Answers to review can be proved showing the posting's own words; without it the job is exactly as before.
+ * 12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.11: applyHarness({root}) serves the routes over a store root a case already made (a copy of another harness's root, as the kernel copies a person's store into each new generation) instead of a fresh one, so a restart can be proved over the same files with new module instances; without it the harness is exactly as before.
  * 11 | maintainer@emeraldcoastsystemsgroup.com | Documents revision 2: each made-up packet's application.json also records documents_revision (the engine's DOCUMENTS_REVISION, engine/jobhunter/documents_revision.py), as generation writes it since 1.78.0, so Fill in several finds these packets written under the current revision once the revision has moved; a case can still make one older.
  * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0: the engine's background start (runCareerCliAsync) is stood in too: it starts nothing unless a case sets `engineAsync` ({sub, args, extra, dir, paths} -> the start's answer), so a route that asks for a background run (Answers to review's drafts) is proved without the engine's model path; every start is recorded in `asyncCalls`.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Lane CAREER-LOCATION: `person(sub, {locations})` gives some of the made-up person's jobs a location (role id to location) on the record and in the packet's profile snapshot, as Work history saves them before the job's documents are made; without it the person is exactly as before.
@@ -93,10 +95,11 @@ export function kernel() {
 
 /**
  * @description The harness: a disposable store root, the real route module over HTTP, and people in it.
+ * @param {{root?:string}} [options] A store root a case already made, served instead of a fresh one (removed on stop too).
  * @returns {Promise<object>} person, call, raw, kernel, input, stop and the store root.
  */
-export async function applyHarness() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'career-apply-')), previous = process.env.JOBHUNTER_STORE_ROOT;
+export async function applyHarness({ root: given } = {}) {
+  const root = given || fs.mkdtempSync(path.join(os.tmpdir(), 'career-apply-')), previous = process.env.JOBHUNTER_STORE_ROOT;
   process.env.JOBHUNTER_STORE_ROOT = root;
   const mapping = loadMapping(), engineCalls = [], asyncCalls = [];
   const runEngine = async (_pool, sub, args, extra = {}) => {
@@ -167,12 +170,12 @@ function person(modules, sub, { url = WORKDAY, word = WORD, executive = null, co
  * @description Another prepared job for a made-up person already made by person(): its own company and posting in the
  * corpus, its packet folder (both PDFs and the parse résumé), its row and its preparation receipt, stored as job 7 is.
  * @param {object} modules The loaded modules. @param {string} sub The person. @param {number} id The posting.
- * @param {{company?:string,title?:string,url?:string}} [options] @returns {{id:number,folder:string}}
+ * @param {{company?:string,title?:string,url?:string,description?:string}} [options] The posting's text, when a case gives one. @returns {{id:number,folder:string}}
  */
-function addJob(modules, sub, id, { company = 'Sample Company ' + id, title = 'Office Manager', url = `https://example${id}.wd1.myworkdayjobs.com/en-US/External/job/Office-Manager_R${id}` } = {}) {
+function addJob(modules, sub, id, { company = 'Sample Company ' + id, title = 'Office Manager', url = `https://example${id}.wd1.myworkdayjobs.com/en-US/External/job/Office-Manager_R${id}`, description = null } = {}) {
   const paths = modules.store.userPaths(sub), dir = paths.userDir, corpus = new Database(paths.corpusDb);
   corpus.prepare('INSERT OR REPLACE INTO companies(id,name)VALUES(?,?)').run(id + 100, company);
-  corpus.prepare('INSERT OR REPLACE INTO postings_corpus(id,company_id,ats_job_id,title,url,active)VALUES(?,?,?,?,?,1)').run(id, id + 100, 'fiction-' + id, title, url); corpus.close();
+  corpus.prepare('INSERT OR REPLACE INTO postings_corpus(id,company_id,ats_job_id,title,url,description,active)VALUES(?,?,?,?,?,?,1)').run(id, id + 100, 'fiction-' + id, title, url, description); corpus.close();
   const folder = path.join(dir, 'applications', company.replace(/\W+/g, '_') + '__' + id); fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'application.json'), JSON.stringify({ posting_id: id, career_version: CAREER_VERSION, documents_revision: DOCUMENTS_REVISION, company, title, template_family: 'Professional',
     generated: { resume: resume(), cover: { greeting: 'Dear team,', paragraphs: ['I run offices well.'], closing: 'Sincerely,' } }, profile_snapshot: { profile: record().profile, roles: record().roles } }, null, 2));

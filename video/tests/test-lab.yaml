@@ -28,6 +28,7 @@
 # 27 | maintainer@emeraldcoastsystemsgroup.com | Check the final decoded punctuation glyph after a Unicode title, in addition to safe bounds.
 # 28 | maintainer@emeraldcoastsystemsgroup.com | Update editor-live-acceptance and editor-acceptance-loopback for native oshal video.editor chunked media uploads, native artifact download, and native test slot invocation, and bump install pin to video 1.14.9.
 # 29 | maintainer@emeraldcoastsystemsgroup.com | Register video-editing-contract, video-list-projects, video-list-renders, video-render-status, video-cancel-render, and video-import-motion-render on editor-postgres, editor-export-postgres, and editor-motion-lineage.
+# 30 | maintainer@emeraldcoastsystemsgroup.com | Register existing season, brand, failure, show and real-media RP suites plus independent uploaded-speech caption acceptance; quarantine the demonstrated word mismatch.
 version: 1
 cases:
   - id: package-readiness
@@ -800,4 +801,150 @@ cases:
     limits:
       timeoutMs: 180000
       maxMemoryMb: 1024
+    installation: never
+  - id: season-surface-unit
+    name: Season states and permission failures
+    purpose: Exercise existing source season-view guards and response handling with named route, DOM and SQL seams;
+      no actual render worker or native account.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+      - tests/video-season-surface.test.js
+    expected:
+    - Ordered multi-episode artifacts and distinct stitching, Drive, node-only and absent-season states are exposed.
+    - Permission and connection errors remain failures; anonymous callers do not read; legacy columns degrade narrowly.
+    prerequisites:
+    - runner:node
+    sideEffects: none
+    isolation:
+      mode: disposable
+    limits:
+      timeoutMs: 15000
+      maxMemoryMb: 512
+    installation: never
+  - id: brand-kit-surface
+    name: Create kit actions in Video
+    purpose: Exercise existing source brand-kit controls with a named Create/readiness fixture.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+      - tests/video-brand.test.js
+    expected:
+    - Both existing fields offer the authorized Create kit action.
+    - Unavailable access hides the control; applying colors once stays bounded.
+    prerequisites:
+    - runner:node
+    sideEffects: none
+    isolation:
+      mode: disposable
+    limits:
+      timeoutMs: 15000
+      maxMemoryMb: 512
+    installation: never
+  - id: storyboard-failure-guidance
+    name: Storyboard failures keep their reason and next action
+    purpose: Exercise existing storyboard failure messages with named route and response seams.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+      - tests/storyboard-error.test.js
+    expected:
+    - Timeout and unreadable or failed responses retain the reason, status and a usable next action.
+    prerequisites:
+    - runner:node
+    sideEffects: none
+    isolation:
+      mode: disposable
+    limits:
+      timeoutMs: 15000
+      maxMemoryMb: 512
+    installation: never
+  - id: show-library
+    name: Show catalog and cast contracts
+    purpose: Exercise the existing package show library and pump metadata; no production series or generation.
+    level: unit
+    runner:
+      kind: node-test
+      scope: package
+      files:
+      - tests/show-library.test.js
+    expected:
+    - Show discovery and complete pump metadata retain unambiguous cast and prop identities.
+    prerequisites:
+    - runner:node
+    sideEffects: none
+    isolation:
+      mode: disposable
+    limits:
+      timeoutMs: 15000
+      maxMemoryMb: 512
+    installation: never
+  - id: editor-rp-enhancements
+    name: Real speech activity, audio processing and editor effects
+    purpose: Run the existing RP suite through real FFmpeg/flite, source HTTP and enforcing disposable owner-RLS PostgreSQL,
+      and Chromium. Named identity/logger seams remain. 1080p60 bytes are rendered; 4K is compiled and asserted only.
+      Activity cues do not prove transcription.
+    level: integration
+    runner:
+      kind: node-test
+      scope: package
+      files:
+      - tests/video-rp-enhancements.test.mjs
+    expected:
+    - Actual speech and silence drive bounded activity cues; actual audio filters change decoded PCM.
+    - The editor controls appear in Chromium and an actual 1080p60 export opens with ffprobe.
+    - 4K compilation is checked without claiming a decoded 4K render or correct spoken caption words.
+    prerequisites:
+    - runner:node
+    - runtime:canonical-store-toolchain
+    - runtime:ffmpeg-flite
+    - runtime:ffprobe
+    - browser:chromium
+    - service:postgres-disposable-35689-or-owned-postgres-container
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Close only owned HTTP/browser resources and remove unique media directories; drop the unique database
+        and role or stop the owned test container. Never use deployment PostgreSQL.
+    limits:
+      timeoutMs: 180000
+      maxMemoryMb: 1536
+    installation: never
+  - id: caption-transcription-acceptance
+    name: Unknown uploaded speech becomes the spoken caption words
+    purpose: Run node video/tests/caption-transcription-acceptance.mjs --execute with pinned toolchain dependencies
+      and disposable PostgreSQL. Real generated speech is uploaded without transcript sidecars or the in-app TTS cache
+      under unrelated names. OSHAL_VIDEO_CAPTION_ACCEPTANCE_OUTPUT optionally retains unique proof. Known output failure
+      is quarantined in BACKLOG.md MEDIA-VIDEO-CAPTIONS-001.
+    level: integration
+    runner:
+      kind: external
+      scope: package
+      files:
+      - tests/caption-transcription-acceptance.mjs
+    expected:
+    - Both different uploaded spoken sentences yield their expected words in bounded integer-frame cues.
+    - Silent input yields no cues; the actual returned captions save and reopen unchanged; another owner cannot caption
+      the media.
+    - Failure stays nonzero with actual cue text and independent decoded speech/silence controls.
+    prerequisites:
+    - runner:node
+    - runtime:canonical-store-toolchain
+    - runtime:ffmpeg-flite
+    - runtime:ffprobe
+    - service:postgres-disposable-35689-or-owned-postgres-container
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Close owned HTTP resources, drop only the unique database/role or stop the owned test container, remove
+        unique media files unless explicitly retained. Never use deployment PostgreSQL.
+    limits:
+      timeoutMs: 180000
+      maxMemoryMb: 1536
     installation: never

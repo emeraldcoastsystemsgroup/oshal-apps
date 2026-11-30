@@ -4,12 +4,18 @@
 # -----------------------------------------------------------------------------
 # 207 | maintainer@emeraldcoastsystemsgroup.com | Unreleased (lane CAREER-LOCATION): career_resume_patch sets a job's location
 # 206 | maintainer@emeraldcoastsystemsgroup.com | Unreleased (lane CAREER-CONCURRENT): staticFiles lists tools/career-pending-writes.js, the door every Career page's changes go through, so a change made while a résumé is written waits and saves by itself
+# 251 | maintainer@emeraldcoastsystemsgroup.com | 1.80.15: Applications paused; answers reused by meaning, with a scope (CHANGELOG.md 251)
+# 250 | maintainer@emeraldcoastsystemsgroup.com | 1.80.14: no record answer in a shape its question does not ask for (CHANGELOG.md 250)
+# 249 | maintainer@emeraldcoastsystemsgroup.com | 1.80.13 (CHANGELOG.md 249)
+# 248 | maintainer@emeraldcoastsystemsgroup.com | 1.80.12 (CHANGELOG.md 248)
+# 247 | maintainer@emeraldcoastsystemsgroup.com | 1.80.11: old finished runs move to an archive, so no approval is refused at 500 (CHANGELOG.md 247)
+# 246 | maintainer@emeraldcoastsystemsgroup.com | 1.80.10 (CHANGELOG.md 246)
 # 245 | maintainer@emeraldcoastsystemsgroup.com | 1.80.9: a salary question answered the way best practice says, from the range the employer lists (CHANGELOG.md 245)
 # 244 | maintainer@emeraldcoastsystemsgroup.com | 1.80.8: a question the person's record answers is answered while the form is open (CHANGELOG.md 244)
-# 243 | maintainer@emeraldcoastsystemsgroup.com | 1.80.7: Career never answers with something the person did not give: self-identification only from their standing answers (CHANGELOG.md 243)
-# 242 | maintainer@emeraldcoastsystemsgroup.com | 1.80.6: Fill in several never starts a job past the per-employer limit, and the Answers to review put-back honours it (CHANGELOG.md 242)
-# 241 | maintainer@emeraldcoastsystemsgroup.com | 1.80.5: a newer approval replaces a paused run, and Go on on the replaced run refuses with words (CHANGELOG.md 241)
-# 240 | maintainer@emeraldcoastsystemsgroup.com | 1.80.4: contact consents are the person's own standing answers: text messages, other roles and WhatsApp (CHANGELOG.md 240)
+# 243 | maintainer@emeraldcoastsystemsgroup.com | 1.80.7 (CHANGELOG.md 243)
+# 242 | maintainer@emeraldcoastsystemsgroup.com | 1.80.6 (CHANGELOG.md 242)
+# 241 | maintainer@emeraldcoastsystemsgroup.com | 1.80.5 (CHANGELOG.md 241)
+# 240 | maintainer@emeraldcoastsystemsgroup.com | 1.80.4 (CHANGELOG.md 240)
 # 239 | maintainer@emeraldcoastsystemsgroup.com | 1.80.3: the record answers more of Answers to review; a list of check boxes is one question (CHANGELOG.md 239)
 # 238 | maintainer@emeraldcoastsystemsgroup.com | 1.80.2: an employer's receipt keeps its job applied, however much of it describes the interviews to come (CHANGELOG.md 238)
 # 237 | maintainer@emeraldcoastsystemsgroup.com | 1.80.1: the résumé's jobs come from the record, each once with its recorded dates, or no résumé is written (CHANGELOG.md 237)
@@ -54,8 +60,8 @@
 # 193 | maintainer@emeraldcoastsystemsgroup.com | 1.68.24: Work history has Years by skill (CHANGELOG.md 193)
 # 192 | maintainer@emeraldcoastsystemsgroup.com | 1.68.23: career total held to the roles' dates (CHANGELOG.md 192)
 # 191 | maintainer@emeraldcoastsystemsgroup.com | 1.68.22: résumés state the person's own years by skill (CHANGELOG.md 191)
-# 182 | maintainer@emeraldcoastsystemsgroup.com | 1.68.13: Work history places direct Tab in, Tab out and Add sub-engagement controls beside existing actions, preserving explicit one-level links, independent entries, drafts and revision-checked Save/Undo.
-# 181 | maintainer@emeraldcoastsystemsgroup.com | 1.68.12: explicitly group client engagements under one employer with revision-checked links, preserved independent records and consistent document indentation.
+# 182 | maintainer@emeraldcoastsystemsgroup.com | 1.68.13 (CHANGELOG.md 182)
+# 181 | maintainer@emeraldcoastsystemsgroup.com | 1.68.12 (CHANGELOG.md 181)
 # 180 | maintainer@emeraldcoastsystemsgroup.com | 1.68.11 (CHANGELOG.md 180)
 # 179 | maintainer@emeraldcoastsystemsgroup.com | 1.68.10 (CHANGELOG.md 179)
 # 178 | maintainer@emeraldcoastsystemsgroup.com | 1.68.9 (CHANGELOG.md 178)
@@ -140,7 +146,7 @@ description: >-
   Your main résumé is one record: edit it as a Word document on the My résumé page or job by job on Work history, and each shows what the other saved. Work history also holds your expanded experience: the client engagements you did under each job, and your client accounts.
   One concierge on every page, and through Jarvis, reads and changes anything in Career for you: your saved jobs and applications, your résumé and work history, your settings, the companies you want and your recruiters. A change to your résumé, and anything that spends or sends, waits for your approval, with Undo.
   The Download my data page lists every role, bullet, skill and history record Career keeps for you, with Download and Print.
-version: 1.80.9
+version: 1.80.15
 
 localEditing:
   itemId: master

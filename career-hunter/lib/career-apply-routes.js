@@ -19,6 +19,9 @@
  * 18 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the sent-answers audit, 2026-11-28: an essay kept on one application was sent again on another without the owner's review): an approval's packet, the answers taken before a queued job's first start (refreshAnswers) and the record's answers for it carry a written or pay saved answer only for the jobs it was approved or typed for (a written one also every job while Answer written questions without my review is on; career-apply-written.js forJob), so no salary figure kept once is typed on the next form.
  * 19 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.8 (the owner, 2026-11-28, Zone 5 Technologies' four questions his record answers): POST /apply-settle (lib/career-apply-settle.js), the answer the person's own record gives a question their assisted application run meets, asked by the kernel's own run while the form is open (the route the manifest declares as applyCardSettle), answered only to that run: a request without the kernel's mark, such as any browser's, is refused before anything is read. It reads the job's person view with the same profile, job row and Matching area an approval reads.
  * 20 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: the job's row also carries its posting's city and state, its words (at most 200,000 characters) and its listed pay (salary minimum, maximum, currency, unit, the employer's words and where they came from), so the record's answer to a pay question is the one best practice gives from the range the employer lists (career-apply-record-person job.pay, career-apply-salary.js).
+ * 21 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.10: the queue's routes are handed questionsHeld (career-answers-review-routes heldJobs over the same person views Answers to review settles with), so Apply for me's step chooses again a job that ended while it waited for an answer once no question on Answers to review holds it (career-apply-for-me-ends.js). The person views are one function for both.
+ * 22 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.11: every approval (POST /apply-runs, the fill-in queue's, Apply for me's, Answers to review's put-backs and the answers taken before a queued job's first start) hands career-apply-runs the person's job rows, fill-in queue and this log (roomFor: didn't-go-through jobRows, apply-batch.json's run ids), so a new run that would take apply-runs.json past 500 first moves old finished runs of applied or ended jobs to the person's archive instead of being refused "Assisted application history is full.". GET /apply-runs lists a job's runs with its archived ones (?postingId=) and the newest runs with the archive when it must (career-apply-runs listed, recent); a run's receipt, pictures and confirmation are read from either (career-apply-runs find).
+ * 23 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): Applications paused (career-apply-paused.js). While it is on, approve() refuses every approval with its words (409 applications_paused) before anything is read: the person's own POST /apply-runs, Fill in several's, Apply for me's and Answers to review's put-backs all approve through it; start() and Go on refuse too, so no approved job is started by anyone or anything. POST /saved-answers also switches it ({revision, paused:{on}}), with Undo. POST /apply-settle reads only and writes nothing (career-apply-settle.js): the kernel asks it as a read, so it never waits on, or meets, a Career run that holds the person's store; what it kept before is kept when the run's end is read (career-apply-sync.js).
  */
 'use strict';
 const {Router}=require('express'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -36,7 +39,7 @@ const {registerCareerAuthorization}=require('../routes/career-authorization');
 const {runCareerCliAwait}=require('../routes/career-engine-dispatch');
 const {createCareerToolFileHandler}=require('../routes/career-surface-routes');
 const answersReview=require('./career-answers-review-routes'),documentsCheck=require('./career-documents-check'),regenRoutes=require('./career-regenerate-routes');
-const settleLive=require('./career-apply-settle');
+const settleLive=require('./career-apply-settle'),batch=require('./career-apply-batch'),paused=require('./career-apply-paused'),rules=require('./career-apply-record-rules');
 const logger=createChildLogger({module:'career-apply-routes'});
 const DONE=['applied','interview','offer','rejected'],MAX_DOCUMENT=350000,MAX_RECORD=4*1024*1024;
 const LIMITS={wall_ms:2*60*60*1000,output_tokens:16000,artifact_bytes:12*1024*1024};
@@ -76,7 +79,7 @@ async function material(sub,id){
  const resumePdf=contained(posting.resume_path,userDir);if(!resumePdf)fail('packet_unavailable','Generate and review both the résumé and cover letter first.');
  const folder=path.dirname(resolveContainedRegularFile(posting.resume_path,userDir)),record=json(path.join(folder,'application.json'),userDir);
  const saved=answers.read(userDir),profile=await loadAutofillProfile(sub),careerDb=json(path.join(userDir,'career_db.json'),userDir)||{},cover=record?.generated?.cover||null;
- return {posting,folder,profile,standing:answers.standingFacts(saved),answers:written.forJob(saved,posting.id),careerDb,resume:record?.generated?.resume||{},cover,
+ return {posting,folder,profile,standing:answers.standingFacts(saved),answers:written.forJob(saved,posting.id,posting.company||''),careerDb,resume:record?.generated?.resume||{},cover,
   attest:saved.attest,flags:saved.flags,help:saved.help,recordAnswers:recordAnswers(userDir,{profile,saved,careerDb,cover,posting}),
   resumeDocx:await wordResume(folder,userDir),resumePdf,coverPdf:posting.cover_path?contained(posting.cover_path,userDir):null,packetRecord:record||{}};
 }
@@ -90,11 +93,11 @@ function homeOf(dir){try{return readJobSearchScope(dir);}catch(error){logger.err
 function recordAnswers(dir,{profile,saved,careerDb,cover,posting}){
  try{
   // A written or pay answer is the record's only for the jobs it was given or approved for (career-apply-written.js).
-  const mine=written.forJob(saved,posting?.id),person=recordPerson.view({profile,standing:saved.standing,saved:mine,attest:saved.attest,careerDb,cover,posting,home:homeOf(dir)});
+  const mine=written.forJob(saved,posting?.id,posting?.company||''),person=recordPerson.view({profile,standing:saved.standing,saved:mine,attest:saved.attest,careerDb,cover,posting,home:homeOf(dir)});
   return questionBank.answersFor(dir,person,new Set(mine.map(item=>item.id)));
  }catch(error){logger.error({err:error,postingId:posting?.id},'answers from the record unavailable for this packet');return [];}
 }
-/** Career's own writers for a run: the main résumé's revision-checked edit, the application's row, the job's folder. */
+/** Career's own writers for a run: the main résumé's revision-checked edit, the application's row, the job's folder, and where a record answer came from. */
 function writers(ctx,sub,dir,run){
  return {
   folder:()=>{try{const row=postingRow(sub,run.postingId),file=row&&resolveContainedRegularFile(row.resume_path,dir);return file?path.dirname(file):null;}
@@ -106,6 +109,12 @@ function writers(ctx,sub,dir,run){
    if(parsed?.ok!==true||!result.ok)logger.error({postingId:run.postingId,error:parsed?.error||result.err},'apply month write refused');
    return parsed?.ok===true&&result.ok===true;
   },
+  // Where the record's answer to a question came from (a pay answer's range), in the rule's own words, for Answers to review.
+  why:async(text,rule)=>{
+   try{const person=await recordPerson.forJob(sub,dir,run.postingId,{profile:loadAutofillProfile,posting:postingRow,home:homeOf}),found=rules.settle(text,[],person);
+    return found?.rule===rule&&typeof found.why==='string'?found.why:'';}
+   catch(error){logger.error({err:error,postingId:run.postingId},'where a record answer came from was not read');return '';}
+  },
   recordSubmitted:async(saved,confirmation)=>{
    const db=openUserDb(sub,false);if(!db)throw Error('Career store unavailable');
    try{if(!db.prepare('SELECT posting_id FROM user_signals WHERE posting_id=?').get(saved.postingId))throw Error('Original application row unavailable');
@@ -116,17 +125,25 @@ function writers(ctx,sub,dir,run){
 }
 const isId=value=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value||'');
 /**
+ * @description What a new run's approval reads to tell which old runs may move to the person's archive (career-apply-runs
+ * makeRoom): their own job rows (status, and whether the posting is open), the runs their fill-in queue names, and this log.
+ * @param {string} sub @param {string} dir @returns {{rows:(ids:number[])=>Map<number,object>,queued:()=>Set<string>,log:object}}
+ */
+const roomFor=(sub,dir)=>({rows:ids=>didntGoThrough.jobRows(sub,ids),queued:()=>new Set((batch.read(dir)?.entries||[]).map(entry=>entry.runId)),log:logger});
+/**
  * @description Approve one job's exact packet: the digest the person reviewed must be the packet as it is now. Publishes
  * the first attempt's frozen input; starts nothing. by: 'apply-for-me' when the person's Apply for me setting approves it.
- * @returns {Promise<object>} {ok, deduped, run}
+ * Refused with its words while Applications paused is on (career-apply-paused.js). @returns {Promise<object>} {ok, deduped, run}
  */
 async function approve(dir,sub,body,{waitMs,by}={}){
  if(Object.keys(body||{}).some(key=>!['postingId','packetDigest','approved'].includes(key)))fail('invalid_request','Only the job and the exact packet you reviewed are accepted.',400);
+ // Applications paused: no job is approved, by the person or anything of Career's, before anything else is read.
+ paused.assertOff(dir);
  const found=await material(sub,Number(body?.postingId)),built=packet.build(found);
  if(body.approved!==true||body.packetDigest!==built.packetDigest)fail('packet_review_required','Review this job, its documents and the facts Career may type before approving.',428);
  // The last check before the approval is recorded: the résumé and cover letter match the person's own record.
  await documentsCheck.gate({dir,row:found.posting,folder:found.folder,record:found.packetRecord,careerDb:found.careerDb,regenerate:rewriter(sub,dir)});
- const {run,deduped}=runs.approve(dir,built,found.posting,Date.now(),{by});
+ const {run,deduped}=runs.approve(dir,built,found.posting,Date.now(),{by,room:roomFor(sub,dir)});
  if(!run.attempts.length)runs.publish(dir,run.id,packet.input({id:run.id,attempt:1,expiresAt:Date.parse(run.expiresAt),task:built.task,waitMs}));
  return {ok:true,deduped,run:runs.publicRun(runs.get(dir,run.id)),site:{id:built.site.id,name:built.site.name}};
 }
@@ -158,9 +175,9 @@ async function refreshAnswers(dir,sub,id){
  const run=runs.get(dir,id);if(run.status!=='approved'||run.attempts.length!==1||run.attempts[0].workId)return null;
  const input=runs.snapshot(dir,id,1),posting=postingRow(sub,run.postingId);if(!posting)return null;
  const saved=answers.read(dir),profile=await loadAutofillProfile(sub),careerDb=json(path.join(dir,'career_db.json'),dir)||{},cover=letterOf(sub,dir,posting);
- const now=packet.withAnswers(input.task,{answers:written.forJob(saved,run.postingId),recordAnswers:recordAnswers(dir,{profile,saved,careerDb,cover,posting})});
+ const now=packet.withAnswers(input.task,{answers:written.forJob(saved,run.postingId,posting.company||''),recordAnswers:recordAnswers(dir,{profile,saved,careerDb,cover,posting})});
  if(now.packetDigest===run.packetDigest)return null;
- const {run:next}=runs.approve(dir,{task:now.task,site:{id:run.site},links:run.links,packetDigest:now.packetDigest},{title:run.title,company:run.company},Date.now(),{by:run.approvedBy,again:'answers'});
+ const {run:next}=runs.approve(dir,{task:now.task,site:{id:run.site},links:run.links,packetDigest:now.packetDigest},{title:run.title,company:run.company},Date.now(),{by:run.approvedBy,again:'answers',room:roomFor(sub,dir)});
  runs.publish(dir,next.id,packet.input({id:next.id,attempt:1,expiresAt:Date.parse(next.expiresAt),task:now.task,waitMs:input.bounds?.waitMs}));
  logger.info({postingId:run.postingId,replaced:run.id,run:next.id},'approved again with the answers as they are now');
  return runs.publicRun(runs.get(dir,next.id));
@@ -175,10 +192,12 @@ async function bind(dir,id,tickets,sub){
 }
 /**
  * @description Start the run's latest published attempt with its byte-identical input. An attempt already started is
- * never started again; a lost acknowledgement retries the same bytes. @returns {Promise<object>}
+ * never started again; a lost acknowledgement retries the same bytes. Nothing starts while Applications paused is on.
+ * @returns {Promise<object>}
  */
 async function start(dir,id,tickets){
  const run=runs.get(dir,id),attempt=run.attempts.at(-1);
+ if(!attempt?.workId)paused.assertOff(dir);
  if(!attempt)fail('input_unavailable','The approved input is unavailable.');
  if(attempt.workId||['submitted','stopped','not_seen'].includes(run.status))return {ok:true,run:runs.publicRun(run)};
  if(!run.nativeTicketId)fail('ticket_not_bound','Save the application ticket before starting.');
@@ -208,11 +227,13 @@ const REPLACED_RUN='This application was replaced by a newer approval of the job
 /**
  * @description Go on: a paused run (or one whose computer stopped) starts its next attempt over the same approved task,
  * while the approval lasts; an attempt published but not started (its start was refused) is started as it is. Nothing was submitted, so the next attempt only reads and enters again.
- * A run a newer approval replaced never goes on: its documents are not the ones approved last. @returns {Promise<object>}
+ * A run a newer approval replaced never goes on: its documents are not the ones approved last, and none goes on while
+ * Applications paused is on. @returns {Promise<object>}
  */
 async function goOn(dir,id,tickets,sub){
  const run=runs.get(dir,id),last=run.attempts.at(-1);
  if(run.replacedBy)fail('run_replaced',REPLACED_RUN);
+ paused.assertOff(dir);
  if(last&&!last.workId&&run.status==='approved'){
   // A refused start (no Job Apply computer chosen) fails the run's ticket in the kernel: a fresh ticket carries the same approved input.
   if(run.nativeTicketId&&await ticketEnded(tickets,run.nativeTicketId)){runs.update(dir,id,{nativeTicketId:null});await bind(dir,id,tickets,sub);}
@@ -232,21 +253,26 @@ function sendPicture(res,dir,name,hash){
  const file=kept(dir,name);if(queue.digest(fs.readFileSync(file))!==hash)fail('evidence_changed','This picture changed after Career kept it.');
  res.type('png').sendFile(file);
 }
+/**
+ * @description What an assisted application kept, read only: the run list (a job's runs with its archived ones, or the
+ * newest 100), and one run's receipt, pictures and employer's confirmation, from apply-runs.json or the archive.
+ * @param {import('express').Router} router @param {Function} run The signed-in wrapper. @returns {void}
+ */
 function registerEvidence(router,run){
  router.get('/apply-runs',run(async(req,res,_sub,dir)=>{
   const postingId=req.query?.postingId===undefined?null:Number(req.query.postingId);
-  res.json({runs:Object.values(runs.read(dir).runs).filter(item=>postingId===null||item.postingId===postingId).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,100).map(runs.publicRun)});
+  res.json({runs:(postingId===null?runs.recent(dir,100,logger):runs.listed(dir,postingId,logger)).slice(0,100).map(runs.publicRun)});
  }));
  router.get('/apply-runs/:id/receipt',run(async(req,res,_sub,dir)=>{
-  const saved=runs.get(dir,req.params.id);if(!saved.receiptFile)fail('receipt_unavailable','Nothing has been recorded for this application yet.',404);
+  const saved=runs.find(dir,req.params.id,logger);if(!saved.receiptFile)fail('receipt_unavailable','Nothing has been recorded for this application yet.',404);
   const receipt=JSON.parse(fs.readFileSync(kept(dir,saved.receiptFile),'utf8'));if(receipt?.runId!==saved.id)fail('evidence_changed','This receipt changed.');res.json(receipt);
  }));
  router.get('/apply-runs/:id/picture/:attempt/:n',run(async(req,res,_sub,dir)=>{
-  const saved=runs.get(dir,req.params.id),picture=(saved.pictures||[]).find(item=>item.attempt===Number(req.params.attempt)&&item.n===Number(req.params.n));
+  const saved=runs.find(dir,req.params.id,logger),picture=(saved.pictures||[]).find(item=>item.attempt===Number(req.params.attempt)&&item.n===Number(req.params.n));
   if(!picture)fail('evidence_unavailable','That picture is not kept.',404);sendPicture(res,dir,picture.file,picture.sha256);
  }));
  router.get('/apply-runs/:id/confirmation',run(async(req,res,_sub,dir)=>{
-  const saved=runs.get(dir,req.params.id);if(saved.status!=='submitted'||!saved.confirmationFile)fail('evidence_unavailable','No confirmation is kept.',404);
+  const saved=runs.find(dir,req.params.id,logger);if(saved.status!=='submitted'||!saved.confirmationFile)fail('evidence_unavailable','No confirmation is kept.',404);
   sendPicture(res,dir,saved.confirmationFile,saved.confirmationSha256);
  }));
 }
@@ -260,9 +286,9 @@ function registerAnswers(router,run){
  router.get('/saved-answers',run(async(_req,res,_sub,dir)=>res.json(savedView(dir))));
  router.post('/saved-answers',run(async(req,res,_sub,dir)=>{
   const body=req.body||{},keys=Object.keys(body);
-  const actions=['standing','remove','attest','flags','help','written','applyForMe','undo'].filter(key=>key in body);
-  if(keys.some(key=>key!=='revision'&&!actions.includes(key))||actions.length!==1)fail('invalid_request','Change your standing answers, attestations, how Career fills in a form, what it does by itself, how it answers written questions or Apply for me, remove one saved answer, or undo the last change.',400);
-  const action=actions[0],writer={standing:answers.setStanding,remove:answers.remove,attest:answers.setAttest,flags:answers.setFlags,help:answers.setHelp,written:answers.setWritten,applyForMe:answers.setApplyForMe,undo:answers.undo}[action];
+  const actions=['standing','remove','attest','flags','help','written','applyForMe','paused','undo'].filter(key=>key in body);
+  if(keys.some(key=>key!=='revision'&&!actions.includes(key))||actions.length!==1)fail('invalid_request','Change your standing answers, attestations, how Career fills in a form, what it does by itself, how it answers written questions, Apply for me or Applications paused, remove one saved answer, or undo the last change.',400);
+  const action=actions[0],writer={standing:answers.setStanding,remove:answers.remove,attest:answers.setAttest,flags:answers.setFlags,help:answers.setHelp,written:answers.setWritten,applyForMe:answers.setApplyForMe,paused:answers.setPaused,undo:answers.undo}[action];
   writer(dir,body.revision,body[action]);res.json(savedView(dir));
  }));
 }
@@ -333,10 +359,11 @@ function createCareerApplyRoutes(ctx){
   res.json({ok:true,answers:questionBank.cardAnswers(dir,saved,body.cards,person)});
  }));
  registerEvidence(router,run);registerAnswers(router,run);registerCodes(router,run);registerSettle(router,run);
- batchRoutes.register(router,run,{ctx,approve,bind,start,goOn,writers,postingRow,material,refresh:refreshAnswers,documents:checkDocuments,engineBusy:answersReview.engineBusy});
+ const persons=(sub,dir,ids)=>recordPerson.forJobs(sub,dir,ids,{profile:loadAutofillProfile,posting:postingRow,home:homeOf});
+ batchRoutes.register(router,run,{ctx,approve,bind,start,goOn,writers,postingRow,material,refresh:refreshAnswers,documents:checkDocuments,engineBusy:answersReview.engineBusy,
+  questionsHeld:(sub,dir,ids)=>answersReview.heldJobs(sub,dir,{persons},ids)});
  didntGoThrough.register(router,{wallMs:LIMITS.wall_ms});
- answersReview.register(router,run,{ctx,approve,material,postingRow,
-  persons:(sub,dir,ids)=>recordPerson.forJobs(sub,dir,ids,{profile:loadAutofillProfile,posting:postingRow,home:homeOf})});
+ answersReview.register(router,run,{ctx,approve,material,postingRow,persons});
  return router;
 }
 module.exports={createCareerApplyRoutes,material,approve,bind,start,goOn,writers,postingRow,refreshAnswers,checkDocuments};

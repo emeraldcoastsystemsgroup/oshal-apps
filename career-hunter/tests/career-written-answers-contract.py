@@ -1,5 +1,6 @@
 # CHANGE LOG
 # 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review: the drafting engine (jobhunter.written_answers) on a real owner SQLite store with fixture inference for a made-up person. A written question gets a short first-person draft from the person's record and the job's cover letter, with the roles it drew on, through enrich.complete (the Career worker rail in multi-user mode) only; a check that a person is human and a fact no record holds are never drafted and cost no model call; a draft that names a tool the record never names, one sentence or a third-person answer, an answer with nothing recorded behind it and the model's "none" are refused with their reason; a rail that stops answering ends the run's model calls; the open-source work reaches the prompt only for a job whose documents opted it in; the drafts file is the person's own (0600, refused through a link).
+# 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (Lithic's "What did you get when you cracked the code?", drafted as a written question on 1.80.11): a challenge to find or crack a hidden code and a puzzle "to continue" are checks too, never drafted and costing no model call.
 import json, os, sys, tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -70,10 +71,11 @@ with tempfile.TemporaryDirectory(prefix='career-written-') as temporary:
         ok((root / wa.FILE).stat().st_mode & 0o777 == 0o600, 'the drafts are the person’s own file')
 
     with patch.object(wa.enrich, 'complete') as complete:
-        wa.run(request(('What is 3 + 4?', 7), ('When can you start?', 7), ('Please complete the captcha', 7)))
+        wa.run(request(('What is 3 + 4?', 7), ('When can you start?', 7), ('Please complete the captcha', 7),
+                       ('What did you get when you cracked the code?', 7), ('Solve the puzzle below to continue.', 7)))
         drafts = wa.read()['drafts']
-        ok(complete.call_count == 0, 'a check and a fact no record holds cost no model call')
-        ok(all(drafts['k:' + str(i).rjust(32, '0')]['code'] == 'not_drafted' for i in range(3)), 'and are never drafted')
+        ok(complete.call_count == 0, 'a check, a hidden-code challenge and a fact no record holds cost no model call')
+        ok(all(drafts['k:' + str(i).rjust(32, '0')]['code'] == 'not_drafted' for i in range(5)), 'and are never drafted')
         ok(drafts['k:' + '0' * 32]['why'] == wa.WHY['not_drafted'], 'each says why')
 
     refusals = [('unsupported', {'answer': 'At Example Freight Co I ran the platform on Kubernetes for 40 carrier partners. I owned its service boundaries.', 'evidence': ['R1']}),

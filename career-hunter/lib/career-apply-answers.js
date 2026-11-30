@@ -13,10 +13,11 @@
  * 12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the owner, 2026-11-28: Career answered "I prefer not to say" to his sexual orientation and transgender questions, which he never answered): a blank self-identification answer no longer means Career declines the question; it means Career asks the person. Three more standing self-identification answers, each closed to its choices: Sexual orientation (Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation, Prefer not to say; kept as sexual_orientation), Transgender (No, Yes, Prefer not to say; transgender) and Pronouns (He/him, She/her, They/them, Prefer not to say; pronouns). Veteran, disability, gender, Hispanic or Latino and race also take Prefer not to say, the person's own choice to decline. None of them is a packet fact (the kernel takes only its own selfid answers, and Prefer not to say is none of them), so standingFacts is unchanged.
  * 13 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the sent-answers audit, 2026-11-28: an essay kept on one application was sent again on another without the owner's review): an answer approved on Answers to review keeps the jobs it was approved for (`jobs`, posting ids, at most fifty), and the jobs of the answer it replaces while the words are the same; career-apply-written.js sends a written or pay answer only to them. read() gives them back with the rest. A written or pay answer kept on an application card keeps the job it was given for (keep(): the run's job, from career-apply-sync keepCards), so it is sent again only on that job; the same answer kept again for another job is not a new approval of it.
  * 14 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the lead, 2026-11-28: the owner gave his website and GitHub address in his own words, and Saved answers had no place for them): two open-text standing answers, Website and GitHub, kept as website and github at the top of apply_profile.json, where normalizeAutofillProfile already reads a person's links, so they reach the packet as links.website and links.github (the facts a site's rules and the record rules' profile-link answers read) ahead of the résumé record's. A blank one is no fact, and the question is the person's.
+ * 15 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, items 1 and 2): Applications paused (career-apply-paused.js), the one switch every way a job reaches the computer obeys, is kept here as applications_paused beside the other Saved answers and read with the rest (paused); setPaused changes it with the revision the page read and keeps Undo, as the other switches do. A kept answer to a question about the employer itself also keeps the employers it was given at (employers: Career's employer keys, at most twenty), from a card (keep: the run's company) or from Answers to review (saveReviewed: the companies of the jobs it was approved for), and read() says how far each one carries (scope, career-answers-meaning.js scopeOf: general, this employer only, or this job only), so an answer to one employer's own question is never given at another. attachJobs gives an answer approved on Answers to review before Career kept an approval's jobs the jobs it went back to Fill in several with (Answers to review's put-back count), with Undo.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const queue=require('./career-submission-queue'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help'),forMe=require('./career-apply-for-me');
+const queue=require('./career-submission-queue'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help'),forMe=require('./career-apply-for-me'),paused=require('./career-apply-paused');
 const FILE='apply_profile.json',MAX_BYTES=512*1024,MAX_ANSWERS=200,MAX_VALUE=2000,MAX_TEXT=500;
 const STANDING=[['workAuthorization','work_authorization'],['sponsorship','requires_sponsorship'],['heard','how_heard'],['phoneType','phone_type'],
  ['veteranStatus','veteran_status'],['disabilityStatus','disability_status'],['citizenship','citizenship'],
@@ -42,7 +43,7 @@ const CLOSED_NAMES={veteranStatus:'Veteran status',disabilityStatus:'Disability 
  sexualOrientation:'Sexual orientation',transgender:'Transgender',pronouns:'Pronouns',
  relativesAtEmployer:'Relatives working at the employer',plannedTimeOff:'Three or more consecutive days off planned',travel:'Travel for work',
  smsConsent:'Text messages about my applications',contactConsent:'Employers may contact me about other roles',whatsapp:'WhatsApp'};
-const ID=/^question:[a-f0-9]{64}$/,HASH=/^[a-f0-9]{64}$/,KEY=/^k:[a-f0-9]{32}$/,BACKUPS='apply-profile-backups',KEEP_BACKUPS=10,MAX_ALSO=8,MAX_JOBS=50;
+const ID=/^question:[a-f0-9]{64}$/,HASH=/^[a-f0-9]{64}$/,KEY=/^k:[a-f0-9]{32}$/,BACKUPS='apply-profile-backups',KEEP_BACKUPS=10,MAX_ALSO=8,MAX_JOBS=50,MAX_EMPLOYERS=20;
 /** Where a kept answer came from: a card's Keep, this page, Answers to review, or a draft used without review. */
 const SOURCES=new Set(['card','review','automatic']);
 const ATTEST=[['terms','terms'],['selfIdSignature','self_id_signature']];
@@ -72,14 +73,21 @@ const jobsOf=list=>[...new Set((Array.isArray(list)?list:[]).filter(Number.isSaf
  * @description The person's Saved answers: the standing ones and every kept answer, with the file's revision.
  * @param {string} dir The person's own store. @returns {{revision:string,standing:object,answers:object[],attest:object,flags:object,help:object,written:object,applyForMe:object,undo:string|null}}
  */
+/** @description The employers a kept answer was given at (Career's employer keys), at most twenty, the latest kept. @param {*} list @returns {string[]} */
+const employersOf=list=>[...new Set((Array.isArray(list)?list:[]).filter(key=>typeof key==='string'&&key.trim()).map(key=>clean(key,120)))].slice(-MAX_EMPLOYERS);
+/** @description One kept answer as read() gives it, with how far it carries (career-answers-meaning.js scopeOf, required at call time: it reads this module). */
+function answerOf(item){
+ const out={id:item.id,text:clean(item.text,MAX_TEXT),type:clean(item.type,40),value:clean(item.value,MAX_VALUE),source:SOURCES.has(item.source)?item.source:'settings',savedAt:clean(item.savedAt,40),
+  ...(KEY.test(item.key||'')?{key:item.key}:{}),...(alsoOf(item).length?{also:alsoOf(item)}:{}),...(jobsOf(item.jobs).length?{jobs:jobsOf(item.jobs)}:{}),
+  ...(employersOf(item.employers).length?{employers:employersOf(item.employers)}:{})};
+ return {...out,scope:require('./career-answers-meaning').scopeOf(out)};
+}
 function read(dir){
  const {raw,text}=load(dir),standing={},revision=revisionOf(text),last=lastSave(dir),flags=flagsOf.read(raw);
  for(const [key,field] of STANDING){const value=raw[field];standing[key]=typeof value==='boolean'?(value?'Yes':'No'):clean(value,MAX_VALUE);}
- const answers=(Array.isArray(raw.answers)?raw.answers:[]).filter(item=>ID.test(item?.id||'')&&clean(item.text,MAX_TEXT)&&clean(item.value,MAX_VALUE))
-  .map(item=>({id:item.id,text:clean(item.text,MAX_TEXT),type:clean(item.type,40),value:clean(item.value,MAX_VALUE),source:SOURCES.has(item.source)?item.source:'settings',savedAt:clean(item.savedAt,40),
-   ...(KEY.test(item.key||'')?{key:item.key}:{}),...(alsoOf(item).length?{also:alsoOf(item)}:{}),...(jobsOf(item.jobs).length?{jobs:jobsOf(item.jobs)}:{})}));
+ const answers=(Array.isArray(raw.answers)?raw.answers:[]).filter(item=>ID.test(item?.id||'')&&clean(item.text,MAX_TEXT)&&clean(item.value,MAX_VALUE)).map(answerOf);
  const attest=Object.fromEntries(ATTEST.map(([key,field])=>[key,raw.attest?.[field]===true]));
- return {revision,standing,answers,attest,flags,help:helpOf.read(raw),written:{auto:raw.written_answers?.auto===true},applyForMe:forMe.read(raw),undo:last?.after===revision?last.before:null};
+ return {revision,standing,answers,attest,flags,help:helpOf.read(raw),written:{auto:raw.written_answers?.auto===true},applyForMe:forMe.read(raw),paused:paused.read(raw),undo:last?.after===revision?last.before:null};
 }
 function writeAtomic(file,bytes){
  const temp=file+'.'+crypto.randomUUID()+'.tmp';
@@ -141,29 +149,48 @@ function remove(dir,revision,id){
 /**
  * @description Keep answers the person gave on application cards with Keep this answer for next time, as the kernel's
  * card route lists them (GET /api/apply/cards `kept`: id, questionId, question, value, answeredAt), with the job each was
- * given for (postingId, Career's own: a written or pay answer is sent again only to it). Upserted by questionId, so the same kept
- * answer listed again changes nothing, and an answer given before the one saved for its question never replaces it. An
- * entry with a slot fills the record, not this list.
+ * given for (postingId, Career's own: a written or pay answer is sent again only to it) and its employer (employer, the run's
+ * company: an answer to that employer's own question is given only there, career-answers-meaning.js). Upserted by questionId,
+ * so the same kept answer listed again changes nothing, and an answer given before the one saved for its question never
+ * replaces it. An entry with a slot fills the record, not this list.
  * @param {string} dir @param {object[]} kept The kept entries. @returns {number} How many answers were added or changed.
  */
 function keep(dir,kept){
  const valid=(Array.isArray(kept)?kept:[]).filter(item=>ID.test(item?.questionId||'')&&!item.slot&&clean(item.question,MAX_TEXT)&&clean(item.value,MAX_VALUE));
  if(!valid.length)return 0;
  const {raw}=load(dir),list=Array.isArray(raw.answers)?raw.answers.filter(item=>ID.test(item?.id||'')):[];let changed=0;
- for(const item of valid){
-  const value=clean(item.value,MAX_VALUE),at=clean(item.answeredAt,40)||new Date().toISOString(),found=list.find(entry=>entry.id===item.questionId);
-  // A written or pay answer keeps the job its card was answered for, the one it is sent to again (career-apply-written.js,
-  // required here at call time: it reads career-answers-kinds, which reads this module). Any other answer is kept as it always was.
-  const job=Number.isSafeInteger(item.postingId)&&require('./career-apply-written').perJob({id:item.questionId,text:item.question})?[item.postingId]:[];
-  if(found&&found.value===value){if(!job.length||jobsOf(found.jobs).includes(job[0]))continue;found.jobs=jobsOf([...jobsOf(found.jobs),...job]);changed++;continue;}
-  if(found&&Date.parse(found.savedAt)>Date.parse(at))continue;
-  const entry={id:item.questionId,text:clean(item.question,MAX_TEXT),type:found?.type||'',value,source:'card',savedAt:at,...(job.length?{jobs:job}:{})};
-  // Other words are approved for this job alone.
-  if(found){Object.assign(found,entry);if(!job.length)delete found.jobs;}else list.push(entry);changed++;
- }
+ for(const item of valid)changed+=keepOne(list,item);
  if(!changed)return 0;
  if(list.length>MAX_ANSWERS)fail('answers_full','Saved answers are full. Remove some before keeping more.');
  raw.answers=list;save(dir,raw);return changed;
+}
+/** @description How far an answer carries (career-answers-meaning.js scopeOf, required at call time: it reads this module). @param {object} item @returns {string} */
+const scopeOf=item=>require('./career-answers-meaning').scopeOf(item);
+/** @description The employer key of a company's name ('' for none; career-apply-for-me employerKey). @param {*} company @returns {string} */
+const employerOf=company=>typeof company==='string'&&company.trim()?forMe.employerKey(company):'';
+/**
+ * @description Keep one card's answer in the list (keep): the same answer again adds only its job and employer, an older one
+ * changes nothing, other words replace the answer for this job and employer alone. @returns {number} 1 when it changed, else 0.
+ */
+function keepOne(list,item){
+ const value=clean(item.value,MAX_VALUE),at=clean(item.answeredAt,40)||new Date().toISOString(),found=list.find(entry=>entry.id===item.questionId);
+ // A written or pay answer keeps the job its card was answered for, the one it is sent to again (career-apply-written.js,
+ // required here at call time: it reads career-answers-kinds, which reads this module). Any other answer is kept as it always was.
+ const job=Number.isSafeInteger(item.postingId)&&require('./career-apply-written').perJob({id:item.questionId,text:item.question})?[item.postingId]:[];
+ // An answer to a question about the employer itself keeps the employer it was given at; any other answer is every employer's.
+ const employer=employerOf(item.employer),place=employer&&scopeOf({id:item.questionId,text:item.question,value})==='employer'?[employer]:[];
+ if(found&&found.value===value){
+  const newJob=job.length&&!jobsOf(found.jobs).includes(job[0]),newPlace=place.length&&!employersOf(found.employers).includes(employer);
+  if(!newJob&&!newPlace)return 0;
+  if(newJob)found.jobs=jobsOf([...jobsOf(found.jobs),...job]);
+  if(newPlace)found.employers=employersOf([...employersOf(found.employers),...place]);
+  return 1;
+ }
+ if(found&&Date.parse(found.savedAt)>Date.parse(at))return 0;
+ const entry={id:item.questionId,text:clean(item.question,MAX_TEXT),type:found?.type||'',value,source:'card',savedAt:at,...(job.length?{jobs:job}:{}),...(place.length?{employers:place}:{})};
+ // Other words are approved for this job and this employer alone.
+ if(found){Object.assign(found,entry);if(!job.length)delete found.jobs;if(!place.length)delete found.employers;}else list.push(entry);
+ return 1;
 }
 /**
  * @description Set the Attestations switches from the Saved answers page; a switch not named stays as it is.
@@ -190,19 +217,43 @@ function setWritten(dir,revision,values){
  * @description Keep an answer approved on Answers to review (or used without review) as the saved answer to its question:
  * under the question id the run looks up and every other id the same question takes, replacing a saved answer under any
  * of them, with the earlier file kept for Undo. It also keeps the jobs it was approved for (a written or pay answer is sent
- * only to them, career-apply-written.js): these, and the earlier ones while the words are the same.
- * @param {string} dir @param {{ids:string[],text:string,value:string,key:string,source?:string,jobs?:number[]}} entry
+ * only to them, career-apply-written.js) and their employers (an answer to one employer's own question is given only there,
+ * career-answers-meaning.js): these, and the earlier ones while the words are the same.
+ * @param {string} dir @param {{ids:string[],text:string,value:string,key:string,source?:string,jobs?:number[],employers?:string[]}} entry
+ * employers: the companies of those jobs.
  * @returns {object} The saved answers now.
  */
-function saveReviewed(dir,{ids,text,value,key,source='review',jobs=[]}){
+function saveReviewed(dir,{ids,text,value,key,source='review',jobs=[],employers=[]}){
  const wanted=[...new Set((Array.isArray(ids)?ids:[]).filter(id=>ID.test(id)))],words=clean(text,MAX_TEXT),answer=clean(value,MAX_VALUE);
  if(!wanted.length||!words||!answer||!KEY.test(key||'')||!['review','automatic'].includes(source))fail('answers_invalid','Give the question, its answer and its ids.',400);
  const {raw}=load(dir),list=(Array.isArray(raw.answers)?raw.answers:[]).filter(item=>ID.test(item?.id||''));
  const kept=list.filter(item=>!wanted.includes(item.id)&&item.key!==key),earlier=list.filter(item=>(wanted.includes(item.id)||item.key===key)&&clean(item.value,MAX_VALUE)===answer);
  const approved=jobsOf([...earlier.flatMap(item=>jobsOf(item.jobs)),...jobsOf(jobs)]);
- kept.push({id:wanted[0],text:words,type:'',value:answer,source,key,also:wanted.slice(1,1+MAX_ALSO),...(approved.length?{jobs:approved}:{}),savedAt:new Date().toISOString()});
+ const own=scopeOf({id:wanted[0],text:words,value:answer})==='employer';
+ const places=own?employersOf([...earlier.flatMap(item=>employersOf(item.employers)),...(Array.isArray(employers)?employers:[]).map(employerOf).filter(Boolean)]):[];
+ kept.push({id:wanted[0],text:words,type:'',value:answer,source,key,also:wanted.slice(1,1+MAX_ALSO),...(approved.length?{jobs:approved}:{}),...(places.length?{employers:places}:{}),savedAt:new Date().toISOString()});
  if(kept.length>MAX_ANSWERS)fail('answers_full','Saved answers are full. Remove some before keeping more.');
  raw.answers=kept;return save(dir,raw);
+}
+/**
+ * @description Give an answer the person approved on Answers to review the jobs it went to: for one approved before Career
+ * kept an approval's jobs (Career 1.80.7), which names none and so went to no job since, Answers to review's record of the jobs
+ * it went back to Fill in several with (its put-back count). Only an answer from review that names no job takes them, with
+ * Undo. @param {string} dir @param {string} key The question's key. @param {number[]} jobs @returns {boolean} Whether it changed.
+ */
+function attachJobs(dir,key,jobs){
+ const given=jobsOf(jobs);if(!KEY.test(key||'')||!given.length)return false;
+ const {raw}=load(dir),list=Array.isArray(raw.answers)?raw.answers:[];
+ const found=list.find(item=>item?.key===key&&item.source==='review'&&!jobsOf(item.jobs).length);if(!found)return false;
+ found.jobs=given;save(dir,raw);return true;
+}
+/**
+ * @description Set Applications paused (career-apply-paused.js) from the Saved answers page. @param {string} dir
+ * @param {string} revision The revision the page read. @param {{on:boolean}} values @returns {object} The saved answers now.
+ */
+function setPaused(dir,revision,values){
+ const raw=current(dir,revision);
+ raw[paused.FIELD]=paused.change(paused.read(raw),values);return save(dir,raw);
 }
 /**
  * @description Undo: put the Saved answers back as they were before the last save, only while nothing changed after it.
@@ -253,4 +304,4 @@ function setApplyForMe(dir,revision,values){
 const standingFacts=saved=>({heard:saved.standing.heard,phoneType:saved.standing.phoneType,veteranStatus:saved.standing.veteranStatus,
  disabilityStatus:saved.standing.disabilityStatus,citizenship:saved.standing.citizenship,gender:saved.standing.gender,
  hispanicLatino:saved.standing.hispanicLatino,race:saved.standing.race});
-module.exports={FILE,questionId,read,setStanding,setAttest,setFlags,setHelp,setWritten,setApplyForMe,saveReviewed,undo,remove,keep,standingFacts};
+module.exports={FILE,questionId,read,setStanding,setAttest,setFlags,setHelp,setWritten,setApplyForMe,setPaused,saveReviewed,attachJobs,undo,remove,keep,standingFacts,employerOf};

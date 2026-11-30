@@ -4,6 +4,7 @@
   -----------------------------------------------------------------------------
   SEQ | AUTHOR | DESCRIPTION
   -----------------------------------------------------------------------------
+  15 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): an Applications paused card first, in the style of the switches below it: one switch, Pause all applications, off unless the person switched it on, whose words say that while it is on Career approves no job into Fill in several, starts none and puts none back (not Apply for me, not Answers to review, not their own Approve), and that their answers, documents and jobs stay as they are. It saves at once with the revision the page read and offers Undo; a line says since when applications are paused. The kept answers say how far each one carries: for every employer, only at the employers it was given at, or only for the jobs it was given for.
   14 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Answers you give up front lists Website and GitHub after Phone type, each an open box in the person's own words that says where Career types it and what Blank does (saved with Save answers, kept as website and github).
   13 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the owner, 2026-11-28: Career answered self-identification questions he never answered): the self-identification answers say Ask me each time when blank, and blank means Career asks the person, never that it declines; each also offers Prefer not to say, the person's own choice to decline, and says what Blank (Career never answers it for the person, and asks them when the form requires it) and Prefer not to say do. Three more: Sexual orientation (Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation), Transgender (No, Yes) and Pronouns (He/him, She/her, They/them), each with Prefer not to say. How you heard about the job says what Blank does, since Career no longer answers "Company careers website" for a person who gave nothing. From the sent-answers audit: Text messages about my applications and Employers may contact me about other roles say Not chosen leaves those consents to the person (Career no longer answers No for them), and the Written questions switch says that, off, an answer approved or typed for one job waits for the person again before another job uses it.
   12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.4 (the owner, 2026-11-28: "i dont have whatsapp and i do consent to being contacted. i do consent to receiving text messages"): Answers you give up front lists Text messages about my applications and Employers may contact me about other roles (Not chosen, Yes, No) and WhatsApp (Not chosen, I use WhatsApp, I don't use WhatsApp) after Travel for work, each saying which employer questions it answers and what Not chosen does.
@@ -83,6 +84,12 @@
   <h1>Saved answers</h1>
   <p class="lead">When Career fills in an employer’s form on your Chrome, it uses these answers. A question none of them answers comes to you as a card.</p>
   <p id="status" role="status" aria-live="polite">Loading your saved answers…</p>
+  <section class="card" id="paused" hidden aria-labelledby="pausedTitle">
+    <h2 id="pausedTitle">Applications paused</h2>
+    <label class="switch" for="pausedOn"><input type="checkbox" role="switch" id="pausedOn"><span><b>Pause all applications</b><small>On, Career approves no job into Fill in several, starts none and puts none back: not Apply for me, not Answers to review, not your own Approve. Your answers, documents and jobs stay as they are. Off, Career applies as your settings below say.</small></span></label>
+    <p class="note" id="pausedSince" role="status"></p>
+    <div class="actions"><span class="note" id="pausedSaved" role="status"></span><button type="button" class="ck-btn" id="pausedUndo" hidden>Undo</button></div>
+  </section>
   <form class="card" id="standing" hidden>
     <h2>Answers you give up front</h2>
     <div class="fields">
@@ -222,6 +229,7 @@
   const FLAGS = { input: 'flagInput', window: 'flagWindow', submit: 'flagSubmit' };
   const HELP = { siteMemory: 'helpSiteMemory', screen: 'helpScreen', signIn: 'helpSignIn', createAccount: 'helpCreateAccount', mailCodes: 'helpMailCodes' };
   const FROM = { card: 'Kept from an application card', review: 'Approved on Answers to review', automatic: 'Answered automatically from Career’s draft' };
+  const SCOPE = { general: 'Used at every employer', employer: 'Used only at the employer it was given at', job: 'Used only for the jobs it was given for' };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let current = null;
   /** @description One request to the Saved answers route; a refusal says why in words. @returns {Promise<object>} */
@@ -245,6 +253,7 @@
     $('helpCreateAccount').disabled = data.help.signIn !== true;
     $('helpCreateWhy').hidden = data.help.signIn === true;
     drawForMe(data);
+    drawPaused(data);
     $('standing').hidden = false;
     $('attest').hidden = false;
     $('written').hidden = false;
@@ -252,7 +261,7 @@
     $('help').hidden = false;
     $('forMe').hidden = false;
     $('keptCard').hidden = false;
-    $('kept').innerHTML = data.answers.length ? data.answers.map((item) => `<li><div><p class="question">${esc(item.text)}</p><p class="answer">${esc(item.value)}</p><p class="from">${FROM[item.source] || 'Saved here'}${when(item.savedAt) ? ' · ' + esc(when(item.savedAt)) : ''}</p></div><button type="button" class="ck-btn" data-remove="${esc(item.id)}" aria-label="Remove the answer to ${esc(item.text)}">Remove</button></li>`).join('')
+    $('kept').innerHTML = data.answers.length ? data.answers.map((item) => `<li><div><p class="question">${esc(item.text)}</p><p class="answer">${esc(item.value)}</p><p class="from">${FROM[item.source] || 'Saved here'}${when(item.savedAt) ? ' · ' + esc(when(item.savedAt)) : ''}${SCOPE[item.scope] ? ' · ' + SCOPE[item.scope] : ''}</p></div><button type="button" class="ck-btn" data-remove="${esc(item.id)}" aria-label="Remove the answer to ${esc(item.text)}">Remove</button></li>`).join('')
       : '<li><p class="note">None yet. An answer you keep on a question card with Keep this answer for next time, or approve on Answers to review, is listed here.</p></li>';
     $('status').textContent = '';
   }
@@ -265,7 +274,7 @@
     } catch (error) { $('status').textContent = error.message; } finally { $('save').disabled = false; }
   });
   /** @description Say a save worked, and offer Undo while it is the last change. @returns {void} */
-  function saved(line, undo, words) { $(line).textContent = words; $(undo).hidden = !current.undo; for (const other of ['savedUndo', 'attestUndo', 'writtenUndo', 'flagsUndo', 'helpUndo', 'forMeUndo']) if (other !== undo) $(other).hidden = true; }
+  function saved(line, undo, words) { $(line).textContent = words; $(undo).hidden = !current.undo; for (const other of ['savedUndo', 'attestUndo', 'writtenUndo', 'flagsUndo', 'helpUndo', 'forMeUndo', 'pausedUndo']) if (other !== undo) $(other).hidden = true; }
   async function flag(key, box) {
     for (const other of document.getElementsByName(FLAGS[key])) other.disabled = true;
     try { draw(await call({ revision: current.revision, flags: { [key]: box.value } })); saved('flagsSaved', 'flagsUndo', 'Saved.'); }
@@ -306,6 +315,21 @@
   $('helpUndo').addEventListener('click', () => undo('helpSaved', $('helpUndo')));
   $('savedUndo').addEventListener('click', () => undo('saved', $('savedUndo')));
   $('forMeUndo').addEventListener('click', () => undo('forMeSaved', $('forMeUndo')));
+  $('pausedUndo').addEventListener('click', () => undo('pausedSaved', $('pausedUndo')));
+  /** @description Draw Applications paused from what the route answered: the switch and since when. @returns {void} */
+  function drawPaused(data) {
+    const paused = data.paused || { on: false };
+    $('pausedOn').checked = paused.on === true;
+    $('pausedSince').textContent = paused.on ? `Paused${paused.since ? ' since ' + at(paused.since) : ''}. Career approves, starts and puts back no job until you switch this off.` : 'Not paused: Career applies as your settings below say.';
+    $('paused').hidden = false;
+  }
+  /** @description Save Applications paused at once; a refusal puts the switch back and says why. @returns {Promise<void>} */
+  async function pause(box) {
+    box.disabled = true;
+    try { draw(await call({ revision: current.revision, paused: { on: box.checked } })); saved('pausedSaved', 'pausedUndo', box.checked ? 'Saved. Applications are paused.' : 'Saved. Applications are no longer paused.'); }
+    catch (error) { box.checked = !box.checked; $('pausedSaved').textContent = error.message; } finally { box.disabled = false; }
+  }
+  $('pausedOn').addEventListener('change', () => pause($('pausedOn')));
   /** The Submit setting as the Apply for me switch names it. */
   const SUBMIT = { 'stop-before-submit': 'now Stop before Submit, so you press Submit yourself.', 'submit-after-approval': 'now Submit after I approve, so Career presses Submit once after it checks the Review page.' };
   /** @description When a time was, as a person reads it. @returns {string} */

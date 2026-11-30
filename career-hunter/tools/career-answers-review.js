@@ -3,6 +3,7 @@
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.1: Answered automatically also lists what the person's record and Saved answers answered (how: record), with a line saying where it came from and, when the jobs' answers differ, each job's own. Change answer offers the employer's own choices when it listed them (Approve sends the choice exactly as the employer wrote it), else the box. The cards such a refresh says back are given in the person's own session as an approval's are.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27: Greenhouse emailed a security code after Career's Submit): the person's waiting code cards (a card whose `ask.code` is true, raised by the kernel's run when it could not read the code from his mail) are shown under Codes a site sent you with the kernel's own words and a one-line box (the browser may fill it from a message); Enter code sends the code to that card's own route in the person's own session with keep false, says the kernel's own sentence, and keeps nothing. A code card is never handed to Career's refresh, so no code card is ever learned as a question or kept as an answer. The page reads the cards again every few seconds while it is open, so a card raised after it opened shows, never redrawing one the person is typing in.
  * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: an answer from the record that says where it came from (why: a pay answer names the range the employer lists and how Career chose its figure) shows those words under the answer, and under each job's answer when the jobs' answers differ, before the line that says Change answer gives the person's own words; for a pay question (perJob) that line says the person's words go to these jobs only, as a pay answer does since 1.80.7.
+ * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (the owner, 2026-11-29: "What did you get when you cracked the code?.. so i need more context.. i can't update answers if I dont have the context of the question"): under each question, What this question is about: what its answer box takes (Yes or No, one choice from a list with its choices, check boxes, a date, a number, a short line or several lines), and for each job (the first five) its company and title with links to the job posting and the application form, where the question sits on that employer's form (the form's page, the section above it, its group) with the field's own help words, and the posting's own words where the question appears in the posting (an encoded block it shows is said, never drawn). It is open on a computer and folds under the question on a phone (412 px), and an answer under Answered automatically keeps it folded until opened; a fold the person opened or closed stays so when the list is drawn again. A check that a person is applying says plainly that only they can do it, on the employer's page, with Open the application form and Skip; only while a job waits on its card on the computer does it keep a box, whose answer Career types into that form once and keeps nowhere.
  */
 (()=>{'use strict';
  const API='/api/career-hunter',PAGE=API+'/answers-to-review-ui',FRESH_MS=3000,POLL_MS=4000,SLOW_MS=20000,FAST_FOR_MS=3*60*1000,ASK_EVERY_MS=60000,MAX=2000;
@@ -68,7 +69,7 @@
   return;
  }
  // ── The page ──────────────────────────────────────────────────────────────────────────────────────────────────────
- const $=id=>document.getElementById(id),modes=new Map(),typed=new Map(),done=new Map(),CODE_POLL_MS=6000;
+ const $=id=>document.getElementById(id),modes=new Map(),typed=new Map(),done=new Map(),opened=new Map(),CODE_POLL_MS=6000;
  let data=null,cards=[],codes=[],pressing=false,timer=null,startedAt=Date.now(),askedAt=0;
  /** @description One code card: the kernel's own words, a one-line box and Enter code. */
  function codeMarkup(card){
@@ -109,6 +110,57 @@
  function jobsMarkup(question){
   return `<ul class="ar-jobs" aria-label="Jobs waiting on this question">${(question.jobs||[]).map(job=>`<li><a href="${esc(job.href)}" data-career-tool="career-submissions"><b>${esc(job.company||'Employer')}</b> <span>· ${esc(job.title||'Job')}</span>${job.live?' <span class="ar-live">On your computer now</span>':''}</a></li>`).join('')}</ul>`;
  }
+ // ── What a question is about ─────────────────────────────────────────────────────────────────────────────────────
+ const MOST_ABOUT=5,MOST_CHOICES=12;
+ /** @description An employer's address as a link that opens on its own tab, or '' for anything but http and https. */
+ const employerLink=(href,words,mark)=>/^https?:\/\//i.test(href||'')?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" ${mark}>${words}</a>`:'';
+ /** @description The choices of a list, at most twelve, then how many more. */
+ function choiceWords(options){
+  const shown=options.slice(0,MOST_CHOICES).map(option=>`<span class="ar-choice-word">${esc(option)}</span>`).join(' · ');
+  return shown+(options.length>MOST_CHOICES?` · and ${options.length-MOST_CHOICES} more`:'');
+ }
+ /** @description What the answer box takes, in words: Yes or No, one choice of a list (with its choices), check boxes, a date, a number, a line or several. */
+ function takesWords(takes){
+  const list=takes?.options||[];
+  if(!takes)return '';
+  if(takes.kind==='yes-no')return list.every(option=>/^(yes|no)$/i.test(option))?'Yes or No':'Yes or No: '+choiceWords(list);
+  if(takes.kind==='list')return list.length?`One choice from a list of ${list.length}: `+choiceWords(list):'One choice from the employer’s list. Its choices are on the employer’s form.';
+  if(takes.kind==='boxes')return list.length?`Check boxes: tick any of ${list.length}: `+choiceWords(list):'Check boxes on the form.';
+  return {date:'A date',number:'A number',text:'A short line of text',long:'Several lines of text'}[takes.kind]||'';
+ }
+ /** @description Where a question sits on one employer's form: its page, the section above it and its group, each said once, never the question or the job again. */
+ function whereWords(question,job){
+  const same=text=>[question.text,job.title,job.company].some(other=>String(other||'').trim().toLowerCase()===String(text).trim().toLowerCase());
+  const parts=[...new Set([job.about?.page,job.about?.section,job.about?.group].filter(text=>text&&!same(text)))];
+  return parts.map(esc).join(' › ');
+ }
+ /** @description The posting's own words where the question appears in it: its heading, its lines, and that it shows an encoded block. */
+ function postingWords(words){
+  if(!words)return '';
+  const heading=words.heading?`<b>${esc(words.heading)}</b> `:'',lines=(words.lines||[]).map(esc).join(' ');
+  return `<blockquote class="ar-posting" data-ar-posting-words>${heading}${lines}${words.encoded?' <em>The posting shows an encoded block here.</em>':''}</blockquote>`;
+ }
+ /** @description One job's context: company and title, its posting and form, where the question sits on its form, its help words and the posting's words. */
+ function aboutJob(question,job){
+  const links=[employerLink(job.posting,'Job posting','data-ar-posting'),employerLink(job.form,'Application form','data-ar-form')].filter(Boolean).join('');
+  const where=whereWords(question,job),help=job.about?.help?`<p class="ar-help" data-ar-help>${esc(job.about.help)}</p>`:'';
+  return `<div class="ar-about-job" data-ar-about-job="${esc(job.postingId)}"><p class="ar-about-head"><b>${esc(job.company||'Employer')}</b> · ${esc(job.title||'Job')}</p>`
+   +(links?`<p class="ar-links">${links}</p>`:'')+(where?`<p class="ar-where" data-ar-where>On the form: ${where}</p>`:'')+help
+   +(job.words?`<p class="ar-said-in">In the posting:</p>`+postingWords(job.words):'')+'</div>';
+ }
+ /**
+  * @description Whether the context opens by itself: for a question that waits for the person, on a computer, not on a
+  * phone; an answer Career gave keeps it folded until opened; a fold the person opened or closed stays so.
+  */
+ const opens=(key,section)=>opened.has(key)?opened.get(key):section!=='automatic'&&!window.matchMedia('(max-width: 640px)').matches;
+ /** @description What this question is about: what the answer box takes and each job's context, in a fold under the question. */
+ function aboutMarkup(question,section){
+  const jobs=(question.jobs||[]).slice(0,MOST_ABOUT),takes=takesWords(question.takes),more=(question.jobs||[]).length-jobs.length;
+  if(!jobs.length&&!takes)return '';
+  return `<details class="ar-about" data-ar-about${opens(question.key,section)?' open':''}><summary>What this question is about</summary>`
+   +(takes?`<p class="ar-takes" data-ar-takes><b>The answer box takes:</b> ${takes}</p>`:'')+jobs.map(job=>aboutJob(question,job)).join('')
+   +(more>0?`<p class="ar-note">And ${plural(more,'more job','more jobs')}: each one’s page is linked above.</p>`:'')+'</details>';
+ }
  /** @description What a card is and how many jobs it is for: an answer Career gave from the record says so, never "Only you can answer". */
  function tags(question,section){
   const record=section==='automatic'&&question.answer?.how==='record',n=(question.jobs||[]).length;
@@ -135,10 +187,20 @@
   const id=fieldId(question);
   return `<fieldset class="ar-choices"><legend>Your answer</legend>${(question.options||[]).map(option=>`<label class="ar-choice"><input type="radio" name="${id}" value="${esc(option)}"${chosen===option?' checked':''}><span>${esc(option)}</span></label>`).join('')}</fieldset>`;
  }
+ /**
+  * @description A check that a person is applying with no form waiting on it now: only the person can do it, on the
+  * employer's page, so the card says so, links that page and offers Skip; it takes no answer here.
+  */
+ function checkBody(question){
+  const job=(question.jobs||[]).find(one=>one.form||one.posting),open=job?employerLink(job.form||job.posting,'Open the application form','class="ck-primary" data-ar-open-form'):'';
+  return '<p class="ar-note ar-check" data-ar-check>This checks that a person is applying, so only you can do it, on the employer’s page. Career never answers it, drafts it or keeps an answer to it.</p>'
+   +`<div class="ar-actions">${open}<button type="button" class="${BUTTONS.skip[1]}" data-ar-act="skip">${BUTTONS.skip[0]}</button></div>`;
+ }
  function plainBody(question){
   const options=question.options||[],chosen=typed.get(question.key)||'';
+  if(question.kind==='check'&&!(question.jobs||[]).some(job=>job.live))return checkBody(question);
   const input=options.length?choices(question,chosen):box(question,'Your answer',chosen,false,2);
-  const words=question.kind==='check'?'This checks that you are a person, so Career never answers it and keeps no answer: Approve gives yours to a form waiting on it now, and the other jobs ask you again.'
+  const words=question.kind==='check'?'This checks that a person is applying, so only you can do it. Find the answer on the employer’s page: Approve types yours into the form waiting on your computer now, and Career keeps no answer to it.'
    :'Career keeps your answer in Saved answers and gives it to every form that asks this.';
   return input+`<p class="ar-note">${words}</p>`+actions(['approve-plain','skip']);
  }
@@ -174,7 +236,7 @@
  function card(question,section){
   const body=done.has(question.key)?doneBody(question,done.get(question.key)):section==='automatic'?autoBody(question):question.kind==='written'?writtenBody(question):plainBody(question);
   return `<article class="ar-card" data-ar="${esc(question.key)}" data-ar-kind="${esc(question.kind)}" data-ar-section="${section}" aria-labelledby="${fieldId(question)}-q">`
-   +tags(question,section)+`<h3 class="ar-q" id="${fieldId(question)}-q">${esc(question.text)}</h3>`+jobsMarkup(question)+body+'<p class="ar-said" role="status"></p></article>';
+   +tags(question,section)+`<h3 class="ar-q" id="${fieldId(question)}-q">${esc(question.text)}</h3>`+jobsMarkup(question)+aboutMarkup(question,section)+body+'<p class="ar-said" role="status"></p></article>';
  }
  const find=key=>[...(data?.written||[]),...(data?.plain||[]),...(data?.automatic||[]),...(data?.skipped||[])].find(question=>question.key===key)||done.get(key)?.question;
  /** @description Whether a card holds something the person is doing (typing, editing) that a redraw would lose. */
@@ -267,6 +329,8 @@
   const how=name==='approve-own'?'own':name==='approve-plain'?'own':name==='approve'?'approved':value===question.draft?.text?'approved':'edited';
   await approve(element,key,value,how);
  }
+ // A fold the person opened or closed stays so when the list is drawn again.
+ root.addEventListener('toggle',event=>{const fold=event.target;if(!fold?.matches?.('[data-ar-about]'))return;const key=fold.closest('[data-ar]')?.dataset.ar;if(key)opened.set(key,fold.open);},true);
  root.addEventListener('input',event=>{
   const element=event.target.closest('[data-ar]');if(!element)return;
   const key=element.dataset.ar;typed.set(key,event.target.type==='radio'?event.target.value:event.target.value);

@@ -36,6 +36,7 @@
 # 9 | maintainer@emeraldcoastsystemsgroup.com | 1.5.0: starter story brief templates (RP-CRS-01), aspect-ratio resize across 16:9/9:16/1:1/4:5 (RP-CRS-02), brand kit styling from Create or custom colors/fonts (RP-CRS-03), package-stored H.264 storyboard MP4 builds and direct download (RP-CRS-04), approval-gated social publication schedules (RP-CRS-05), brief/scene comments with replies and resolve (RP-CRS-06), and scene trim/split with Video Studio handoff (RP-CRS-07).
 # 10 | maintainer@emeraldcoastsystemsgroup.com | Release 1.5.1 (concierge audit batch 1, store PR of 2026-11-12): the side-chat bot runs inline and its persona follows Create's create-editor (plain-prose rule, ```tool_call fence, runtime harness claude-code). This entry was missing from that release.
 # 11 | maintainer@emeraldcoastsystemsgroup.com | 1.5.2: tool parity (CREATE-TOOL-CREATIVE-STUDIO-01..05): replace CLI story tools with real /api/creative-studio/stories/* route tools (creative_produce_next, creative_produce, creative_list, creative-studio-library), add Make the next story button, Story library browser with Made badges, Custom story title/script/sceneCount/shape form, and align all package personas to real API tools.
+# 12 | maintainer@emeraldcoastsystemsgroup.com | 1.5.3: Repair current workspace and theme fixtures against the real modules, controls, device defaults and handoff menu.
 name: creative-studio
 suite: ai-creative   # ADR-097: primary catalog shelf (tools keep their own category:)
 chatBot: story-editor # Source editing is owned here; generation still uses the declared Vids worker.
@@ -55,7 +56,7 @@ description: "Edit and save story briefs and selectable storyboard scenes, with 
 scope: public
 ticketType: creative-story
 theme: amber
-version: 1.5.2
+version: 1.5.3
 lastingStorage: true
 authorization:
   version: 1

@@ -1,4 +1,5 @@
 /** CHANGE LOG
+ * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): while Applications paused is on (career-apply-paused.js), the older submission queue approves and starts nothing either: POST /submission-queue and /submission-queue/:id/start are refused with its words (409 applications_paused) before anything is read.
  * 5 | maintainer@emeraldcoastsystemsgroup.com | 1.68.9: Surface plain-words Job Apply chosen-device refusals as HTTP 409 so Career shows why the selected device cannot start an application.
  * 4 | maintainer@emeraldcoastsystemsgroup.com | 1.67.0: Attach asOfDate, companySentCount and tracked-application age fields on GET /submission-queue.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Serve per-press pictures only to their original owner with a digest check on every read.
@@ -9,7 +10,7 @@
 const {Router}=require('express'),fs=require('node:fs');
 const queue=require('./career-submission-queue'),native=require('./career-submission-native');
 const drafts=require('./career-application-draft');
-const companySent=require('./career-company-sent');
+const companySent=require('./career-company-sent'),paused=require('./career-apply-paused');
 const {callerSub,userPaths,openUserDb}=require('../routes/career-user-store');
 const {loadAutofillProfile}=require('../routes/career-autofill-routes');
 const {resolveContainedRegularFile}=require('../routes/career-resume-preview');
@@ -116,10 +117,11 @@ function createCareerSubmissionRoutes(ctx){
   router.get('/submission-review/:postingId',run(async(req,res,sub,dir)=>{const id=Number(req.params.postingId),review=native.review(await material(sub,id)),previous=drafts.latestIntent(dir,id);res.json({...review,questionLabels:Object.fromEntries((previous?.questions||[]).map(question=>[question.id,question.text]))});}));
   router.post('/submission-queue',run(async(req,res,sub,dir)=>{
     const keys=Object.keys(req.body||{});if(keys.some(k=>!['postingId','packetDigest','approved'].includes(k)))throw new queue.SubmissionError('invalid_request','Only job selection and exact packet approval are accepted.',400);
+    paused.assertOff(dir);
     res.json(native.approve(dir,await material(sub,Number(req.body?.postingId)),req.body||{}));
   }));
   router.post('/submission-queue/:id/bind',run(async(req,res,sub,dir)=>res.json(await native.bind(dir,req.params.id,ctx.ticketService,sub))));
-  router.post('/submission-queue/:id/start',run(async(req,res,_sub,dir)=>res.json(await native.start(dir,req.params.id,ctx.ticketService))));
+  router.post('/submission-queue/:id/start',run(async(req,res,_sub,dir)=>{paused.assertOff(dir);res.json(await native.start(dir,req.params.id,ctx.ticketService));}));
   router.post('/submission-queue/:id/sync',run(async(req,res,sub,dir)=>res.json({ok:true,item:await native.sync(dir,req.params.id,ctx.ticketService,record(sub))})));
   router.post('/submission-queue/:id/answers',run(async(req,res,_sub,dir)=>{
     if(Object.keys(req.body||{}).some(k=>!['answers','id'].includes(k))||(req.body?.id!==undefined&&req.body.id!==req.params.id))throw new queue.SubmissionError('invalid_request','Only the displayed answers are accepted.',400);

@@ -1,4 +1,5 @@
 /** CHANGE LOG
+ * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): while Applications paused is on (Saved answers), the panel says so at its top, with a link to Saved answers, even when there is no queue: Career approves no job into Fill in several, starts none and puts none back. Fill in several on my Chrome then approves nothing and says why before it reads any packet.
  * 4 | maintainer@emeraldcoastsystemsgroup.com | The smart build (design apply-smart-design-2026-11-26, 2.0): the approval sheet says What Career does by itself on these sites, one sentence for each of the person's five switches (packet assistLinesAny, which names no one site's senders), beside How Career fills them in.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Lane CAREER-CONCURRENT (Roger, 2026-11-25): the panel's advance is batch work (careerBatch through CareerSubmit.request's {batch:true}) and keeps its own waiting while Career is busy; the person's own presses wait to save like any change (tools/career-pending-writes.js). Guard: tests/career-concurrent-writes.test.mjs.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Lane APPLY-BATCH, store gate: a job in the queue reads In line before it starts and Waiting for you while the run waits for him (Needs you is a retired stage name, tests/career-words.test.mjs); the counts say N waiting for you and N in line. A queue read that fails while the panel moves the queue on is tried again on the next tick and no longer written into the page's status line, where it replaced what the page had just said (New matches' Saved: after a swipe); only a press says its error.
@@ -15,8 +16,12 @@
  const plural=(n,one,many)=>n+' '+(n===1?one:many);
  /** @description Whether his Job Apply computer can fill in forms (it reports browser-apply). @param {object|null} availability CareerSubmit.workers(). @returns {{ready:boolean,name:string}} */
  const device=availability=>window.CareerApplyAssist?CareerApplyAssist.device(availability):{ready:false,name:''};
+ /** Applications paused as the queue's routes last said it ({on, since, words}), or null before the first read. */
+ let paused=null;
+ /** @description Keep what an answer of the queue's routes says of Applications paused, and give back its queue. */
+ const note=answer=>{if(answer&&answer.paused)paused=answer.paused;return answer?answer.queue:null;};
  /** @description His queue, or null. @returns {Promise<object|null>} */
- const read=()=>request('/apply-batch').then(answer=>answer.queue);
+ const read=()=>request('/apply-batch').then(note);
  /** His own jobs that keep the queue and its documents moving with no page open (the platform's schedules). */
  const SCHEDULES=['career-apply-queue','career-regenerate'];
  /**
@@ -115,6 +120,7 @@
  async function confirm(jobs,options){
   const say=options.say||(()=>{}),availability=options.availability||await window.CareerSubmit.workers().catch(()=>null),chosen=device(availability);
   const parts=split(jobs),current=await read().catch(()=>null);
+  if(paused?.on){say(paused.words+' Nothing was approved.');return null;}
   const room=current&&!['done','stopped'].includes(current.state)?current.room:MOST,take=parts.ready.slice(0,room);
   say(`Reading the exact documents for ${plural(take.length,'job','jobs')}…`);
   const read2=await reviews(take);say('');
@@ -151,13 +157,18 @@
   * @description The queue panel: heading, counts, the one line of what is happening, each job, and the buttons it offers now.
   * @param {object} queue publicQueue. @param {{compact?:boolean}} [options] @returns {string} Markup.
   */
+ /** @description The banner of Applications paused, linked to Saved answers, or '' when applications are not paused. @returns {string} */
+ function pausedLine(){
+  return paused?.on?`<p class="ab-paused" id="applyBatchPaused" role="status" data-ab-paused><b>Applications are paused.</b> ${esc(paused.words.replace(/^Applications are paused\.\s*/,''))} <a href="${API}/saved-answers-ui" data-career-tool="career-settings">Saved answers</a></p>`:'';
+ }
  function panel(queue,{compact=false}={}){
+  if(!queue)return pausedLine();
   const current=queue.current,going=!['done','stopped'].includes(queue.state),again=queue.entries.filter(entry=>entry.expired&&entry.state==='needs-you');
   const line=queue.reason||(current?`${current.company}: ${current.reason}`:'');
   const buttons=[current?.state==='ready'?btn('Next job','next',true):'',current?btn('Skip this job','skip'):'',queue.state==='running'?btn('Pause the queue','pause'):'',
    queue.state==='paused'?btn('Go on','go-on',true):'',going?btn('Stop the queue','stop'):'',again.length?btn(`Approve again (${again.length})`,'again'):'',!going?btn('Clear','clear'):''].join('');
   const list=`<ol class="ab-list">${queue.entries.map(rowMarkup).join('')}</ol>`;
-  return `<h2 id="applyBatchTitle">${esc(heading(queue))}</h2><p class="ab-counts" id="applyBatchCounts">${esc(countLine(queue))}</p>${line?`<p class="ab-line" id="applyBatchLine">${esc(line)}</p>`:''}`
+  return pausedLine()+`<h2 id="applyBatchTitle">${esc(heading(queue))}</h2><p class="ab-counts" id="applyBatchCounts">${esc(countLine(queue))}</p>${line&&!(paused?.on&&line===paused.words)?`<p class="ab-line" id="applyBatchLine">${esc(line)}</p>`:''}`
    +`<div class="ab-actions">${buttons}</div>${compact?`<details class="ab-details"><summary>${plural(queue.entries.length,'job','jobs')} in the queue</summary>${list}</details>`:list}`
    +`<p class="hint">At most ${MOST} jobs wait at once. Career starts the next only when the job on your computer has ended.</p>`;
  }
@@ -176,7 +187,7 @@
  function mount(host,options){
   const say=options.say||(()=>{}),handled=new Set(),asked=new Set();let queue=null,timer=null,busy=false,pressing=false;
   const moving=()=>!!queue&&(queue.state==='running'||!!queue.current);
-  const draw=()=>{host.hidden=!queue;host.innerHTML=queue?panel(queue,options):'';if(options.onChange)options.onChange(queue);};
+  const draw=()=>{host.hidden=!queue&&!paused?.on;host.innerHTML=queue||paused?.on?panel(queue,options):'';if(options.onChange)options.onChange(queue);};
   async function handCards(){
    const current=queue?.current;if(!current||!window.CareerApplyAssist)return;
    try{const read=await CareerApplyAssist.cards(current.runId),fresh=read.kept.filter(item=>!handled.has(item.id));
@@ -194,7 +205,7 @@
   async function tick(){
    clearTimeout(timer);if(busy)return;busy=true;
    // A read that fails is tried again on the next tick and never written over the page's own status line.
-   try{if(!moving())queue=await read();if(moving())queue=(await request('/apply-batch/advance',{},{batch:true})).queue;if(moving()&&queue.current)await handCards();}
+   try{if(!moving())queue=await read();if(moving())queue=note(await request('/apply-batch/advance',{},{batch:true}));if(moving()&&queue.current)await handCards();}
    catch(error){console.warn('career: fill-in queue unread',error.message);}
    finally{busy=false;}
    draw();if(moving())timer=setTimeout(tick,EVERY);
@@ -205,7 +216,7 @@
     await confirm(jobs,{say,prepare:options.prepare});return tick();}
    if(['skip','next','stop'].includes(name))await stopCurrent(queue);
    const body=['skip','next'].includes(name)?{postingId:queue.current.postingId}:{};
-   queue=(await request('/apply-batch/'+name,body)).queue;
+   queue=note(await request('/apply-batch/'+name,body));
    say({pause:'Paused. Career finishes the job on your computer and starts no other.','go-on':'Going on.',stop:'Stopped. Nothing more is filled in.',skip:'Skipped. Nothing was submitted for it.',
     next:'Left open in its Chrome window. Career goes on with the next job.',clear:'Cleared.'}[name]);
    draw();if(moving())timer=setTimeout(tick,EVERY);

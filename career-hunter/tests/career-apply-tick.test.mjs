@@ -3,6 +3,7 @@
  * -----------------------------------------------------------------------------
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15: the tick's answer also says whether Applications paused is on (paused), so a person with no queue reads that it is off, beside nothing done.
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Documents revision 2: the job written today by an earlier Career (1.77.6) records the current documents revision, so it still proves a plain version bump keeps today's documents; a packet that records no revision is revision 1, older than the engine's now, and is written again like job 12.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0, the coordinator's change: a job written today by an earlier Career (1.77.6, no documents revision recorded) goes into the queue as it is; only a letter dated an earlier day or an older documents revision is written again before approval.
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (design career-self-improving-applications-2026-11-27 parts 1 and 3): the career-apply-queue schedule's step (POST /apply-batch/tick) over Career's real routes (lib/career-apply-routes.js with the queue's) on a made-up person's real store, with the kernel's ticket port stood in at the harness boundary as a work record per ticket. Proved: with no page open the tick starts the next approved job once the one before ended; each queue run is approved with the queue's five-minute wait for the person while a single approval keeps thirty; a job waiting on a question card has its question learned under the id its open card confirms, and when its run pauses at that wait the tick ends it with what it waited for and starts the next; the next approval answers that question from the person's own record before asking (the review's fromRecord); a tick that finds the queue's lock held changes nothing and the next one moves it on, and a start whose acknowledgement was lost is sent again; a job whose letter is dated an earlier day or whose documents were written under an older documents revision is refused before approval with that reason and put in Generate again, while one written today by an earlier Career goes in as it is; the page's cards are answered from the record only for the person's own run; another person's tick changes nothing.
@@ -156,6 +157,6 @@ test('the page\'s waiting cards are answered from the person\'s record only for 
   h.person('ivan-tick');
   const other = await tick({ sub: 'ivan-tick' });
   assert.equal(other.code, 200, JSON.stringify(other.body));
-  assert.deepEqual(other.body, { queue: null, learned: 0 }, 'a person with no queue: nothing happens');
+  assert.deepEqual(other.body, { queue: null, learned: 0, paused: { on: false, since: null, words: '' } }, 'a person with no queue: nothing happens');
   assert.equal((await h.call('POST', '/apply-batch/tick', { press: 'x' }, hana.sub)).code, 400, 'the tick takes no words');
 });

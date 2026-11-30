@@ -123,7 +123,7 @@
       "suite": "ai-creative",
       "displayName": "Brand Graphics",
       "description": "Edit and save brand briefs with an AI partner, render motion clips in your brand kit or the Open Swarm look, preview and download MP4s, and hand source into document and video editing.",
-      "version": "1.4.3",
+      "version": "1.4.4",
       "theme": "light-blue",
       "dependencies": {
         "apps": [],
@@ -160,7 +160,7 @@
       "suite": "ai-creative",
       "displayName": "LoRA Studio",
       "description": "Owned character identity and dataset captions with in-place editing, worker-confirmed synchronization and guarded training.",
-      "version": "1.10.6",
+      "version": "1.10.7",
       "theme": "indigo",
       "dependencies": {
         "apps": [],
@@ -569,7 +569,7 @@
       "suite": "ai-knowledge",
       "displayName": "Intelligent Career",
       "description": "Search employers' public job feeds, score selected recent openings against your private career profile, and save jobs to your board. Move a selected job to your submission queue, choose any other experience to include, generate and review its résumé and cover letter, then approve submission. Prepare for interviews after submitting. Track recorded applications and matching email updates in your private workspace. Your main résumé is one record: edit it as a Word document on the My résumé page or job by job on Work history, and each shows what the other saved. Work history also holds your expanded experience: the client engagements you did under each job, and your client accounts. One concierge on every page, and through Jarvis, reads and changes anything in Career for you: your saved jobs and applications, your résumé and work history, your settings, the companies you want and your recruiters. A change to your résumé, and anything that spends or sends, waits for your approval, with Undo. The Download my data page lists every role, bullet, skill and history record Career keeps for you, with Download and Print.",
-      "version": "1.80.9",
+      "version": "1.80.15",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -1230,7 +1230,7 @@
       "suite": "ai-creative",
       "displayName": "Creative Studio",
       "description": "Edit and save story briefs and selectable storyboard scenes, with revision history, an AI partner and real editing handoffs.",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "theme": "midnight",
       "dependencies": {
         "apps": [],
@@ -1375,7 +1375,7 @@
       "suite": "ai-creative",
       "displayName": "Video Studio",
       "description": "Edit video clips, captions, audio and transforms on a saved timeline; export real video and bring generated clips into the editor.",
-      "version": "1.14.9",
+      "version": "1.14.10",
       "theme": "graphite",
       "dependencies": {
         "apps": [],
@@ -2674,7 +2674,7 @@
       "suite": "ai-engineering",
       "displayName": "CAD Studio",
       "description": "Build parametric CAD parts with selectable base and feature properties, native geometry rebuilds and STEP exports.",
-      "version": "0.5.6",
+      "version": "0.5.7",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -3842,7 +3842,7 @@
       "suite": "ai-creative",
       "displayName": "Motion Studio",
       "description": "Edit saved motion compositions with selectable layers, video and audio clips, motion blur, native properties, inline captions, keyframes, masks and photos.",
-      "version": "0.4.5",
+      "version": "0.4.6",
       "dependencies": {
         "apps": [],
         "tools": [],
@@ -3875,7 +3875,7 @@
       "suite": "ai-creative",
       "displayName": "PDF Workbench",
       "description": "Select and edit actual PDF text, images and shapes in a shared document workspace. Owned source assets, page organization, forms, annotations, history and native PDF exports.",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "theme": "midnight",
       "dependencies": {
         "apps": [],
@@ -3909,7 +3909,7 @@
       "suite": "ai-creative",
       "displayName": "Publishing Studio",
       "description": "Original-owned bounded English print and animated layouts, starter templates, linked stories, styles, masters, subject cutouts, comments, social scheduling and native Typst PDF/PNG/MP4 output.",
-      "version": "0.5.6",
+      "version": "0.5.7",
       "theme": "midnight",
       "dependencies": {
         "apps": [],
@@ -4019,7 +4019,7 @@
       "suite": "ai-creative",
       "displayName": "Audio Studio",
       "description": "Multitrack audio workstation, stem isolation, DSP effects, dynamic mixing, and mastering with Jarvis and concierge voice assistant.",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "theme": "deep-space",
       "dependencies": {
         "apps": [],

@@ -1569,6 +1569,111 @@ the job again to go on with the newer approval."). Answers to review keeps the q
 until the newer approval starts, so an answer given there goes with it; once answered, the job is not given it back again. Didn't
 go through lists the newer approval, not the run it replaced. Guarded by `tests/career-apply-replace.test.mjs`.
 
+**Old runs never block a new approval (1.80.11).** Career keeps each assisted-application run in the person's
+`apply-runs.json`. When a new approval (the person's own, Fill in several's, Apply for me's, Answers to review's put-back, or the
+answers taken before a first start) would take it past 500 runs or 3 MiB, Career first moves its oldest finished runs, by last
+change, to an archive in the same store, `apply-runs-archive/<job>.json`, one file a job, each run exactly as
+`apply-runs.json` held it, until 400 runs and 2 MiB are left or nothing more may move (`lib/career-apply-runs.js` `makeRoom`,
+`lib/career-apply-runs-archive.js`). A run moves only when all of these hold: it has ended (stopped, sent, not seen or failed,
+and a failed or not-seen run only once its approval has ended); it is not its job's latest run by its newest approval, its
+newest change or its newest state, nor tied with that; its job is applied or later, removed by the person, or its posting
+closed, read from the person's own job rows; Submit was never pressed in it, by the person or by Career; the fill-in queue does
+not name it; and every started attempt's kept answers are banked. So open and waiting runs, each job's latest run, every run of
+a job still in play, what was sent, and what the queue or Answers to review read stay in `apply-runs.json`. When the job rows or
+the queue cannot be read nothing moves. An approval is refused "Assisted application history is full." only when
+`apply-runs.json` would pass 2,000 runs or 4 MiB with nothing left to move. Each archive file is a private regular file of at
+most 500 runs and 4 MiB, written whole through a temporary file; a job whose file is full or cannot be read keeps its old runs
+where they are. The archive is in the person's store, so every generation copy, reload and kernel restart keeps it. `GET
+/apply-runs?postingId=` lists a job's runs with its archived ones, `GET /apply-runs` reads the archive only when
+`apply-runs.json` cannot tell its own newest runs are all newer than every archived one (`archived.newest`), and a run's
+receipt, pictures and confirmation are read from either; Go on, sync, bind and start know `apply-runs.json` alone, so an
+archived run never starts again. Didn't go through, Answers to review, Apply for me and the employer limit read only what stays.
+Guarded by `tests/career-apply-runs-archive.test.mjs`.
+
+**Each question on Answers to review says what it is about; a hidden-code challenge is a check (1.80.12).** Under each
+question card, **What this question is about** (open on a computer, folded under the question on a phone until tapped, and
+folded under an answer Career gave until opened) says:
+**The answer box takes** (Yes or No, one choice from a list with its choices, check boxes, a date, a number, a short line of
+text or several lines), from the choices its cards listed (a run's receipt keeps a waiting card's choices once the kernel's
+answer gives them) and the field kind its question id names (a list whose choices Career's records do not hold says they are
+on the employer's form); then, for each job
+waiting on it (the first five), its company and title with **Job posting** (the job's own address) and **Application form**
+(the address its run was approved for, when it is another) on their own tabs, **On the form:** the form's page, the heading
+above the question and its group, and the field's own help words, as the kernel's card (`ask.about`, kept with the card the
+page hands in) and the run's receipt (`about`) say them once the kernel reads them (kernel PR #450), and **In the posting:** the
+posting's own words where the question appears in it: the block of the posting's text (the corpus's, or the person's saved
+copy of the employer's) that holds most of the question's own words, with the heading above it or, for a heading, the words
+of its section, an encoded block said and never drawn (`lib/career-answers-context.js`). A check is what
+`lib/career-answers-check.js` says, the one test Answers to review, the record's rules, the packet's saved answers and the
+route the kernel asks while a form is open read (the drafting engine and the kernel's apply cards hold the same words): a check
+that a person is human, a sum, and now a challenge to find or crack a hidden code (a hidden or secret code, message, word,
+password, number or phrase; crack the code, unless the words go on as the idiom does), a puzzle to solve or one "to
+continue", or a question asking such a challenge's result ("What did you get when you cracked the code?"). A check is never
+drafted, never answered from the record or Saved answers (the packet leaves out a saved or kept answer to one), and a
+question kept as another kind that is now a check is one when read, an answer the record or a draft gave it dropped. Its card
+says only the person can do it, on the employer's page, with **Open the application form** and **Skip**; only while a job
+waits on its card on the computer does it keep a box, whose answer Career types into that form once, keeps nowhere and puts
+no job back for. Guarded by `tests/career-answers-context.test.mjs` and `tests/career-answers-review-browser.test.mjs`.
+
+**Your record answers a question only in the shape it asks for (1.80.14).** A question a yes or a no answers ("Are you
+...?", "Do you ...?", "Is your current employer a customer of ...?", also with a tag in front such as "[Compensation]")
+takes a yes or a no from your record, never your employer's name or a pay range; a question that asks which, what or where,
+or a heading that names a value ("U.S. Work Authorization Status", "Current company"), never takes a bare Yes or No. A rule
+whose answer does not fit is no answer: the question stays yours, on Answers to review, and is never listed under Answered
+automatically with an answer that does not answer it. An option of the form's own list is the form's answer, as before.
+The salary-range question "Do you accept the listed salary range for this position?" is read as the yes or no it is and
+takes Yes from the range the employer lists, also before its list shows its options. `lib/career-answers-shape.js` holds
+the words, the same the kernel checks again before it types any value (it hands a field whose value does not fit to you by
+name). Guarded by `tests/career-answers-shape.test.mjs`.
+
+**Employment-history boxes are filled from your own roles, block by block (1.80.13).** An employer's form that repeats one
+block per job (Greenhouse's Employment section: Company name, Title, Start date month and year, End date month and year,
+Current role, Add another) is answered from your record while the form is open: the kernel's card says which block a box
+sits in (its section, its place and how many blocks the page shows, kernel PR #452), and each block's box is
+a question of its own. `lib/career-apply-record-history.js` gives each block the role in the same place, most recent first
+as your résumé orders them (a job you hold now first, then the latest end, then the latest start), or oldest first when the
+form says so: the company and title exactly as recorded, the start and end month and year only where your record holds
+them, Current role ticked for the job you hold now, and the location only when the role records one. A month your record
+holds only by its year, the end date of a job you hold now, and every box of a block past your roles are yours to answer
+on the card; no month is ever worked out. An Education block's first block takes your highest degree; "End date month" and
+"End date year" alone are no longer read as education's, so an Employment block's end year is never your graduation year.
+A block's box is answered before and instead of Saved answers and is kept in neither Answers to review nor the question
+bank, where an answer kept by its words would land in every block. Guarded by `tests/career-apply-record-history.test.mjs`,
+`tests/career-apply-settle.test.mjs` and `tests/career-apply-record-rules.test.mjs`.
+
+**Applications paused (1.80.15).** One switch on Saved answers, **Pause all applications**, stops every way a job reaches
+your computer: while it is on, Career approves no job into Fill in several, starts none and puts none back, by anyone or
+anything. Your own **Approve** (one job, Fill in several, the older submission queue), a start and **Go on** are refused in
+those words; Fill in several's every-minute step and its panel read the job already on your computer but start no other and
+say why; Apply for me does nothing; and Answers to review keeps your answers but puts no job back, saying so for each job.
+Your answers, documents and jobs stay as they are, and off again everything goes on as your settings say. Saved answers that
+cannot be read count as paused. The Fill in several panel says it at its top. A job goes back in Fill in several only when
+every question its form stopped on settles, by the same matching the form's own question to Career uses, or is answered and
+going back with it: a job still waiting on another question, on a box of a block of its form's history section or on a month
+stays and says what it waits on, and a job whose next run stopped on exactly the same questions is never put back on them
+again: they are yours for that job. Guarded by `tests/career-applications-paused.test.mjs`,
+`tests/career-answers-put-back-all.test.mjs` and `tests/career-answers-review.test.mjs`.
+
+**Your answers carry from posting to posting, by meaning and within their scope (1.80.15).** A question nothing answers by
+its id or its very words is matched to the answers you kept by meaning (`lib/career-answers-meaning.js`): the same words once
+the asking employer, however the form spells it, and its "us" or "our" are one word ("How did you hear about Sardine?" takes
+the answer you kept for "How did you hear about us?"), or a pair Career's specialist judged the same question (Answers to
+review asks it in the background, `answers-match`, at most eight pairs a run, through the Career worker rail; the judgements
+are kept in `answer-matches.json`). Career's code checks every match before it is given: the answer is yours for this job by
+its scope, both questions name the asking employer or neither does, they hold the same numbers and the same negations, a box
+takes a yes or a no exactly when it asks one, and a list takes it only as one of its own choices (your "Company website" as
+the form's "Form Energy Careers"). A match the checks cannot confirm is no answer, and the question stays yours: Career
+reuses your answers, never one you did not give. Each kept answer says how far it carries, on Saved answers: at every
+employer (where you found the job, work authorization, sponsorship, citizenship, and any question about no employer), only
+at the employers it was given at (a question about the employer itself, such as its offices or talent hubs), or only for the
+jobs it was given for (written and pay answers). "Are you a current employee or contractor at <X>?" is answered from your
+roles whenever <X> is the asking employer; "What college/university did you attend?" takes your highest degree's school, and
+an Education block's start year that degree's start. The form's own question to Career reads only, so a document run that
+holds your store never makes it ask you; what it used to keep first is kept when Career reads the run's end. An essay you
+approved before Career kept the jobs of an approval now answers the job it went back with, and no other. Guarded by
+`tests/career-answers-meaning.test.mjs`, `tests/career-answer-matches.test.mjs`, `tests/career-apply-settle.test.mjs` and
+`tests/career-apply-record-history.test.mjs`.
+
 **The limit on one employer holds in Fill in several and Answers to review (1.80.6).** **Most applications to one employer**
 (Apply for me's setting, 2 unless the person chose another, whether Apply for me is on or off) also holds where Career puts a
 job in line by itself. Before Fill in several starts a job Career put in line on its own (Apply for me, Answers to review
@@ -1675,6 +1780,23 @@ refused and written again; otherwise the job keeps its packet and is approved ag
 answers and record give now when they differ. The setting is `apply_for_me` in `apply_profile.json`, the step's record
 `apply-for-me.json`. Guarded by `tests/career-apply-for-me-rules.test.mjs`, `tests/career-apply-for-me.test.mjs` and
 `tests/career-apply-for-me-browser.test.mjs` (1440x900 and 412x915).
+
+**An end Apply for me waits out (1.80.10).** A job that ended in Apply for me's run is final for the run only for a final
+outcome: sent or perhaps sent (submitted, the employer's confirmation not seen, left open at Review, already sent, a receipt
+already on the page), documents that still did not match the person's record, a posting closed or gone, a site that refuses
+(the run's tab went to another site, a page asking for payment or bank details), or the person's own Skip or Stop. A transient
+end gives the job back to the choice once its cause is gone, checked at each step (`lib/career-apply-for-me-ends.js`): stepped
+past while it waited for an answer, once no question on Answers to review holds the job (an open one nothing the person
+recorded answers, one they set aside, or a month card); refused or replaced while another run held its form, once no run of
+theirs holds it that a new approval would not replace; skipped for stale documents (and documents Career could not write),
+once documents written after the end are today's and out of Generate again's line; and the employer limit at the start, once
+the employer has room. The job is then chosen under every rule as any saved job, so the employer limit still holds it. An end
+whose cause Career cannot see pass (the computer stopped before Review, another wait such as a sign-in, a code, a check or a
+field, an approval refused for a reason time does not change) stays ended for the run, as before. One job is given back at
+most three times a run, each time with the words why in `apply-for-me.json` (`retried`); after that its end stays, and Didn't
+go through lists it as "Not applied: Career tried it again 3 times after ends that passed, and it did not go through. The
+last time: <its end>". The ends a run kept before 1.80.10 are read the same way, by their state and words. Guarded by
+`tests/career-apply-for-me-ended.test.mjs`.
 
 **Documents checked against the record before every approval (1.80.0).** No job is approved unless its résumé and cover
 letter match the person's own record. Every approval (Apply for me's, and the person's own press through `POST /apply-runs`,
@@ -1840,3 +1962,6 @@ kernel platform export).
 <!-- CHANGE LOG: 38 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.7: Career never answers with something the person did not give: self-identification only from the person's own standing answers (blank asks, Prefer not to say is their choice), the three new answers, no decline wordings handed to the kernel, the audit's other answers that are now the person's, and the sent-answers audit's: no pay figure by rule, a written answer only for the jobs it was approved for, no why-us letter, consents only from standing answers, and experience and name fixes. -->
 <!-- CHANGE LOG: 39 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.8: a question the person's record answers is answered while the form is open (POST /apply-settle, applyCardSettle), each answer listed under Answered automatically and kept in the question bank, and its guard. -->
 <!-- CHANGE LOG: 40 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.9: a salary question answers the way best practice says from the range the employer lists (lib/career-apply-salary.js): where the range comes from, which is the person's, the figure and the field, the no-range words, what stays the person's, and the range named on Answers to review. -->
+<!-- CHANGE LOG: 41 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.10: an end Apply for me waits out. Which ends are final for the run, the transient ones and the check that each one's cause is gone, the ends that stay as before, the three tries a job and their words, and its guard. -->
+<!-- CHANGE LOG: 42 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.11: old runs never block a new approval. When and how far old finished runs move to the person's archive, which runs never move, the hard limit, the archive's bounds and store rules, which reads see the archive, and its guard. -->
+<!-- CHANGE LOG: 43 | maintainer@emeraldcoastsystemsgroup.com | Document 1.80.12: what each question on Answers to review says it is about (the answer box, each job's posting and form links, the form's words, the posting's words) and where each comes from, the one check test and the hidden-code challenge, what a check's card offers, and its guards. -->

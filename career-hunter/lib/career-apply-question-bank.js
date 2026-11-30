@@ -1,10 +1,12 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (design career-self-improving-applications-2026-11-27 part 3): the questions the person's application runs met, kept in their own store (apply-questions.json, at most 500) with Career's question id, the question's words, its field type and the options its card listed, so every later approval answers them from the record before asking (answersFor: the record rules' answer for each one Saved answers do not already answer, in the packet under the question's exact id, which the run fills without raising a card). A question is learned from the job on the computer as Career reads it (the kernel's work record says what it waits on and which cards are open; each card's question id is recovered by matching the id the kernel derives for the card, so a guess never enters) and from the cards the person's own page reads. Nothing here answers a card: the kernel answers a card only in the person's own session.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3 (the owner's Answers to review, 2026-11-28: questions his record answers kept coming back, and a list of check boxes read as one question per choice). An approval's packet holds at most 200 answers, Saved answers first, and a person with many of them had about 50 left for the record's: the record's answers to the questions that stopped this very job were cut while older questions of other jobs went in, so the job stopped on them again (measured on the owner's packets: 200 answers, none of them for the questions that stopped the job). answersFor() now gives the questions that stopped this job first (the person view's postingId). A question kept in other words than a saved answer's, the same words once folded (case, punctuation, "U.S." or "United States", a few filler words), takes that saved answer (career-answers-settle sameWords). A list of check boxes (career-apply-record-groups.js): remember() keeps, for the employer the job is at, the list a choice stood in and the one before it (given by Answers to review, or found in the order a run waited on them; at most five employers, the bank's bytes kept within its limit by dropping the oldest lists first), and answersFor() answers each choice as its list does there; a "none" choice with no list kept for that employer is never answered alone. cardAnswers() answers a run's cards that are one list's choices the same way.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.13 (an Employment block's boxes answered by the block's place, career-apply-record-history.js): remember() keeps no question whose id its own words give for no field kind. Such an id is the kernel's for a box of one block of a repeated section, scoped to the block, so that "Company name" of the second Employment block is not the first's; the block's place in the record answers it on each run, and an answer kept here by its words, which every block shares, would be given to every block at the next approval. Every other question is kept as before.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 2): a kept question an approval answers from Saved answers in other words takes the same matching as the form's own question to Career (career-answers-settle fromSaved: the same words, else by meaning, career-answers-meaning.js match, with the model's judgements and the code's checks, and a list's own choice for the answer), so the packet of the next approval already carries the answer to a question the person answered in other words at this or, for a general question, another employer.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const answerIds=require('./career-apply-answers'),applySync=require('./career-apply-sync'),rules=require('./career-apply-record-rules');
+const answerIds=require('./career-apply-answers'),applySync=require('./career-apply-sync'),rules=require('./career-apply-record-rules'),meaning=require('./career-answers-meaning');
 const groups=require('./career-apply-record-groups'),settleOf=require('./career-answers-settle'),{employerKey}=require('./career-apply-for-me');
 /** The most employers a choice keeps lists for, lists a job holds and choices a list holds. */
 const MAX_EMPLOYERS=5,MAX_LISTS=2,MAX_CHOICES=20,MAX_CHOICE=300;
@@ -69,6 +71,10 @@ function remember(dir,items,postingId,employer){
  const state=read(dir),now=new Date().toISOString(),list=Array.isArray(items)?items:[],key=employerKey(employer||''),seenLists=listsIn(list);let changed=0;
  for(const item of list){
   const id=String(item?.id||''),text=clean(item?.text);if(!ID.test(id)||!text)continue;
+  // An id its own words give for no field kind is a box of one block of a repeated section (the kernel scopes its id to
+  // the block, "Company name" of the second Employment block): its block's place in the record answers it each time, and
+  // nothing kept here by its words, which every block shares, may.
+  if(!KINDS.some(kind=>answerIds.questionId(text,kind)===id))continue;
   const options=(Array.isArray(item.options)?item.options:[]).map(option=>clean(option,300)).filter(Boolean).slice(0,MAX_OPTIONS),type=clean(item.type,20)||kindOf(text,id);
   const found=state.questions.find(entry=>entry.id===id),jobs=Number.isSafeInteger(postingId)?[postingId]:[];
   const own=key?listsOf({[key]:listAround(Array.isArray(item.lists)?item.lists:seenLists,text)})[key]||[]:[];
@@ -107,9 +113,11 @@ function waiting(run){
  * answers-settle sameWords), a list's answer when the question is a choice of a list kept for this employer, else the record
  * rules'. A "none" choice with no list kept here is never answered alone. @returns {{value:string,rule:string}|null}
  */
-function answerOf(question,person){
- const saved=(person.saved||[]).find(item=>item.value&&settleOf.sameWords(item.text,question.text));
- if(saved){const value=question.options.length?question.options.find(option=>option.trim().toLowerCase()===saved.value.trim().toLowerCase()):saved.value;if(value)return {value,rule:'saved-answer-same-words'};}
+function answerOf(question,person,judgements=new Map()){
+ const employer=person.job?.company||'',saved=(person.saved||[]).find(item=>item.value&&settleOf.sameWords(item.text,question.text));
+ if(saved){const value=question.options.length?meaning.optionFor(saved.value,question.options,employer):saved.value;if(value)return {value,rule:'saved-answer-same-words'};}
+ // In other words by meaning, with the code's checks: the person's own answer, never one they did not give.
+ const near=meaning.match({text:question.text,options:question.options},person.saved||[],{employer,judgements});if(near)return {value:near.value,rule:near.rule};
  const lists=question.lists?.[employerKey(person.job?.company||'')];
  if(lists?.length){
   const items=lists.flatMap((words,i)=>[...(i?[{text:'?',kind:'text'}]:[]),...words.map(text=>({text,kind:'checkbox'}))]),found=groups.answerIn(question.text,items,person);
@@ -127,10 +135,10 @@ function answerOf(question,person){
  * @param {Set<string>} answeredIds The question ids Saved answers already answer. @returns {object[]} [{id, text, value, rule}]
  */
 function answersFor(dir,person,answeredIds){
- const all=read(dir).questions,job=person?.postingId,mine=all.filter(question=>Number.isSafeInteger(job)&&question.jobs.includes(job)),out=[];
+ const all=read(dir).questions,job=person?.postingId,mine=all.filter(question=>Number.isSafeInteger(job)&&question.jobs.includes(job)),out=[],judgements=meaning.judged(dir);
  for(const question of [...mine,...all.filter(question=>!mine.includes(question))]){
   if(answeredIds.has(question.id))continue;
-  const found=answerOf(question,person);if(!found||!clean(found.value,2000))continue;
+  const found=answerOf(question,person,judgements);if(!found||!clean(found.value,2000))continue;
   out.push({id:question.id,text:question.text,value:String(found.value).trim().slice(0,2000),rule:found.rule});
  }
  return out.slice(0,200);

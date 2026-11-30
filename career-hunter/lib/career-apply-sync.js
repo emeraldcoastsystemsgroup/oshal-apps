@@ -8,12 +8,15 @@
  * 6 | maintainer@emeraldcoastsystemsgroup.com | The owner, 2026-11-26 ("are you building a bank of my answers ... use oswarm directly to do all functions"): answers kept on cards stayed in the kernel and never reached Saved answers, because only the job page's Keep wrote them, and no page was open. Career now banks them itself when it reads an ended attempt in sync, the moment it already holds the run's verified answer as the signed-in person (the card route answers only his own browser session, and a package request carries no credential, so Career reads the run's own answer): every question card he answered with Keep goes into Saved answers through keepCards and answers.keep, once per card, the ledger the job page's Keep shares. The answer names a card's question by its words; its question id is the one an entered value of that answer was filled from (card:question:<id>) whose card id the kernel derives from this run and that id (apply_cards.rs card_id), so a card of another run is never taken and a month card (its value fills the record) is left to the job page. An attempt whose end Career read is marked (bankedAttempts); an attempt that ended before this version is read once at the next sync of any of the person's runs, at most three a sync. A refusal (Saved answers full or unreadable) is logged and never stops the run's end being recorded.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0: a run that waits on question cards keeps the open cards' ids (the work record's `cards`, at most 20) and its waiting words up to 2,000 characters, so the question bank (career-apply-question-bank.js) learns each question's exact words and id from the job on the computer with no page open.
  * 9 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: an answer kept on a card is banked with the run's job (postingId), so a written or pay answer kept on one job's card is sent again only on that job (career-apply-written.js); another job's run asks the person, through Answers to review.
+ * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (the owner, 2026-11-29: "i can't update answers if I dont have the context of the question"): an attempt's receipt keeps, for each question nobody answered, the words around it on the form (the kernel's about: the form's page, the heading above the question, its group and the field's help words) and the options its card listed, when the kernel's answer gives them, so Answers to review shows a question an ended run asked with its form's words and its choices. A question the kernel says neither of keeps exactly what it kept before.
+ * 11 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 2): the form's own question to Career (POST /apply-settle) now reads only, so what it kept before it answered is kept here, once per attempt, when Career reads the attempt's end (bookRecordAnswers): each card the kernel's record says the record or Saved answers answered while the form was open (from: record:<rule>) is listed under Answers to review's Answered automatically, with its answer and rule (career-answers-review answeredLive), and kept in the question bank for the next approval (career-apply-question-bank remember). A box of one block of a repeated section is never kept (its card's id is the block's, not its words'), nor a check or a month. An answer the person kept on a card is banked with the run's employer too (an answer to a question about one employer itself is given only there).
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {createChildLogger}=require('@/shared/logger');
 const logger=createChildLogger({module:'career-apply-sync'});
 const queue=require('./career-submission-queue'),runs=require('./career-apply-runs'),answers=require('./career-apply-answers'),packet=require('./career-apply-packet');
+const context=require('./career-answers-context');
 const EXECUTOR='orbit-apply-v1',ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,HASH=/^[a-f0-9]{64}$/;
 const PNG=Buffer.from([137,80,78,71,13,10,26,10]),MAX_PICTURE=1024*1024,MAX_PICTURES=24,MAX_ROWS=400;
 const OUTCOMES={submitted_by_you:'submitted',submitted_by_career:'submitted',not_seen:'not_seen',submit_not_seen:'not_seen',paused:'paused',stopped:'stopped'};
@@ -91,7 +94,7 @@ async function keepCards(dir,run,kept,writers){
   let result='skipped';
   if(item.slot){const edit=monthEdit(run,item);result=edit?(await writers.month(edit)?'kept':'refused'):'skipped';}
   // The job it was answered for: a written or pay answer is sent again only to the jobs it was given or approved for.
-  else result=answers.keep(dir,[{...item,postingId:run.postingId}])?'kept':'skipped';
+  else result=answers.keep(dir,[{...item,postingId:run.postingId,employer:run.company||''}])?'kept':'skipped';
   handled.push({card:item.id,kind:item.slot?'month':'answer',result,at:new Date().toISOString()});seen.add(item.id);
  }
  return handled.slice(-200);
@@ -136,7 +139,34 @@ async function bank(dir,id,n,data,writers){
  const run=runs.get(dir,id);let keptCards=run.keptCards||[];
  try{const kept=data?keptOf(run,data):[];if(kept.length)keptCards=await keepCards(dir,run,kept,writers);}
  catch(error){logger.error({err:error,runId:id,attempt:n},'apply run kept answers not banked; left for the job page');}
+ if(data&&!bankedOf(run).includes(n))await bookRecordAnswers(dir,run,data,writers);
  return {keptCards,bankedAttempts:readTo(run,n)};
+}
+/** A card the record answered while the form was open, as the kernel's record says it (apply_evidence.rs question: from record:<rule>). */
+const FROM_RECORD=/^record:([a-z0-9-]{1,64})$/;
+/**
+ * @description What the form's own question to Career kept before it answered, kept now that it reads only: each card of
+ * one ended attempt the record or Saved answers answered while the form was open goes under Answers to review's Answered
+ * automatically (answeredLive, the person sees and can change it) and into the question bank (remember), by the id its card
+ * names (career-answers-kinds exactId). A box of a block (no field kind of its words gives its card's id), a check and a
+ * month are never kept. Where an answer came from (a pay answer's range) is the record's own words for it again, from
+ * Career's writers (why). Answers to review and the bank are required at call time: they read this module. Never throws.
+ * @param {string} dir The person's store. @param {object} run @param {object} data The attempt's verified answer data.
+ * @param {{why?:Function}} [writers] Career's own writers. @returns {Promise<number>}
+ */
+async function bookRecordAnswers(dir,run,data,writers={}){
+ let kept=0;
+ const kinds=require('./career-answers-kinds'),review=require('./career-answers-review'),questionBank=require('./career-apply-question-bank');
+ for(const item of list(data?.questions,100)){
+  const rule=FROM_RECORD.exec(item.from||'')?.[1],text=words(item.text,500),value=typeof item.answer==='string'?item.answer.trim():'';
+  const id=rule&&text&&value?kinds.exactId(run.id,item.card,text):'';if(!id)continue;
+  try{
+   const source=rule.startsWith('saved-answer')?'saved':'record',why=source==='record'&&typeof writers.why==='function'?await writers.why(text,rule):'';
+   if(await review.answeredLive(dir,{text,options:[],ids:[id]},{value,rule,source,...(why?{why}:{})}))kept+=1;
+   questionBank.remember(dir,[{id,text,options:[],type:kinds.kindOfId(text,id)}],run.postingId,run.company);
+  }catch(error){logger.error({err:error,runId:run.id},'an answer the record gave while the form was open was not kept');}
+ }
+ return kept;
 }
 /**
  * @description Read once each attempt of the person's runs that ended before Career banked kept answers itself (its
@@ -186,6 +216,12 @@ async function retainPictures(dir,run,n,data,tickets,workId){
  }
  return kept;
 }
+/** @description A question of an attempt as its receipt keeps it: its words, answer, source and card, the words around it on the form, and the options its card listed. */
+function asked(item){
+ const about=context.about(item.about),options=context.options(item.options);
+ return {text:words(item.text,500),answer:words(item.answer,500),from:words(item.from,120),...(/^apply-[a-f0-9]{32}$/.test(item.card||'')?{card:item.card}:{}),
+  ...(about?{about}:{}),...(options.length?{options}:{})};
+}
 const change=item=>({page:words(item.page,80),label:words(item.label,200),group:words(item.group,120),before:words(item.before,500),after:words(item.after,500),from:words(item.from,120)});
 /**
  * @description The receipt of one ended attempt, appended to the job's apply-receipt.json (or the run's own file when the
@@ -196,7 +232,7 @@ function writeReceipt(dir,run,n,answer,pictures,folder){
  const attempt={n,outcome:answer.outcome,endedAt:new Date().toISOString(),reason:words(data.reason,500),
   documents:input.task.documents.map(({id,name,sha256})=>({id,name,sha256})),
   uploads:list(data.uploads,10).map(item=>({document:words(item.document,40),field:words(item.field,200),page:words(item.page,80),name:words(item.name,200),size:Number.isSafeInteger(item.size)?item.size:null,sha256:HASH.test(item.sha256||'')?item.sha256:null})),
-  changes:list(data.changes,400).map(change),questions:list(data.questions,100).map(item=>({text:words(item.text,500),answer:words(item.answer,500),from:words(item.from,120),...(/^apply-[a-f0-9]{32}$/.test(item.card||'')?{card:item.card}:{})})),
+  changes:list(data.changes,400).map(change),questions:list(data.questions,100).map(asked),
   handBacks:list(data.handBacks,60).map(item=>({reason:words(item.reason,40),text:words(item.text,500),at:words(item.at,40),endedAt:words(item.endedAt,40)})),
   pictures:pictures.map(({file,sha256,page})=>({file,sha256,page})),notes:(Array.isArray(data.notes)?data.notes:[]).slice(0,20).map(note=>words(note,300)).filter(Boolean)};
  const target=folder||dir,name=folder?'apply-receipt.json':'apply-'+run.id+'-receipt.json',file=path.join(target,name);

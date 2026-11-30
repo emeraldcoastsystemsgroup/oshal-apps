@@ -1,6 +1,8 @@
 /** CHANGE LOG
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0 (the coordinator, 2026-11-28): every approval it makes passes the check that the résumé and cover letter match the person's record (career-documents-check.js, the last check of the approval itself). A job whose documents Career is writing again because they did not match waits for them, as a stale one does; one whose rewritten documents still do not match ends for this run with Career's documents did not match your record: <problems>, listed on Didn't go through; a check that could not run is tried at the next step.
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me (the owner, 2026-11-28: "use the oswarm app for jobs, no workarounds"; "please dont let old processes submit half-assed answers"): one step of Apply for me inside the career-apply-queue schedule's tick, for the signed-in person with no page open, doing what the outside apply-all driver's approve_more did. While the person's setting is on (career-apply-for-me.js) it keeps the jobs that ended in this run (since the setting was last switched on) from Fill in several and Generate again, reads their saved jobs with each one's place, fit, posting date, documents and form site, chooses the next ones under their rules, and then: a chosen job whose documents are not today's (career-documents-turn.js staleWhy, or none, or outdated since they were written) goes into Generate again, within the next 40 chosen jobs; a chosen job whose documents are fresh is approved into Fill in several with its exact packet, the queue's own approval (career-apply-batch-routes approveJobs) as the person's press makes it, logged "by Apply for me", while fewer than five approved jobs wait there. Fill in several paused or stopped by the person gets no job. A job written again twice that still cannot be approved, and an approval refused for a reason time does not change, end for this run. What it left out, each with its reason, is kept in apply-for-me.json in the person's store for My jobs > Didn't go through, which lists it as not applied. The setting off: nothing is read or written.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.10 (the lead's read of the owner's store, 2026-11-29 about 07:10 UTC: 82 of his jobs were ended in this run and none could be chosen again, most for reasons that no longer held; career-apply-for-me-ends.js has the whole account): an ended job is final for the run only for a final outcome. Before it chooses, each step gives back to the choice every job whose transient end's cause is gone (ends.reconsider: an answer it waited for is given, the form another run held is free, its documents are new, its employer has room), at most three times a job in the run, each time with the words why kept in apply-for-me.json (retried); its documents may be written again as for any chosen job. The employer limit and every other rule then apply to it as to any saved job. An end Fill in several or Generate again recorded before the job was last given back is never read again. A record kept by an earlier Career has no retried and reads as none tried again, so the jobs it ended are reconsidered on their words. Didn't go through lists a job given back as often as it may, with words saying so, and says Apply for me tries an end of its own again by itself once its cause is gone.
+ * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): while Applications paused is on (career-apply-paused.js) a step does nothing at all: it chooses, approves and writes no job, gives nothing back and changes no record of the run, and says so ({on, paused, note}); the card's line says the same.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -8,7 +10,7 @@ const {createChildLogger}=require('@/shared/logger');
 const forMe=require('./career-apply-for-me'),country=require('./career-job-country'),answers=require('./career-apply-answers');
 const batch=require('./career-apply-batch'),regen=require('./career-regenerate'),board=require('./career-board-state'),turn=require('./career-documents-turn');
 const place=require('./career-job-place'),sites=require('./career-apply-sites'),packet=require('./career-apply-packet'),queue=require('./career-submission-queue');
-const drafts=require('./career-application-draft');
+const drafts=require('./career-application-draft'),ends=require('./career-apply-for-me-ends'),paused=require('./career-apply-paused');
 const {openUserDb}=require('../routes/career-user-store');
 const {readJobSearchScope}=require('../routes/career-search-scope');
 const {readRemoteOnly}=require('../routes/career-match-prefs');
@@ -34,18 +36,22 @@ const known=error=>error instanceof queue.SubmissionError||error instanceof draf
 const iso=now=>new Date(now).toISOString();
 
 /** @description A fresh state for the run that began at `since`. */
-const fresh=since=>({version:1,since,ended:{},approved:{},writing:{},left:[],last:null});
+const fresh=since=>({version:1,since,ended:{},approved:{},writing:{},retried:{},left:[],last:null});
+const isMap=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 /**
  * @description What Apply for me kept for the person's current run, or a fresh one when it kept none or kept an earlier
- * run's (switching it on again starts a new run). @param {string} dir @param {string|null} since @returns {object}
+ * run's (switching it on again starts a new run). A record kept before jobs were given back (no retried) reads as none
+ * given back yet. @param {string} dir @param {string|null} since @returns {object}
  */
 function readState(dir,since){
  const file=path.join(dir,FILE);let stat;
  try{stat=fs.lstatSync(file);}catch(error){if(error.code==='ENOENT')return fresh(since);throw error;}
  if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1||stat.size>MAX_BYTES)throw Object.assign(Error('Apply for me’s record is unavailable.'),{code:'for_me_unavailable'});
  const data=JSON.parse(fs.readFileSync(file,'utf8'));
- const valid=data?.version===1&&['ended','approved','writing'].every(key=>data[key]&&typeof data[key]==='object'&&!Array.isArray(data[key]))&&Array.isArray(data.left);
- return valid&&data.since===since?data:fresh(since);
+ const valid=data?.version===1&&['ended','approved','writing'].every(key=>isMap(data[key]))&&Array.isArray(data.left);
+ if(!valid||data.since!==since)return fresh(since);
+ if(!isMap(data.retried))data.retried={};
+ return data;
 }
 function writeState(dir,state){
  const bytes=JSON.stringify(state)+'\n',file=path.join(dir,FILE),temp=file+'.'+crypto.randomUUID()+'.tmp';
@@ -76,14 +82,15 @@ const isOn=dir=>!!dir&&settingOf(dir).on===true;
 const OWN_ENDS={refused:'refused',unwritten:'documents'};
 /**
  * @description What Apply for me left out in the person's current run, for Didn't go through: each job its rules left out,
- * and each job it ended itself (an approval refused for good, documents it wrote twice that still could not be approved).
+ * each job it ended itself (an approval refused, documents it wrote twice that still could not be approved; one whose cause
+ * it waits out says it tries again by itself), and each job it gave back as often as it may (career-apply-for-me-ends.js).
  * None while it is off. @param {string} dir @returns {object[]} [{postingId, code, why, next?, since}]
  */
 function leftOf(dir){
  const setting=settingOf(dir);if(!setting.on)return [];
  const state=readState(dir,setting.since),listed=new Set(state.left.map(item=>item.postingId));
- const ended=Object.entries(state.ended).filter(([id,end])=>OWN_ENDS[end?.state]&&!listed.has(Number(id)))
-  .map(([id,end])=>({postingId:Number(id),code:OWN_ENDS[end.state],why:end.why,since:end.at}));
+ const ended=Object.entries(state.ended).filter(([id,end])=>(OWN_ENDS[end?.state]||end?.capped)&&!listed.has(Number(id)))
+  .map(([id,end])=>ends.listed(Number(id),end,OWN_ENDS[end.state]||'refused'));
  return [...state.left,...ended];
 }
 /** @description What the Saved answers card shows of the last step: when, how many approved, written, waiting and left out. */
@@ -121,18 +128,20 @@ async function rulesOf(sub,dir,pool){
 /**
  * @description Keep the jobs that ended in this run: Fill in several's ended jobs (sent or not; an approval that ran out
  * while it waited, and a job sent back to have its documents written, go on), and Generate again's failed jobs among the
- * ones Apply for me put there. @returns {void}
+ * ones Apply for me put there. An end from before the job was last given back to the choice was read already and is not
+ * kept again (ends.afterRetry). @returns {void}
  */
 function noteEnded(dir,state,queueNow){
  const since=Date.parse(state.since||'');
  for(const entry of queueNow?.entries||[]){
-  if(entry.active||entry.state==='waiting'||entry.expired||entry.stale||!(Date.parse(entry.endedAt||'')>=since))continue;
+  if(entry.active||entry.state==='waiting'||entry.expired||entry.stale||!(Date.parse(entry.endedAt||'')>=since)||!ends.afterRetry(state,entry.postingId,entry.endedAt))continue;
   state.ended[entry.postingId]??={at:entry.endedAt,state:entry.state,why:batch.words(entry.reason)};
  }
  let line=null;try{line=regen.read(dir);}catch(error){logger.error({err:error},'generate again unreadable for apply for me');}
  for(const entry of line?.entries||[]){
   const wrote=state.writing[entry.postingId];
   if(!wrote||!['failed','skipped'].includes(entry.state)||!(Date.parse(entry.endedAt||'')>=Date.parse(wrote.at))||/generated this job’s documents yourself/.test(entry.reason||''))continue;
+  if(!ends.afterRetry(state,entry.postingId,entry.endedAt))continue;
   state.ended[entry.postingId]??={at:entry.endedAt,state:'documents',why:batch.words(entry.reason)};
  }
 }
@@ -225,18 +234,24 @@ function keepLeft(state,left,still,now){
  state.left=[...left,...kept].slice(0,MOST_LEFT).map(item=>{const was=before.get(item.postingId);return {...item,since:was&&was.code===item.code?was.since:iso(now)};});
 }
 /**
- * @description One step of Apply for me for the person, inside the career-apply-queue tick: choose, write documents ahead,
- * approve what is ready. @param {string} sub @param {string} dir The person's store. @param {object} parts {material,
- * approveJobs(dir, sub, body, {by}), regenerate(ids), pool} @returns {Promise<object>} What this step did, as the card shows it.
+ * @description One step of Apply for me for the person, inside the career-apply-queue tick: give back the jobs whose
+ * transient end passed, choose, write documents ahead, approve what is ready. @param {string} sub @param {string} dir The
+ * person's store. @param {object} parts {material, approveJobs(dir, sub, body, {by}), regenerate(ids), pool, questionsHeld(ids)
+ * (the jobs among ids a question on Answers to review holds, or null when it cannot tell)} @returns {Promise<object>} What
+ * this step did, as the card shows it; {on, paused, note} while Applications paused is on, when it did nothing.
  */
 async function step(sub,dir,parts){
  const setting=settingOf(dir);if(!setting.on)return {on:false};
+ // Applications paused: Apply for me chooses, approves and writes nothing, and keeps its run's record as it is.
+ if(paused.on(dir))return {on:true,paused:true,note:paused.WORDS};
  if(!take(dir))return {on:true,busy:true};
  try{
   const now=Date.now(),state=readState(dir,setting.since),queueNow=batch.read(dir),view=queueView(queueNow);
   noteEnded(dir,state,queueNow);
-  const rules=await rulesOf(sub,dir,parts.pool),{saved,applied}=rowsOf(sub,dir),documents=generateAgain(dir),inLine=documents.inLine;
-  const {picked,left}=forMe.choose({jobs:decorate(saved,rules.home),applied,queued:view.open,ended:new Set(Object.keys(state.ended).map(Number)),setting,rules});
+  const rules=await rulesOf(sub,dir,parts.pool),{saved,applied}=rowsOf(sub,dir),documents=generateAgain(dir),inLine=documents.inLine,jobs=decorate(saved,rules.home);
+  // A transient end whose cause is gone gives its job back to the choice, at most three times in the run (career-apply-for-me-ends.js).
+  const again=await ends.reconsider(state,{dir,jobs,applied,queue:queueNow,inLine,setting,now,questionsHeld:parts.questionsHeld});
+  const {picked,left}=forMe.choose({jobs,applied,queued:view.open,ended:new Set(Object.keys(state.ended).map(Number)),setting,rules});
   const ahead=withDocuments(dir,picked.slice(0,LOOK_AHEAD),now),ready=ahead.filter(job=>job.documents===''&&!inLine.has(job.id));
   const room=view.held?0:Math.max(0,Math.min(TOP_UP-view.waiting,batch.MOST-view.open.length));
   const {approved,writeAgain,read}=room?await approveFresh(sub,dir,state,ready,room,parts,left):{approved:[],writeAgain:[],read:new Set()};
@@ -246,8 +261,8 @@ async function step(sub,dir,parts){
   // What the card says: approved in this run, documents being written for chosen jobs now, waiting now, left out now.
   state.last={at:iso(now),approved:Object.keys(state.approved).length,writing:written,waiting:view.waiting+approved.length,left:state.left.length,note:[view.held,documents.held].filter(Boolean).join(' ')};
   writeState(dir,state);
-  logger.info({approved:approved.length,writing:writing.length,left:state.left.length,held:!!state.last.note},'apply for me step');
-  return {on:true,...state.last,approvedIds:approved,writingIds:writing};
+  logger.info({approved:approved.length,writing:writing.length,left:state.left.length,again:again.length,held:!!state.last.note},'apply for me step');
+  return {on:true,...state.last,approvedIds:approved,writingIds:writing,againIds:again};
  }finally{fs.rmSync(path.join(dir,LOCK),{force:true});}
 }
 module.exports={FILE,TOP_UP,LOOK_AHEAD,WRITES,step,isOn,leftOf,status,readState};

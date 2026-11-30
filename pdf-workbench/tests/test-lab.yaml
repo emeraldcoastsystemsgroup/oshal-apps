@@ -9,6 +9,7 @@
 # 8 | maintainer@emeraldcoastsystemsgroup.com | 0.4.3: keep the registered approval browser case focused through the real chat message field and preserve owner revalidation.
 # 9 | maintainer@emeraldcoastsystemsgroup.com | Register ocr-and-text-tools and ocr-and-text-routes covering pdf-read-page-text, pdf-start-ocr, and pdf-read-ocr-text.
 # 10 | maintainer@emeraldcoastsystemsgroup.com | Register pdf-editing-contract, pdf-list-sources, pdf-list-documents, pdf-read-document, pdf-import-artifact, pdf-create-document, pdf-restore-revision, and pdf-delete-document on http-tools and workbench-browser.
+# 11 | maintainer@emeraldcoastsystemsgroup.com | Register genuine PDF conversion opened independently by LibreOffice with decoded text and image controls across all output pages.
 version: 1
 cases:
   - id: model
@@ -507,4 +508,37 @@ cases:
     limits:
       timeoutMs: 180000
       maxMemoryMb: 768
+    installation: never
+  - id: office-opening-acceptance
+    name: PDF-converted Office documents open with text and images
+    purpose: Run the pinned PDF Python tests/office-opening-acceptance.py --execute, optionally --output proof-root.
+      Use this package converter on a real two-page PDF with text, table cells and an image. Independently open DOCX/XLSX/PPTX
+      with LibreOffice, then inspect re-exported PDFs with Poppler and Pillow. This bounded fixture permits pagination
+      reflow and does not prove general layout fidelity.
+    level: integration
+    runner:
+      kind: external
+      scope: package
+      files:
+      - tests/office-opening-acceptance.py
+    expected:
+    - All three actual Office archives have parseable XML and open in independent LibreOffice.
+    - Every output retains both-page text and table markers; DOCX and PPTX preserve independently decoded red and
+      yellow image pixels on an output page.
+    - Spreadsheet output is checked for detected cells, with no image preservation promise.
+    prerequisites:
+    - runner:python
+    - runtime:pdf-pinned-python
+    - runtime:libreoffice
+    - runtime:poppler-pdftotext
+    - runtime:poppler-pdftoppm
+    - runtime:pillow
+    sideEffects: fixture-write
+    isolation:
+      mode: disposable
+      cleanup: Delete only this run's unique LibreOffice profiles and temporary artifacts unless an explicit output
+        root retains its new unique child. No account, database or provider is used.
+    limits:
+      timeoutMs: 240000
+      maxMemoryMb: 1536
     installation: never

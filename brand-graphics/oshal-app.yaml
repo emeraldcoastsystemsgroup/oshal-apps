@@ -30,6 +30,7 @@
 # 9 | maintainer@emeraldcoastsystemsgroup.com | Release 1.4.1 (concierge audit batch 1, store PR of 2026-11-12): the side-chat bot runs inline and its persona follows Create's create-editor (plain-prose rule, ```tool_call fence, runtime harness claude-code). This entry was missing from that release.
 # 10 | maintainer@emeraldcoastsystemsgroup.com | 1.4.2: what a person reads or hears in Brand Graphics names the product Open Swarm and retires the Oh-shal pronunciation rule; technical identifiers keep their forms.
 # 11 | maintainer@emeraldcoastsystemsgroup.com | 1.4.3 (tool parity CREATE-TOOL-BRAND-04, -05, -06, -07): replace the cli executor on brand_graphic with an api executor on POST /api/brand-graphics/renders (held for approval) and add read tool brand-graphics-job-status on GET /api/brand-graphics/renders; enable lastingStorage for per-owner rendered MP4 clips and job records under OSHAL_PACKAGE_DATA_DIR; send title, sourceLink, voiceover, music, brandStyle (my-brand or oshal look), durationSec, aspect (16:9, 9:16, 1:1), and format (mp4) with in-app video preview and MP4 download.
+# 12 | maintainer@emeraldcoastsystemsgroup.com | 1.4.4: Register independent decoded motion and script-sensitive audio acceptance with explicit known-output backlog items.
 name: brand-graphics
 suite: ai-creative   # ADR-097: primary catalog shelf (tools keep their own category:)
 # Rating label (core ADR-170): container memory in MiB and each model-touching feature.
@@ -44,7 +45,7 @@ rating:
       degrade: disable
 displayName: Brand Graphics
 description: "Edit and save brand briefs with an AI partner, render motion clips in your brand kit or the Open Swarm look, preview and download MP4s, and hand source into document and video editing."
-version: 1.4.3
+version: 1.4.4
 lastingStorage: true
 authorization:
   version: 1

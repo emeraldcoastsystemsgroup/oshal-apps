@@ -10,6 +10,7 @@
  * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: the three self-identification standing answers over the real Saved answers route (closed to their choices, kept as sexual_orientation, transgender and pronouns, removed by blank): a job that paused on a sexual orientation, a transgender, a pronouns and an LGBT2QIA+ question lists all four as the person's while none is set (1.80.5 answered them "I don't wish to answer" from the record); set, the job goes back with Heterosexual, No, She/her and No in its next packet. Red on 1.80.5. From the sent-answers audit: a written answer approved for one job is not put back by itself with another employer's job waiting on the same question, which lists it as the person's to approve for that job (and goes back with it once approved, the same words kept for both jobs); a plain answer still goes back by itself, twice at most, but a salary figure approved for one job is the person's to answer for another; with no standing answers a paused job's text-message and talent-community consents are the person's, never a No chosen for them. Red on 1.80.5.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Website and GitHub, two open standing answers over the real Saved answers route (kept as website and github in the person's own words, removed by blank): a paused job's Website and GitHub questions are the person's while nothing of theirs names them; set, the packet carries them as links.website and links.github and the job goes back with both answered in its next packet. Red on 1.80.6.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: the salary figure the person gave one job is still never given to another job's salary question, now asked as a box that takes only numbers: at an employer that lists no pay range such a box is the person's, while a plain box takes the no-range words (tests/career-apply-salary.test.mjs).
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): a job whose newer run stopped on exactly the questions it went back with is never put back on them again, whatever its packet carried: they are the person's for that job (1.80.13 put it back up to four times, as Samsara's job was on 11-30). The case that proved the four put-backs now proves one.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -367,16 +368,14 @@ test('a card still waiting that the record settles is said back for the page; Ch
   assert.equal(changed.body.automatic.some((item) => item.key === zip.key), false, 'once he changed it, it is his answer');
 });
 
-test('a job that stops again on a question the record answered goes back twice at most; then the question is the person’s', async () => {
+test('a job that stops again on the question the record answered is not put back on it again; the question is the person’s', async () => {
   const una = h.person('una-again'); h.job(una.sub, 9, { company: 'Other Employer 9' });
   await pausedOn(una.sub, 9, [[COUNTRY, 'select']]);
   assert.deepEqual((await refresh(una.sub)).body.back, [9]);
   await pausedOn(una.sub, 9, [[COUNTRY, 'select']]);
-  assert.deepEqual((await refresh(una.sub)).body.back, [9], 'a second time');
-  await pausedOn(una.sub, 9, [[COUNTRY, 'select']]);
-  const third = (await refresh(una.sub)).body;
-  assert.deepEqual(third.back, [], 'the form kept asking: not put back again');
-  assert.deepEqual(third.plain.map((item) => [item.text, item.jobs.map((job) => job.postingId)]), [[COUNTRY, [9]]], 'it is hers to answer now');
+  const second = (await refresh(una.sub)).body;
+  assert.deepEqual(second.back, [], 'its newer run stopped on the same question: never put back on it again (1.80.13 put it back twice)');
+  assert.deepEqual(second.plain.map((item) => [item.text, item.jobs.map((job) => job.postingId)]), [[COUNTRY, [9]]], 'it is hers to answer now');
 });
 
 test('with no standing answer, relatives and time off stay the person’s; set, they are answered for every employer', async () => {
@@ -439,7 +438,7 @@ test('a list of check boxes is one question: the job goes back with every choice
   assert.equal(answerIn(ten, 'U.S. permanent resident (Green Card holder)', 'checkbox'), 'No', 'a status is hers anywhere');
 });
 
-test('a job whose runs never carried the record\'s answer goes back again, at most four times; one whose run carried it stays the person\'s after two', async () => {
+test('a job whose newer run stopped on the same questions it went back with is never put back on them again, whatever its packet carried', async () => {
   const lee = h.person('lee-full'); h.job(lee.sub, 9, { company: 'Other Employer 9' });
   // Saved answers fill every one of a packet's 200 places, so the record's answer to the question never reaches the run.
   const file = path.join(lee.dir, 'apply_profile.json'), own = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
@@ -451,8 +450,8 @@ test('a job whose runs never carried the record\'s answer goes back again, at mo
     backs.push((await refresh(lee.sub)).body.back);
   }
   assert.equal(answerIn(input(lee.dir, latestRun(lee.dir, 9)).task.answers, COUNTRY, 'select'), undefined, 'the packet had no room for it');
-  assert.deepEqual(backs, [[9], [9], [9], [9], []], 'two more chances than a run that carried it (1.80.2 stopped after two), then hers');
-  assert.deepEqual((await list(lee.sub)).body.plain.map((item) => item.text), [COUNTRY]);
+  assert.deepEqual(backs, [[9], [], [], [], []], 'once: its next run stopped on the same question (1.80.13 put it back four times)');
+  assert.deepEqual((await list(lee.sub)).body.plain.map((item) => item.text), [COUNTRY], 'the question is hers for that job');
 });
 
 test('a saved answer kept in other words settles the question, and the next packet carries it under the new question\'s id', async () => {

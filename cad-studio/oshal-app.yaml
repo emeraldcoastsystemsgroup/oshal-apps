@@ -44,6 +44,7 @@
 # 14 | maintainer@emeraldcoastsystemsgroup.com | 0.5.4 (BACKLOG B1): complete real-kernel verification of revolve, sweep, and loft analytic-volume and refusal tests (28/28 pass in oshal-cad-studio-engine:local, 65/65 Node contract/bridge/worker-logic pass) and close B1 in BACKLOG.md.
 # 15 | maintainer@emeraldcoastsystemsgroup.com | 0.5.5 (BACKLOG B4): add ISO 68-1 metric `thread` (external boss / internal hole) and embossed/debossed `text` (bundled OFL-1.1 LiberationSans-Regular.ttf font + LICENSE.txt), include bundled font in engine build hash, verify 34/34 real-kernel tests in oshal-cad-studio-engine:local and Scan to Print validateMesh (euler=2, watertight, 0 open/degenerate) on a threaded boss STL.
 # 16 | maintainer@emeraldcoastsystemsgroup.com | 0.5.6: release the already-quoted Test Lab catalog so installed cases are visible in production.
+# 17 | maintainer@emeraldcoastsystemsgroup.com | 0.5.7: register actual STEP reader round-trip geometry and malformed-control acceptance; no engine or application runtime change.
 name: cad-studio
 suite: ai-engineering   # ADR-097: primary catalog shelf — exactly one
 # Rating label (core ADR-170): container memory in MiB and each model-touching feature.
@@ -58,7 +59,7 @@ rating:
       degrade: disable
 displayName: CAD Studio
 description: "Build parametric CAD parts with selectable base and feature properties, native geometry rebuilds and STEP exports."
-version: 0.5.6
+version: 0.5.7
 status: active
 scope: person
 

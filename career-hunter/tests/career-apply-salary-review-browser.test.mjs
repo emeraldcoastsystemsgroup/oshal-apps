@@ -4,6 +4,7 @@
  * SEQ | AUTHOR                                  | DESCRIPTION
  * -----------------------------------------------------------------------------
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 (the owner, 2026-11-28: "usually when it asks it has a range listed. so what ever best practices are. research this"): a salary question over Career's real routes and the shipped Answers to review page in Chromium at 1440x900 and 412x915, for a made-up person and three made-up employers' postings (one range in a sentence, zones laid out the way Greenhouse prints them, no range). The question the three paused jobs stopped on is answered automatically from each job's own posting (three quarters of the way up its range to the top; Zone 3, all other U.S. locations; the no-range words), each job's answer shows the range it came from, refresh puts the three jobs back in Fill in several and each new packet carries its own job's answer under the question's id; a box that takes only numbers at the employer with no range stays the person's. Red on 1.80.7, which answered no pay question.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15: POST /apply-settle reads only, so the salary card's answer is listed under Answered automatically, with the words saying which range it came from, once Career reads the run's end (the kernel's record marks the card from: record:pay-posted-range).
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 on 1.80.8's POST /apply-settle: a salary card the kernel's run meets while the form is open is answered from the posting's range with the rule pay-posted-range, and Answered automatically keeps the words saying which range it came from. All four red on 1.80.8.
  */
 import { test, before, after } from 'node:test';
@@ -111,6 +112,12 @@ test('a salary card met while the form is open is answered from the posting\'s r
   const sent = await fetch(h.origin + API + '/apply-settle', { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-person': sub, 'x-oshal-trigger': 'apply-run' },
     body: JSON.stringify({ intentId: runId, attempt: 1, postingId: 31, submissionId: '1d6f1d33-3a43-4b8e-bd57-0d7cf3e2b031', card }) });
   assert.deepEqual([sent.status, await sent.json()], [200, { status: 'answered', value: EXPECTED[31], rule: 'pay-posted-range' }]);
+  // The run's end, as the kernel records the card the record answered; Career keeps it when it reads that end.
+  const work = works.filter((one) => one.task.intentId === runId).at(-1);rows.set(work.id, { ...rows.get(work.id), state: 'completed' });
+  h.port.accepted.set(work.id, { version: 2, intentId: runId, attempt: 1, requestDigest: work.task.requestDigest, outcome: 'paused',
+    data: { reason: 'Paused. Nothing was submitted.', changes: [], pictures: [], uploads: [], handBacks: [],
+      questions: [{ text: PAY, answer: EXPECTED[31], from: 'record:pay-posted-range', keep: false, card: card.id, page: 'Apply' }] } });
+  assert.equal((await h.call('POST', `/apply-runs/${runId}/sync`, {}, sub)).code, 200);
   const kept = (await h.call('GET', '/answers-to-review', null, sub)).body.automatic.find((item) => item.text === PAY);
   assert.deepEqual([kept.answer.value, kept.answer.how, kept.perJob], [EXPECTED[31], 'record', true]);
   assert.match(kept.answer.why, /^From the range Northwind Robotics lists: \$150,000 - \$200,000 a year\./, 'kept with the range it came from');

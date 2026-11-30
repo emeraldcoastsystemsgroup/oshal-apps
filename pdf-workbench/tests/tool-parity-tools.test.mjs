@@ -1,6 +1,7 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Unit and HTTP contract verification for pdf-workbench 0.4.2 tool parity (CREATE-TOOL-PDF-WORKBENCH-08, -05, -03): pdf-export, pdf-delete-source, pdf-go-to-page, surface ops, and update-annotation geometry remapping.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Follow the manifest patch version while retaining tool and route behavior coverage.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Follow PDF 0.4.4 test-catalog publication without changing tool or route assertions.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ test('manifest 0.4.3 declares pdf-export, pdf-delete-source, pdf-go-to-page and 
   const manifest = yaml.load(fs.readFileSync(resolve(PKG_DIR, 'oshal-app.yaml'), 'utf8'));
   const auth = yaml.load(fs.readFileSync(resolve(PKG_DIR, 'authorization.yaml'), 'utf8'));
 
-  assert.equal(manifest.version, '0.4.3');
+  assert.equal(manifest.version, '0.4.4');
   assert.ok(Array.isArray(manifest.surface?.ops) && manifest.surface.ops.includes('custom'));
 
   const byName = new Map(manifest.tools.map((t) => [t.name, t]));

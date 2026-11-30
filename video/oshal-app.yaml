@@ -57,6 +57,7 @@
 # 36 | maintainer@emeraldcoastsystemsgroup.com | 1.14.7: share canvas-relative title fitting between the browser and export.
 # 37 | maintainer@emeraldcoastsystemsgroup.com | 1.14.8: keep shared title sizing within the fixed native renderer helper contract.
 # 38 | maintainer@emeraldcoastsystemsgroup.com | 1.14.9: preserve complete Unicode title endings in native exports.
+# 39 | maintainer@emeraldcoastsystemsgroup.com | 1.14.10: Register current source companions and actual uploaded-speech acceptance; preserve the demonstrated caption-word failure.
 name: video
 suite: ai-creative   # ADR-097: primary catalog shelf (tools keep their own category:)
 # Rating label (core ADR-170): container memory in MiB and each model-touching feature.
@@ -86,7 +87,7 @@ rating:
       degrade: disable
 displayName: Video Studio
 description: "Edit video clips, captions, audio and transforms on a saved timeline; export real video and bring generated clips into the editor."
-version: 1.14.9
+version: 1.14.10
 status: active
 lastingStorage: true
 chatBot: video-editor

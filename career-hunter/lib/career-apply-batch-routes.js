@@ -6,6 +6,8 @@
  * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0, Apply for me (the owner, 2026-11-28: "use the oswarm app for jobs, no workarounds"; "please dont let old processes submit half-assed answers"): with the person's Apply for me on, POST /apply-batch/tick also runs its step (career-apply-for-me-step.js) after moving the queue on, and while another Career run of theirs holds their store it answers the kernel's own busy answer (409 career_run_in_progress, which the kernel's scheduler records as a skipped tick) and changes nothing; off, the tick is what it was. approveJobs takes who approved ({by}), kept on each queued job and its run. Before a queued job's first start (startOne) its documents are judged again by the staleness rule, so a packet whose letter is dated an earlier day or whose documents were written under an older documents revision is refused there too, its approval ended and the job put in Generate again; otherwise its questions take the answers the person's Saved answers and record give now (career-apply-routes refreshAnswers): the job keeps its packet and is approved again with those answers when they differ.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: the questions the job on the computer waits on are kept with its employer (questionBank.remember), so a list of check boxes among them is found in the order the run asked it and kept for that employer.
  * 7 | maintainer@emeraldcoastsystemsgroup.com | The employer limit at the start (the owner's queue, 2026-11-29: three jobs at one employer waiting while a fourth there was applied, his limit 2, every one put back by Answers to review; the queue started whatever waited). Before it starts a job Career put in line on its own (Apply for me, Answers to review's put-back, or an entry with no marker), the queue counts the person's applications to that employer and this queue's jobs already started there (career-employer-limit atStart); when they fill the limit the job ends skipped with the words naming them, its approval that never started is stopped with them, and the queue goes on to the next job. A job the person approved by hand starts. POST /apply-batch marks its jobs as the person's own (by you); approveJobs keeps every marker on the entry and Apply for me's alone on the run.
+ * 9 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1: on 11-30 Fill in several had ended and Apply for me was off, yet Answers to review's put-back made a new queue and the every-minute tick started Samsara's job on the owner's Chrome): Applications paused (career-apply-paused.js). While it is on, POST /apply-batch refuses the person's approval with its words before anything is read (approveJobs, which Apply for me and Answers to review's put-backs approve through too), advance and the tick read the job on the computer but start no job and say why (the queue's reason), Go on is refused with the words, and every answer of the queue's routes carries paused ({on, since, words}) for the panel.
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.10: the tick hands Apply for me's step which of its ended jobs a question on Answers to review still holds (parts.questionsHeld, career-answers-review-routes heldJobs over the person's own record), so a job that ended while it waited for an answer is chosen again once none holds it (career-apply-for-me-ends.js). Without it no such job is given back.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto');
@@ -13,7 +15,7 @@ const {createChildLogger}=require('@/shared/logger');
 const queue=require('./career-submission-queue'),drafts=require('./career-application-draft'),runs=require('./career-apply-runs'),applySync=require('./career-apply-sync');
 const batch=require('./career-apply-batch'),turn=require('./career-documents-turn'),regenRoutes=require('./career-regenerate-routes'),regen=require('./career-regenerate');
 const board=require('./career-board-state'),questionBank=require('./career-apply-question-bank'),forMeStep=require('./career-apply-for-me-step');
-const limit=require('./career-employer-limit');
+const limit=require('./career-employer-limit'),paused=require('./career-apply-paused');
 const logger=createChildLogger({module:'career-apply-batch-routes'});
 const {MOST,ON_COMPUTER,fail,end,iso,fromRun}=batch;
 const HASH=/^[a-f0-9]{64}$/;
@@ -60,10 +62,13 @@ function entryOf(result,now,by){
  * @param {string} dir @param {string} sub @param {object} body {jobs:[{postingId, packetDigest}], approved:true}
  * @param {object} deps {approve} @param {{by?:string}} [how] by: who puts the jobs in line, kept on each entry (batch.BY):
  * 'you' for his own press, 'apply-for-me' (also kept on each run) when his Apply for me setting approves them, or
- * 'answers-to-review' for Answers to review's put-back. @returns {Promise<{queue:object,refused:object[]}>}
+ * 'answers-to-review' for Answers to review's put-back. Refused with its words while Applications paused is on.
+ * @returns {Promise<{queue:object,refused:object[]}>}
  */
 async function approveJobs(dir,sub,body,deps,{by}={}){
  const jobs=checkBody(body),refused=[],stale=[];
+ // Applications paused: nothing is approved into the queue, by the person's press or by anything of Career's.
+ paused.assertOff(dir);
  const answer=await batch.locked(dir,async()=>{
   const now=Date.now(),state=current(dir,now),waiting=new Set(batch.open(state).map(entry=>entry.postingId)),folders=regen.packetFolders(dir);
   let room=MOST-waiting.size;
@@ -180,6 +185,7 @@ function pastLimit(dir,state,entry,run,reads,now){
 }
 /** Start one waiting job: refused ones end with their reason; a claimed job is written before the kernel is asked. */
 async function startOne(dir,state,entry,deps,now,reads){
+ if(paused.on(dir))return false;
  const row=deps.posting(entry.postingId);
  if(!row||batch.DONE.includes(row.status)){end(entry,'skipped',row?'Already applied. Career fills in a job only once.':'This job is no longer in Career.',now);return false;}
  let run;try{run=runs.get(dir,entry.runId);}catch(error){if(error.code!=='run_not_found')throw error;end(entry,'failed','Its approval is no longer kept. Approve it again.',now);return false;}
@@ -202,7 +208,8 @@ async function startOne(dir,state,entry,deps,now,reads){
 }
 /**
  * @description Move his queue on: read the job on the computer; once it ended and nothing else of his is on the
- * computer, start the next waiting job within its employer's limit (pastLimit). Starts at most one. @param {string} dir
+ * computer, start the next waiting job within its employer's limit (pastLimit). Starts at most one, and none while
+ * Applications paused is on (the queue's reason says so). @param {string} dir
  * @param {object} deps {sync, start, goOn, bind, posting, applied} @returns {Promise<object|null>} The queue, or null when he has none.
  */
 async function advance(dir,deps){
@@ -212,6 +219,8 @@ async function advance(dir,deps){
   const other=state.entries.some(entry=>entry.state==='waiting')&&await otherOnComputer(dir,deps);
   if(other){state.reason=`Waiting for the form Career is filling in for ${batch.words(other.company,120)||'another job'} to end; the next job starts after it.`;return batch.publicQueue(batch.write(dir,state,now));}
   state.reason='';
+  // Applications paused: the job on the computer is read as always, and no other starts.
+  if(state.entries.some(entry=>entry.state==='waiting')&&paused.on(dir)){state.reason=paused.WORDS;return batch.publicQueue(batch.write(dir,state,now));}
   const reads=readsFor(dir,deps);
   for(const entry of state.entries)if(entry.state==='waiting'&&await startOne(dir,state,entry,deps,now,reads))break;
   if(!state.entries.some(entry=>entry.active||entry.state==='waiting'))Object.assign(state,{state:'done',reason:''});
@@ -239,6 +248,7 @@ async function press(dir,name,body,deps){
   const going=!['done','stopped'].includes(state.state);
   if(name==='clear'){if(going)fail('batch_running','Stop the queue before clearing it.');fs.unlinkSync(path.join(dir,batch.FILE));return {cleared:true};}
   if(!going)fail('batch_ended','This queue has ended. Select jobs and approve a new batch.');
+  if(name==='go-on')paused.assertOff(dir);
   if(name==='pause'){Object.assign(state,{state:'paused',reason:state.entries.some(entry=>entry.active)?'Paused by you. Career finishes the job on your computer and starts no other until you press Go on.':'Paused by you. Career starts no other job until you press Go on.'});}
   else if(name==='go-on')Object.assign(state,{state:'running',reason:''});
   else if(name==='stop')await stopAll(state,deps,now);
@@ -283,7 +293,7 @@ async function tick(dir,deps){
 /**
  * @description Mount the queue's routes on the assisted application's router. @param {import('express').Router} router
  * @param {Function} run The router's own signed-in wrapper. @param {object} parts {ctx, approve, bind, start, goOn, writers, postingRow,
- * material, refresh, documents, engineBusy} @returns {void}
+ * material, refresh, documents, engineBusy, questionsHeld(sub, dir, ids)} @returns {void}
  */
 function register(router,run,parts){
  const {ctx}=parts,tickets=ctx.ticketService;
@@ -294,10 +304,10 @@ function register(router,run,parts){
   regenerate:ids=>regenRoutes.queueJobs(sub,dir,{jobs:ids,confirmed:true}),refresh:id=>parts.refresh?parts.refresh(dir,sub,id):null,
   documents:id=>parts.documents?parts.documents(dir,sub,id):null});
  const empty=req=>{if(Object.keys(req.body||{}).length)fail('invalid_request','Press only the queue’s own buttons.',400);};
- router.get('/apply-batch',run(async(_req,res,_sub,dir)=>res.json({queue:batch.publicQueue(batch.read(dir))})));
+ router.get('/apply-batch',run(async(_req,res,_sub,dir)=>res.json({queue:batch.publicQueue(batch.read(dir)),paused:paused.view(dir)})));
  // The person's own press: the jobs are theirs, so the employer limit never holds them at their start.
  router.post('/apply-batch',run(async(req,res,sub,dir)=>res.json(await approveJobs(dir,sub,req.body||{},deps(sub,dir),{by:batch.BY.you}))));
- router.post('/apply-batch/advance',run(async(req,res,sub,dir)=>{empty(req);res.json({queue:await advance(dir,deps(sub,dir))});}));
+ router.post('/apply-batch/advance',run(async(req,res,sub,dir)=>{empty(req);res.json({queue:await advance(dir,deps(sub,dir)),paused:paused.view(dir)});}));
  router.post('/apply-batch/tick',run(async(req,res,sub,dir)=>{
   empty(req);const on=forMeStep.isOn(dir);
   // With Apply for me on, a tick while another Career run holds the person's store gives the kernel's own busy answer.
@@ -305,13 +315,14 @@ function register(router,run,parts){
   const answer=await tick(dir,deps(sub,dir));
   if(on){
    answer.applyForMe=await forMeStep.step(sub,dir,{pool:ctx.pool,material:parts.material,regenerate:deps(sub,dir).regenerate,
-    approveJobs:(where,who,body,how)=>approveJobs(where,who,body,deps(who,where),how)});
+    approveJobs:(where,who,body,how)=>approveJobs(where,who,body,deps(who,where),how),
+    questionsHeld:ids=>parts.questionsHeld?parts.questionsHeld(sub,dir,ids):null});
    answer.queue=batch.publicQueue(batch.read(dir));
   }
-  res.json(answer);
+  res.json({...answer,paused:paused.view(dir)});
  }));
- const plain=name=>run(async(req,res,sub,dir)=>{empty(req);res.json({queue:await press(dir,name,{},deps(sub,dir))});});
- const onJob=name=>run(async(req,res,sub,dir)=>res.json({queue:await press(dir,name,req.body||{},deps(sub,dir))}));
+ const plain=name=>run(async(req,res,sub,dir)=>{empty(req);res.json({queue:await press(dir,name,{},deps(sub,dir)),paused:paused.view(dir)});});
+ const onJob=name=>run(async(req,res,sub,dir)=>res.json({queue:await press(dir,name,req.body||{},deps(sub,dir)),paused:paused.view(dir)}));
  router.post('/apply-batch/pause',plain('pause'));router.post('/apply-batch/go-on',plain('go-on'));
  router.post('/apply-batch/stop',plain('stop'));router.post('/apply-batch/clear',plain('clear'));
  router.post('/apply-batch/skip',onJob('skip'));router.post('/apply-batch/next',onJob('next'));

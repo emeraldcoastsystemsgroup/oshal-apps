@@ -8,6 +8,7 @@
   1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (the owner, 2026-11-27: "i would like to review them for now.. so when we have those there will need to have an approval page or on the review page or something .. make it nice"): the page of the questions employers asked that only the person, or a draft from their record, can answer. Reached from My jobs > Didn't go through and from a job's page. One card per question: the jobs waiting on it (each a link to its page, "on your computer now" when a run waits on its card), the question as the employer wrote it, Career's draft in an editable box with the roles it drew on, and Approve, Edit then Approve, Write my own and Skip; a draft still being written says so, one Career could not write says why. Plain questions and checks have an answer box (the employer's own choices when it listed them) with Approve and Skip. Below: Answered automatically (when Answer written questions without my review is on) with Change answer, and Skipped with Review again. Saved answers' look: the same card, type scale, 44px targets and the kit's buttons; one column, full-width buttons and no sideways scroll at 412 px.
   3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.3 (Roger's Chainguard Greenhouse run, 2026-11-27): Codes a site sent you, above the questions: the code cards a run raised after Career's Submit when it could not read the site's code from his mail, each with the kernel's own words (who sent it, which Chrome window, what Career presses) and a one-line box; Enter code gives it to that card and nothing keeps it.
   4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9: under each job's answer, the words saying where it came from (a pay answer: the range that employer lists) take their own line.
+  5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (the owner, 2026-11-29: "i can't update answers if I dont have the context of the question"): each question card has What this question is about, a fold under the question (open on a computer, folded on a phone): what the answer box takes, and for each job its posting and application form links (44px targets, each on its own tab), where the question sits on that employer's form, the field's help words and the posting's own words in a quote. A check's plain words and its Open the application form.
 -->
 <html lang="en" data-career-surface="answers-review" data-ds-category="collection" data-ds-first-action="tap">
 <head>
@@ -87,6 +88,22 @@
   .ar-each li + li { border-top: 1px solid var(--ds-hairline); }
   .ar-each span { color: var(--ds-ink-2); }
   .ar-each .ar-why-from { flex-basis: 100%; font-size: 13px; line-height: 18px; }
+  details.ar-about { margin: 0 0 12px; border: 1px solid var(--ds-hairline); border-radius: var(--ds-radius-m); background: var(--ds-surface-2); }
+  details.ar-about > summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--ds-accent-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+  details.ar-about[open] > summary { border-bottom: 1px solid var(--ds-hairline); }
+  details.ar-about > summary:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+  .ar-takes { margin: 10px 14px; font-size: 14px; line-height: 20px; }
+  .ar-choice-word { font-weight: 600; }
+  .ar-about-job { padding: 8px 14px 12px; border-top: 1px solid var(--ds-hairline); font-size: 14px; line-height: 20px; }
+  .ar-takes + .ar-about-job, summary + .ar-about-job { border-top: 0; }
+  .ar-about-head { margin: 0; }
+  .ar-links { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; }
+  .ar-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ds-accent-ink); font-weight: 600; }
+  .ar-where, .ar-help { margin: 2px 0 0; color: var(--ds-ink-2); }
+  .ar-said-in { margin: 8px 0 4px; color: var(--ds-ink-2); font-size: 13px; font-weight: 600; }
+  blockquote.ar-posting { margin: 0; padding: 8px 12px; border-left: 4px solid var(--ds-accent); border-radius: var(--ds-radius-m); background: var(--ds-surface); }
+  blockquote.ar-posting em { color: var(--ds-ink-2); }
+  .ar-check { color: var(--ds-ink); font-size: 14px; line-height: 20px; }
   details.ar-skipped { margin: 28px 0 0; }
   details.ar-skipped > summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
   .ar-skip-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--ds-hairline); }

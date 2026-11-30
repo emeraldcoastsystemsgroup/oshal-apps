@@ -1,10 +1,11 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (design career-self-improving-applications-2026-11-27 part 4, written questions): what kind of question an employer's form asked, read the same way for a card and for the words a run waited with. A check that a person is human (arithmetic, captcha words) is a check: never drafted, never kept for reuse. A fact no record holds (start date, notice period, time off, a non-compete, pay) or a question with listed options is a plain question for the person. A question that asks for prose (Tell us about, Describe, Why, What platform have you built, Have you owned ... If so, When working on ...) is a written question Career drafts from the record. A month card (In which month of 2012 did you start as ...) fills the record and stays the job page's. key() is the same question at any employer: its words folded (accents, case, punctuation) and digested, with no field type. idsFor() gives the question ids a run looks up for those words (career-apply-answers questionId), exactId() the one the kernel's card id names (career-apply-sync cardId).
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: kindOfId() names the field kind an exact question id stands for (a check box among them, so a list of check boxes is known as one), and liveIds() the ids and kinds of the questions a waiting run's open cards confirm (the kernel's card id for that run and id), as the question bank reads them.
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (Lithic's "What did you get when you cracked the code?", listed as a written question with a draft to approve): a check is what career-answers-check.js says, the one test every place Career decides it reads: a check that a person is human, a sum, and now a challenge to find or crack a hidden code, a puzzle to solve or "to continue", or a question asking such a challenge's result. Nothing else here changed.
  */
 'use strict';
 const crypto=require('node:crypto');
-const {questionId}=require('./career-apply-answers'),{cardId}=require('./career-apply-sync');
+const {questionId}=require('./career-apply-answers'),{cardId}=require('./career-apply-sync'),check=require('./career-answers-check');
 /** The kernel's field kinds a question can have (apply_input.rs FieldKind, lower case). */
 const KINDS=['text','textarea','select','listbox','prompt','date','checkbox','radio'];
 /** The kinds a box with no options is, and the kinds a list is. */
@@ -18,8 +19,6 @@ const has=(words,phrase)=>(' '+words+' ').includes(' '+norm(phrase)+' ');
 const any=(words,phrases)=>phrases.some(phrase=>has(words,phrase));
 /** @description One line of a question's words, at most 500 characters. @param {*} value @returns {string} */
 const clean=value=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,MAX_TEXT):'';
-const HUMAN=['captcha','are you a robot','not a robot','are you human','verify you are human','prove you are human','security check','type the characters','enter the characters','anti spam','spam check'];
-const ARITHMETIC=/\b\d+\s*(\+|-|x|×|\*|\/|÷|plus|minus|times|multiplied by|divided by)\s*\d+\b/i;
 /** Facts no record holds; the same words career-apply-record-rules.js never answers, and pay. */
 const NOT_RECORDED=['start date','date available','available to start','availability date','when can you start','when could you start','earliest start',
  'notice period','weeks notice','current notice','time off','vacation','pto','planned leave','non compete','noncompete','non solicit','nonsolicit',
@@ -38,13 +37,13 @@ const WRITTEN=new RegExp('^(tell (us|me)|describe|explain|elaborate|share|walk (
 const WRITTEN_ANYWHERE=['if so','what part did you','tell us about','a time when','a time you','example of a time','in your own words','your experience with','your experience in','your experience working'];
 
 /**
- * @description The kind of one question: check (a person is human), month (a month card that fills the record), plain (a fact
+ * @description The kind of one question: check (a person is applying: career-answers-check.js), month (a month card that fills the record), plain (a fact
  * no record holds, or a question with options) or written (prose Career drafts from the record). Pure.
  * @param {string} text The question's exact words. @param {string[]} [options] The options its card listed. @returns {'check'|'month'|'plain'|'written'}
  */
 function kindOf(text,options){
  const raw=clean(text).replace(/^\s*\(required\)\s*/i,'').replace(/[*\s:]+$/,''),words=norm(raw);
- if(ARITHMETIC.test(raw)||any(words,HUMAN))return 'check';
+ if(check.isCheck(raw))return 'check';
  if(MONTH.test(words))return 'month';
  if((Array.isArray(options)?options:[]).some(option=>clean(option)))return 'plain';
  if(any(words,NOT_RECORDED))return 'plain';

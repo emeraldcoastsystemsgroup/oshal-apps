@@ -4,6 +4,8 @@
  * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.3: the view also says which job it is (postingId: the question bank puts the questions that stopped this job first), the miles from home to the posting's own place even when the job is remote (job.officeMiles, career-job-place officeMiles: its city point or the nearest city its place words name, where its office is, for office days and relocation), the moment it was made (now: today's date where the person lives), and the employers, clients and accounts the record names besides its roles (orgsText: the record's employers, named accounts and project ledger, so a question about having worked at an employer the record names only as a client stays the person's).
  * 4 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: the view's saved answers are those this job may carry (career-apply-written.js forJob): a written or pay answer only for a job it was approved or typed for, so no rule copies it into another job's answers in other words.
  * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 (a pay question answered from the range the employer lists, the owner's rule of 2026-11-28): the job carries the pay its posting lists (job.pay, career-apply-salary.js listed(): the posting's own words, else the row's listed range, and whether it says pay depends on location), but only when the row was read with them (career-apply-routes postingRow's description and salary columns), so a view built without them never reads as a posting that lists nothing; the job's own city and state (job.place, the corpus row's), for a job that is not remote; and whether the person gave their own pay answer for this job (ownPay: a pay answer among the Saved answers this job carries).
+ * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.13 (an Employment block's boxes answered from the role in its place, career-apply-record-history.js): a role also carries its location where the record has one (Work history's location, '' when none), so a Location box of its block is answered only from it; a role without one is exactly as before.
+ * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 2): the view's saved answers are also those of this job's employer (career-apply-written forJob with the job's company): an answer to a question about one employer itself is never another employer's.
  */
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
@@ -15,9 +17,9 @@ const MAX_RECORD=4*1024*1024,MAX_LETTER=1100,MAX_TEXT=40000;
 const words=value=>typeof value==='string'||typeof value==='number'?String(value).replace(/\s+/g,' ').trim():'';
 const list=value=>Array.isArray(value)?value:[];
 
-/** @description The record's roles with their dates as recorded. @param {object} careerDb @returns {object[]} */
+/** @description The record's roles with their dates as recorded, and a role's location where it records one. @param {object} careerDb @returns {object[]} */
 const rolesOf=careerDb=>list(careerDb?.roles).filter(role=>role&&typeof role==='object').slice(0,60)
- .map(role=>({title:words(role.title),org:words(role.org||role.employer),start:words(role.start)||null,end:words(role.end)||null}));
+ .map(role=>({title:words(role.title),org:words(role.org||role.employer),start:words(role.start)||null,end:words(role.end)||null,...(words(role.location)?{location:words(role.location)}:{})}));
 /** @description Every word the record's roles and skills use, for "do you have experience with ...". @param {object} careerDb @returns {string} */
 function recordText(careerDb){
  const skills=Array.isArray(careerDb?.skills)?careerDb.skills:Object.values(careerDb?.skills&&typeof careerDb.skills==='object'?careerDb.skills:{}).flatMap(group=>list(group?.items||group));
@@ -86,7 +88,7 @@ function shared(dir,deps){
  */
 async function forJob(sub,dir,postingId,deps){
  const {saved,careerDb,home}=shared(dir,deps),row=deps.posting(sub,postingId)||null;
- return view({profile:await deps.profile(sub),standing:saved.standing,saved:written.forJob(saved,postingId),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home});
+ return view({profile:await deps.profile(sub),standing:saved.standing,saved:written.forJob(saved,postingId,row?.company||''),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home});
 }
 /**
  * @description The person views for several of the signed-in person's jobs (Answers to review settles each question for
@@ -99,7 +101,7 @@ async function forJobs(sub,dir,postingIds,deps){
  const {saved,careerDb,home}=shared(dir,deps),profile=await deps.profile(sub);
  for(const postingId of ids){
   let row;try{row=deps.posting(sub,postingId)||null;}catch(error){logger.error({err:error,postingId},'job unreadable for answers from the record');continue;}
-  if(row)out.set(postingId,view({profile,standing:saved.standing,saved:written.forJob(saved,postingId),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home}));
+  if(row)out.set(postingId,view({profile,standing:saved.standing,saved:written.forJob(saved,postingId,row.company||''),attest:saved.attest,careerDb,cover:letterFor(dir,row),posting:row,home}));
  }
  return out;
 }

@@ -9,6 +9,7 @@
  * 4 | maintainer@emeraldcoastsystemsgroup.com | The employer limit on Answers to review (the owner, 2026-11-29: his answer to one question put three jobs at one employer back while a fourth there was applied, his limit 2; employers renamed): with one job applied at a made-up employer and two there paused on the start date, the person's Approve says one job went back in Fill in several and, for the other, Not put back with the jobs that fill the limit (the one sent and the one put back first), at 1440x900 and 412x915. Red on 1.80.5, which put both back.
  * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Saved answers lists Sexual orientation (Ask me each time, Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation, Prefer not to say), Transgender (Ask me each time, No, Yes, Prefer not to say) and Pronouns (Ask me each time, He/him, She/her, They/them, Prefer not to say); every self-identification answer starts at Ask me each time, ends with Prefer not to say, says what Blank and Prefer not to say do, and none offers Decline on the form; chosen and saved they are kept as sexual_orientation, transgender and pronouns and drawn back after a reload, each a 44px target with nothing wider than the screen, at 1440x900 and 412x915. Red on 1.80.5 (no such answers; blank declined).
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: Saved answers lists Website and GitHub, open boxes whose notes say what Blank does; typed and saved they are kept as website and github and drawn back after a reload, each a 44px target with nothing wider than the screen, at 1440x900 and 412x915. Red on 1.80.6 (no such boxes).
+ * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (the owner, 2026-11-29: "i can't update answers if I dont have the context of the question"; employers made up), at 1440x900 and 412x915: each question card has What this question is about, open on a computer and folded under the question on a phone until tapped: the answer box (One choice from the employer's list, Several lines of text, One choice from a list of 3 with its choices), each job's Job posting and Application form links (their own tabs), where the question sits on the form with the field's help words, and the posting's own words in a quote (Crack the code and its sentence, saying the posting shows an encoded block, never drawing it). A question asking a posting's hidden-code result is named a check: it says only the person can do it on the employer's page, has Open the application form and Skip and no box or Approve, and Skip sets it aside. Every summary, link and button is a 44px target and nothing is wider than the screen; an answer under Answered automatically keeps its fold closed until opened. Red on 1.80.11 (the hidden-code question was a written one with a draft; no card had any context).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -237,6 +238,7 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       assert.deepEqual(await page.locator('[data-ar-section="plain"] .ar-q').allInnerTexts(), [START]);
       assert.equal(await text(country.locator('[data-ar-used]')), 'United States');
       assert.equal(await text(country.locator('.ar-tags')), 'From your record For 1 job', 'never "Only you can answer" for an answer Career gave');
+      assert.equal(await country.locator('details[data-ar-about]').getAttribute('open'), null, 'an answer Career gave keeps what it is about folded (1.80.12)');
       assert.match(await text(country.locator('[data-ar-source]')), /^Career answered this from your record\./);
       const relatives = page.locator('[data-ar-section="automatic"]').filter({ hasText: RELATIVES });
       assert.equal(await text(relatives.locator('[data-ar-used]')), 'No', 'her standing answer Relatives working at the employer');
@@ -490,6 +492,94 @@ for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
       assert.ok(await fits(page), 'nothing is wider than the screen');
       const stored = readdirSync(rowan.dir).filter((name) => name.endsWith('.json')).map((name) => readFileSync(join(rowan.dir, name), 'utf8')).join('');
       assert.equal(stored.includes('K7Q2'), false, 'nothing of the code is in the person’s store');
+    } finally { await context.close(); }
+  });
+}
+
+const CRACKED = 'What did you get when you cracked the code?', SITE = 'Which of our offices would you work from?';
+/** A made-up encoded block, as a posting shows its puzzle: never drawn on the page. */
+const ENCODED = 'cHJpbnQoImEgbWFkZS11cCBwdXp6bGUgZm9yIGEgbWFkZS11cCBlbXBsb3llcjogdGhlIGFuc3dlciBpcyBub3QgaGVyZSIp';
+const CHALLENGE_POSTING = '<p><strong>About us</strong></p><p>Example Payments Co builds card programs for made-up banks.</p>'
+  + '<p><strong>Crack the code</strong></p><p>A hidden code is tucked into this application. Find it and enter it below to continue.</p>'
+  + `<div><div>${ENCODED}</div></div><h3>Benefits</h3><ul><li>Unlimited PTO</li></ul>`;
+const OFFICE_POSTING = 'Office Manager\nWhat you bring\nExperience running an office for a growing team of 40 people.\nA calm hand with vendors.';
+const PAYMENTS = 'https://job-boards.greenhouse.io/examplepay/jobs/5550001', PAYMENTS_FORM = 'https://job-boards.greenhouse.io/embed/job_app?for=examplepay&token=5550001';
+/** A run that paused on questions nobody answered, each as the kernel's receipt says it (about and options). */
+async function pausedWith(sub, postingId, questions) {
+  const runId = await approveRun(sub, postingId), work = workOf(runId);
+  set(work, { state: 'completed' });
+  h.port.accepted.set(work.id, { version: 2, intentId: runId, attempt: 1, requestDigest: work.task.requestDigest, outcome: 'paused',
+    data: { reason: 'Paused: Career waited 5 minutes for you to answer its questions. Nothing was submitted. Press Go on to start again.',
+      questions: questions.map(({ text, kind, ...said }) => ({ text, answer: null, from: '', keep: false, card: cardIdOf(runId, questionId(text, kind)), ...said })),
+      changes: [], pictures: [], uploads: [], handBacks: [] } });
+  await sync(sub, runId);
+}
+/** A made-up person: job 8 stopped on its posting's hidden-code challenge, job 9 on a written question its form says more of, job 10 on a list. */
+async function contextPerson(sub) {
+  h.person(sub);
+  h.job(sub, 8, { company: 'Example Payments Co', title: 'Senior Software Engineer', url: PAYMENTS, description: CHALLENGE_POSTING });
+  h.job(sub, 9, { company: 'Sample Freight 9', title: 'Office Manager', description: OFFICE_POSTING });
+  h.job(sub, 10, { company: 'Other Employer 10' });
+  await pausedWith(sub, 8, [{ text: CRACKED, kind: 'prompt' }]);
+  await pausedWith(sub, 9, [{ text: WRITTEN, kind: 'textarea', about: { page: 'Application', section: 'Your experience', help: 'A few sentences is plenty.' } }]);
+  await pausedWith(sub, 10, [{ text: SITE, kind: 'select', options: ['Example City office', 'Sample Town office', 'Remote'] }]);
+}
+/** A card's fold: open on a computer, folded under the question on a phone until tapped. */
+async function unfolded(page, size, card) {
+  const fold = card.locator('details[data-ar-about]');
+  if (size === PHONE) {
+    assert.equal(await fold.getAttribute('open'), null, 'folded under the question on a phone');
+    await press(size, fold.locator('summary'));
+    await page.waitForFunction((element) => element.open, await fold.elementHandle());
+  }
+  assert.notEqual(await fold.getAttribute('open'), null, 'open');
+  return fold;
+}
+/** The hidden-code check: named a check, only the person's to do on the employer's page, its links, the posting's words and its list. */
+async function namedCheck(page, size) {
+  const card = page.locator('[data-ar-section="plain"][data-ar-kind="check"]').filter({ hasText: CRACKED });
+  await unfolded(page, size, card);
+  assert.equal(await text(card.locator('.ar-kind')), 'A check that you are a person');
+  assert.match(await text(card.locator('[data-ar-check]')), /^This checks that a person is applying, so only you can do it, on the employer’s page\. Career never answers it/);
+  assert.equal(await card.locator('textarea, input[type=radio], button[data-ar-act="approve-plain"]').count(), 0, 'no box and no Approve');
+  const open = card.locator('[data-ar-open-form]');
+  assert.deepEqual([await text(open), await open.getAttribute('href'), await open.getAttribute('target')], ['Open the application form', PAYMENTS_FORM, '_blank']);
+  assert.deepEqual(await card.locator('.ar-actions button').allInnerTexts(), ['Skip']);
+  assert.deepEqual([await card.locator('a[data-ar-posting]').getAttribute('href'), await card.locator('a[data-ar-form]').getAttribute('href')], [PAYMENTS, PAYMENTS_FORM]);
+  assert.equal(await text(card.locator('[data-ar-posting-words]')), 'Crack the code A hidden code is tucked into this application. Find it and enter it below to continue. The posting shows an encoded block here.');
+  assert.equal(await text(card.locator('[data-ar-takes]')), 'The answer box takes: One choice from the employer’s list. Its choices are on the employer’s form.');
+  assert.equal((await page.content()).includes(ENCODED), false, 'the encoded block is never drawn');
+  return card;
+}
+/** The written question with its form's words and the posting's, and the list question with its choices. */
+async function saidAround(page, size) {
+  const written = page.locator('[data-ar-section="written"]').filter({ hasText: WRITTEN });
+  await unfolded(page, size, written);
+  assert.equal(await text(written.locator('[data-ar-where]')), 'On the form: Application › Your experience');
+  assert.equal(await text(written.locator('[data-ar-help]')), 'A few sentences is plenty.');
+  assert.equal(await text(written.locator('[data-ar-posting-words]')), 'What you bring Experience running an office for a growing team of 40 people.');
+  assert.equal(await text(written.locator('[data-ar-takes]')), 'The answer box takes: Several lines of text');
+  const site = page.locator('[data-ar-section="plain"]').filter({ hasText: SITE });
+  await unfolded(page, size, site);
+  assert.equal(await text(site.locator('[data-ar-takes]')), 'The answer box takes: One choice from a list of 3: Example City office · Sample Town office · Remote');
+}
+
+for (const [label, size] of [['computer', DESKTOP], ['phone', PHONE]]) {
+  test(`${label}: each question says what it is about, and a posting’s hidden-code question is named a check only the person can do`, async () => {
+    const sub = `uma-context-${label}`;
+    await contextPerson(sub);
+    const { page, context } = await open(sub, size, `${API}/answers-to-review-ui`);
+    try {
+      await page.locator('[data-ar-section="written"] textarea[readonly]').waitFor();
+      const check = await namedCheck(page, size);
+      await saidAround(page, size);
+      await shot(page, `answers-review-context-${label}`);
+      const targets = await heights(page.locator('details[data-ar-about] > summary, .ar-links a, .ar-actions button, .ar-actions a'));
+      assert.ok(targets.every((height) => height >= 44), `every summary, link and button is a 44px target: ${targets}`);
+      assert.ok(await fits(page), 'nothing is wider than the screen');
+      await press(size, check.getByRole('button', { name: 'Skip' }));
+      await page.locator('#skippedSection').waitFor({ state: 'visible' });
+      assert.equal(await text(page.locator('#skippedSection summary')), 'Skipped (1)', 'Skip still works');
     } finally { await context.close(); }
   });
 }

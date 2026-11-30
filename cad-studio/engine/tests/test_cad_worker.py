@@ -30,6 +30,7 @@
 #   |                                           | the bundled OFL-1.1 font, per-feature refusals, and
 #   |                                           | full watertight/manifold/Euler=2 STL mesh validation
 #   |                                           | matching scan-to-print/mesh-validate.ts.
+# 5 | maintainer@emeraldcoastsystemsgroup.com | Reopen actual STEP exports through the importer and verify solid validity, volume, bounds and the hole; reject a malformed reader control.
 """Real-kernel tests for cad_worker (need CadQuery; they run in the engine image)."""
 import base64
 import json
@@ -38,7 +39,9 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 ENGINE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ENGINE_DIR)
@@ -449,6 +452,26 @@ class ThreadAndTextFeatures(unittest.TestCase):
 
 
 class Exports(unittest.TestCase):
+    def test_step_reopens_volume_bounds_and_hole(self):
+        args = {"base": BRACKET, "features": [{"type": "hole", "params": {"x": 10, "y": 0, "diameter": 6}}]}
+        result = w.rebuild(args, True)
+        with tempfile.TemporaryDirectory(prefix="cad-step-open-") as directory:
+            file = Path(directory) / "bracket.step"
+            file.write_text(result["exports"]["step"], encoding="utf-8")
+            solids = w.cq.importers.importStep(str(file)).solids().vals()
+            self.assertEqual(len(solids), 1)
+            solid = solids[0]
+            self.assertTrue(solid.isValid())
+            self.assertAlmostEqual(solid.Volume(), 32000 - math.pi * 9 * 10, delta=1e-4)
+            bounds = solid.BoundingBox()
+            for actual, expected in zip((bounds.xmin, bounds.ymin, bounds.zmin, bounds.xmax, bounds.ymax, bounds.zmax), (-30, -20, 0, 30, 20, 30)):
+                self.assertAlmostEqual(actual, expected, delta=1e-5)
+            self.assertFalse(solid.isInside(w.cq.Vector(10, 0, 5), 1e-6), "the exported hole stays empty")
+            self.assertTrue(solid.isInside(w.cq.Vector(-25, 0, 15), 1e-6), "the bracket's upright stays solid")
+            file.write_text("ISO-10303-21;\nHEADER;\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                w.cq.importers.importStep(str(file))
+
     def test_step_stl_svg_and_byte_stability(self):
         args = {"base": BRACKET, "features": [{"type": "hole", "params": {"x": 10, "y": 0, "diameter": 6}}], "views": ["front", "top"]}
         a = w.rebuild(dict(args), True)

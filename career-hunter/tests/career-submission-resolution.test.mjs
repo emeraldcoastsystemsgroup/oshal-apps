@@ -1,4 +1,5 @@
 /** CHANGE LOG
+ * 3 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 1): while the owner's Applications paused is on, the older submission queue's approval (POST /submission-queue) and start (POST /submission-queue/:id/start) are refused with its words (409 applications_paused) before anything is read. Red on 1.80.13, which had no such switch.
  * 2 | maintainer@emeraldcoastsystemsgroup.com | Prove original-owner press-picture reads reject absent and changed evidence.: 1 | maintainer@emeraldcoastsystemsgroup.com | Exercise unknown-outcome closure against the owner route, real queue files and disposable application records. */
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,4 +85,16 @@ test('press pictures require the original owner and exact digest on every HTTP r
   assert.equal((await get('b')).status,404);assert.equal((await get(null)).status,401);assert.equal((await get('a',2)).status,404);
   const response=await get('a');assert.equal(response.status,200);assert.equal(queue.digest(Buffer.from(await response.arrayBuffer())),queue.digest(png));
   writeFileSync(join(dirs.a,name),'tampered');assert.equal((await get('a')).status,409);
+});
+
+test('while Applications paused is on, the older submission queue approves and starts nothing',async()=>{
+  const file=join(dirs.a,'apply_profile.json');writeFileSync(file,JSON.stringify({applications_paused:{on:true,since:new Date().toISOString()}}));
+  try{
+    const call=async(path,body)=>{const res=await fetch(origin+path,{method:'POST',headers:{'content-type':'application/json','x-owner':'a'},body:JSON.stringify(body)});return {status:res.status,body:await res.json()};};
+    const approved=await call('/submission-queue',{postingId:81,packetDigest:'d'.repeat(64),approved:true});
+    assert.deepEqual([approved.status,approved.body.code],[409,'applications_paused'],'the approval is refused with its words');
+    assert.match(approved.body.error,/Applications are paused/);
+    const started=await call('/submission-queue/a1000000-0000-0000-0000-000000000001/start',{});
+    assert.deepEqual([started.status,started.body.code],[409,'applications_paused'],'and so is a start');
+  }finally{rmSync(file,{force:true});}
 });

@@ -1,5 +1,6 @@
 /** CHANGE LOG
  * 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 (the owner, 2026-11-28, asked what figure Career should give: "usually when it asks it has a range listed. so what ever best practices are. research this"; the research is oshal-handover/lanes/career-salary-answers-research-2026-11-28.md): a pay question answered the way best practice says, from the pay range the employer lists and from nothing else. listed() reads a posting's ranges once, from its own words (a description's HTML read as plain lines, each range with the words that introduce it, its unit, its currency, base pay or on-target earnings, a contract rate) or, when its words hold none, from the job row's fields where the employer's listing filled them (never Career's estimates, and never a summary of several zones); answer() picks the range that is the person's (the one naming their city, else their state as a whole, else all other U.S. locations, else a national range; zones named only by number, other places only, or two different ranges for them mean no range is theirs) and answers as the field needs: a list the option that holds the figure, a box that takes only numbers the figure, any other box the range from the figure to the top, a yes-or-no about the range Yes. The figure is three quarters of the way up the range, never above its top; for a national range the posting says depends on location it is the middle, since a smaller Florida metro sits in a lower zone. With no range for the person, a box takes "Open to discussing based on the full compensation package", a list its negotiable choice when it has one, and a number is the person's. Current or past pay, the least or most pay the person would take, a contract rate the posting does not list, and a figure in another unit than the posting's or total pay where it lists only base pay (in a number or a list) are the person's; so is every other pay question of a job they gave their own pay answer for. Each answer says which range it came from (why), for Answers to review. Pure.
+ * 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.14 (the application-quality plan of 2026-11-30, item 5: on 15 of the owner's Samsara runs "[Compensation] Do you accept the listed salary range for this position?" was answered with the posted range while its Greenhouse list showed no options, and the list refused it): a leading bracketed tag ("[Compensation] ") is no part of what a question asks, so a yes-or-no about the listed range is read as one (asked fits) and takes Yes when the person's range is listed, with or without the list's options. Nothing else here changed.
  */
 'use strict';
 
@@ -255,9 +256,11 @@ const yesNoAsked=(q,options)=>options.length?options.some(option=>/^yes\b/i.test
  */
 function asked(raw,options){
  const q=words(raw),asks=q.replace(NEGATED,' ');
+ // A leading tag ("[Compensation] Do you accept ...") is the form's heading for the question, never its first word.
+ const bare=words(String(raw??'').replace(/^\s*\[[^\]]{1,40}\]\s*/,''));
  return {history:HISTORY.test(asks)||EARNED.test(asks),bound:MINIMUM.test(q)!==MAXIMUM.test(q),number:NUMBER_ONLY.test(q)||NUMBER_EXAMPLE.test(raw),
   total:TOTAL.test(q)&&!NOT_TOTAL.test(q),contract:CONTRACT.test(raw),usd:/\b(usd|us dollars|currency)\b/.test(q),compensation:/\b(compensation|comp|pay|package)\b/.test(q),
-  unit:(UNIT_ASKED.find(([,pattern])=>pattern.test(q))||[])[0]||null,fits:yesNoAsked(q,options)&&FITS.test(q)&&(has(q,'range')||ANY_RANGE.test(raw))&&!BEYOND.test(q)};
+  unit:(UNIT_ASKED.find(([,pattern])=>pattern.test(q))||[])[0]||null,fits:yesNoAsked(bare,options)&&FITS.test(q)&&(has(q,'range')||ANY_RANGE.test(raw))&&!BEYOND.test(q)};
 }
 
 // ---- the answer ----------------------------------------------------------------------------------------------

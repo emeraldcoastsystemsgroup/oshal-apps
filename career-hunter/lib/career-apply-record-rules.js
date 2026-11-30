@@ -6,9 +6,13 @@
  * 5 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.4 (the owner, 2026-11-28: "i dont have whatsapp and i do consent to being contacted. i do consent to receiving text messages, i do consent"): contact consents are the person's own standing answers, not a fixed no (contactConsent, asked before optionalConsent). A consent to text messages ("I agree to receive text messages", "consent to SMS", "text me about my application", "Mobile updates", "May we text you") follows Text messages about my applications; a talent community, future or other roles, the person's details kept for them, recruiters, job alerts, and the employer's newsletter or marketing mail follow Employers may contact me about other roles (marketing with them: on an application form it is the employer's recruiting mail and often shares the talent community's sentence); a consent naming both needs both. WhatsApp (whatsapp): with I don't use WhatsApp a WhatsApp consent or "Do you use WhatsApp?" is a no (the list's I don't have WhatsApp, None or Not applicable when it has one), a preferred messaging app's list its None or Not applicable, and a box for a WhatsApp number is never typed by rule (the kernel leaves an optional one empty and raises a required one to the person); with I use WhatsApp a WhatsApp consent follows the text-message answer and "Do you use WhatsApp?" is a yes; a consent that also names text messages follows the text-message answer alone. With no standing answer every question is answered exactly as before (no to the consents optionalConsent answered, the rest the person's). A recording keeps its own rule; a yes that would also agree to terms, a privacy policy or notice, data processing, a background check or arbitration needs the Attestations terms switch, and none is given to a consent about a criminal record, a question about the past, or a box for a number.
  * 6 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7 (the owner, 2026-11-28: Career had answered "I prefer not to say" to his sexual orientation, transgender, pronoun and LGBTQ+ questions, which he never answered): Career never answers with something the person did not give. Self-identification takes only the person's standing answers: a blank one leaves the question to them ({none}, so no later rule answers it), and the form's prefer-not option is taken only when they chose Prefer not to say. Three new standing answers are read, Sexual orientation (Heterosexual/Straight, Gay or Lesbian, Bisexual, Another orientation), Transgender and Pronouns, each matched to the form's own wording ("Heterosexual or straight", "Straight/Heterosexual", "No, I am not transgender", "He/Him/His", Lever's pronoun check boxes and Use name only), and LGBTQ+ membership is a yes from either that says so and a no only when both say no. A "Gay or Lesbian" answer takes only a list's combined choice, "Another orientation" only a list that names no other orientation, a "not Hispanic or Latino" race only a person whose Hispanic or Latino answer is No, a transgender choice of a gender list only a person who said they are transgender, and the sex assigned at birth only a person who said they are not; "Are you transgender or non-binary?" is never a no, since a no to transgender says nothing of the rest. Needing an accommodation is no disability status, and a question about the person's work with a group ("Have you worked with veterans?", "Tell us about supporting LGBTQ+ colleagues") or one that only names an orientation, or asks pronouns as a yes or no, is never answered with their own identity (selfid-not-identity), while a standard form's own words ("Please tell us your gender identity", the OFCCP form's name) are no such question; an "Ethnicity" list of only Hispanic or Latino choices takes the Hispanic or Latino answer. The rest of the audit: how the person heard about the job is their standing answer or theirs to give (no "Company careers website" when they gave none, nor when the list does not hold their words); an "Other, please specify" box is no longer filled with N/A; an in-person interview and keeping the camera on are the person's to say; a location list's North America or Americas only for a person whose country is in them. From the owner's sent-answers audit of 2026-11-28 (the lead): a pay question is never answered by rule (pay-saved-answer had copied one saved figure into other questions' answers: never a figure the person did not give for that question); "why us" is no longer the job's letter (why-us-letter: a written answer in Career's words, sent unreviewed), so a written question goes to Answers to review; a marketing, text-message, talent-community or WhatsApp consent no standing answer settles, and every recording consent, is the person's (consent-optional-no had chosen No and "Opt out of recording" for them); "Do you have experience with X?" is a yes only when the record names everything the question names to its end, so "ERP systems (e.g. NetSuite, Sage Intacct ...) and finance workflows" is not a yes from SAP; "First and Last Name" takes the full name, never the last name alone; and a question about the person's experience is never read as the job's office days or relocation ("experience with ... office systems" had been a yes from the job's distance).
  * 7 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.9 (the owner, 2026-11-28: "usually when it asks it has a range listed. so what ever best practices are. research this"): a pay question takes the answer best practice gives from the range the job's employer lists (career-apply-salary.js answer(), over the view's job.pay): the figure three quarters of the way up the person's range (the middle of a national range the posting says depends on location), the range from it to the top in a box, the option that holds it in a list, Yes to whether the range works; with no range for them a box takes "Open to discussing based on the full compensation package" and a list its negotiable choice. A number with no range, a job whose posting was never read, current or past pay, the least or most they would take, a contract rate the posting does not list, and every other pay question of a job they gave their own pay answer for stay the person's, and a saved figure still answers only its own question (1.80.7). Rate expectations, a desired or expected rate and on-target earnings are pay questions too.
+ * 8 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (Lithic's "What did you get when you cracked the code?"): a check that a person is applying is what career-answers-check.js says, so the record never answers a challenge to find or crack a hidden code or a puzzle "to continue" either (never-bot-check); its words for a check that a person is human are that file's, the kernel's own list. Nothing else here changed.
+ * 9 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.13 (Coinbase's Greenhouse form, 2026-11-29: its Employment block's "End date year" was answered education-end-year, his graduation year, though Coinbase's Education block asks no dates): an end date asked in the words an Employment block shares with an Education block ("End date month", "End month", "End date year", "End year") is education's only inside an Education block, through settleEducation(), which career-apply-record-history.js calls for that block's first box; alone it is answered by no rule. "Graduation year" and the other words only education uses are answered as before. settle()'s cleaning of a question's words is cleaned(), shared with settleEducation(); nothing else here changed.
+ * 10 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.14 (the application-quality plan of 2026-11-30, item 5: the record answered Samsara's "[Compensation] Do you accept the listed salary range for this position?" with the posted range while its list showed no options, ServiceNow's "Is your current employer a customer of ServiceNow?" with the employer, Fireworks' "Which office location(s) are you interested in?" with No, Honeycomb's "What is the source of your right to work ...?" and Benchling's "U.S. Work Authorization Status" with Yes, each listed under Answered automatically, which hid it from the person): settle() takes a family's answer in words only when it fits the shape its question asks for (career-answers-shape.js misfit: a yes-or-no question a yes or a no, a question that asks which or what, or a heading that names a value, never a bare yes or no); one that does not is no answer, and the next family is asked, so a question no family answers in its own shape stays the person's. An answer that is one of the form's options is the form's own and is taken as before. The salary-range question with a leading tag ("[Compensation] Do you accept the listed salary range for this position?") is a yes or no to the pay rule (career-apply-salary.js asked), so it takes Yes from the range the employer lists while its list shows no options, as it did once the list showed Yes and No.
+ * 11 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.15 (the quality plan of 2026-11-30, item 2: the person's own answers in other words). How they heard about the job, when their standing answer is the employer's own site ("Company website"), takes the form's own words for it (ownSiteOption): an option saying a website or careers page as before, else one naming a careers or jobs page or portal ("Careers", "Career portal", "Company careers"), else one naming the employer with careers, jobs or its site ("Form Energy Careers"), never a job board. Past or present employment at the asking employer also reads "Are you currently an employee or contractor at <X>?" and "Are you an employee of <X>?", and is answered from the person's roles only when <X> is the asking employer, however the form spells it ("Form Energy" for Formenergy, "Abnormal" for Abnormal Security) or "us"; a question naming only other employers is the person's. "What college/university did you attend?" takes the highest degree's school, and inside an Education block (settleEducation) its start year and month take that degree's start where the record holds them; alone they stay the person's.
  */
 'use strict';
-const salary=require('./career-apply-salary');
+const salary=require('./career-apply-salary'),check=require('./career-answers-check'),shape=require('./career-answers-shape');
 
 /** @description Lower-case words only (NFKC, accents folded), single spaces. @param {*} value @returns {string} */
 const norm=value=>String(value??'').normalize('NFKD').replace(/[̀-ͯ]/g,'').normalize('NFKC').toLowerCase()
@@ -83,7 +87,6 @@ const yesNoAsked=(q,options)=>options.length?meaning(options,'yes')!==null&&mean
 /** Words that ask for more than a yes or a no: names, dates, a list. */
 const DETAILS=/\b(if (yes|so)|please (list|name|provide|identify|specify|explain|describe|state|give|share|include|enter|indicate)|names? of|their names?|list (them|the|their|any|all)|the dates?|which dates?|what dates?|dates? of|when (is|are|will|would)|names? and relationships?|their relationships?|relationship to you)\b/;
 // ---- never by rule ---------------------------------------------------------------------------------------------
-const HUMAN=['captcha','are you a robot','not a robot','are you human','verify you are human','prove you are human','security check'];
 const NOT_RECORDED=['start date','date available','available to start','availability date','when can you start','when could you start','earliest start',
  'notice period','weeks notice','current notice','non compete','noncompete','non solicit','nonsolicit','restrictive covenant','garden leave'];
 /** Planned time off: the person's standing answer when they gave one, else never by rule. */
@@ -91,7 +94,7 @@ const TIME_OFF=['time off','paid time off','vacation','vacations','pto','planned
 const OFF_DAYS=/\b(days?|weeks?) (scheduled |planned |booked |taken )?off\b/;
 /** A check that a person is human, or a fact no record holds: never answered by rule, so the card stays the person's. */
 function never(q,options,p){
- if(/\b\d+\s*(\+|-|x|×|\*|\/|plus|minus|times)\s*\d+\b/.test(q)||any(q,HUMAN))return {rule:'never-bot-check',none:true};
+ if(/\b\d+\s*(\+|-|x|×|\*|\/|plus|minus|times)\s*\d+\b/.test(q)||check.human(p.question)||check.challenge(p.question))return {rule:'never-bot-check',none:true};
  if(any(q,NOT_RECORDED))return {rule:'never-not-in-record',none:true};
  if(any(q,TIME_OFF)||OFF_DAYS.test(q))return plannedOff(q,options,p)||{rule:'never-not-in-record',none:true};
  return null;
@@ -745,22 +748,40 @@ const DEGREE_Q=new Set(['degree','degree type','type of degree','degree earned',
 const FIELD_Q=new Set(['discipline','field of study','major','area of study','concentration','major field of study','field of study major','major field','major discipline']);
 const END_MONTH_Q=new Set(['end date month','end month','graduation month','month of graduation','graduation date month']);
 const END_YEAR_Q=new Set(['end date year','end year','graduation year','year of graduation','graduation date year','year graduated']);
+/**
+ * An end date in the words an Employment block asks it with too (Greenhouse: "End date month", "End date year"): education's
+ * only inside an Education block (settleEducation), never alone. Coinbase's form, 2026-11-29: its Employment block's "End
+ * date year" took the graduation year, though its Education block asks no dates.
+ */
+const SHARED_END=new Set(['end date month','end month','end date year','end year']);
 const HIGHEST_Q=/\bhighest (level of )?(education|degree|educational|schooling|qualification)\b|\b(education|educational) level\b|\blevel of education\b/;
+/** Which school the person attended, asked as a question: "What college/university did you attend?". */
+const ATTENDED_Q=/^(what|which) (college|university|school|institution|college or university|university or college|college university|university college)( did you| have you| do you)? (attend|attended|graduate from|graduated from|go to|study at)\b/;
+/** A start date in an Education block's words (Greenhouse: "Start date month", "Start date year"): education's only inside that block. */
+const START_MONTH_Q=new Set(['start date month','start month']),START_YEAR_Q=new Set(['start date year','start year']);
 /**
  * @description Education from the record's highest degree (one entry asked: the highest): "School", "Degree", "Discipline",
- * "End date month" (only where the record holds the month), "End date year" and "What is your highest level of education?".
- * A start date stays never. @returns {object|null}
+ * "End date month" (only where the record holds the month), "End date year" and "What is your highest level of education?";
+ * "What college/university did you attend?" too. A start date and an end date asked in words an Employment block shares are
+ * education's only inside an Education block (educationEntry), each only where the record holds it. @returns {object|null}
  */
 function education(q,options,p){
- const top=highest(p);if(!top)return null;
+ const top=highest(p);if(!top||SHARED_END.has(q)&&p.educationEntry!==true)return null;
  if(HIGHEST_Q.test(q)){const words=LEVEL_WORDS[top.level]||[];return say(options,'education-highest',...words,top.degree||'');}
- if(SCHOOL_Q.has(q))return say(options,'education-school',top.school||'');
+ if(SCHOOL_Q.has(q)||ATTENDED_Q.test(q))return say(options,'education-school',top.school||'');
+ if(START_YEAR_Q.has(q)||START_MONTH_Q.has(q))return p.educationEntry===true?educationStart(q,options,top):null;
  if(DEGREE_Q.has(q))return say(options,'education-degree',top.degree||'',...(LEVEL_WORDS[top.level]||[]));
  if(FIELD_Q.has(q))return say(options,'education-field',fieldOf(top));
  const end=/^(\d{4})(?:-(\d{1,2}))?$/.exec(String(top.end??'').trim());
  if(END_YEAR_Q.has(q))return end?say(options,'education-end-year',end[1]):null;
  if(END_MONTH_Q.has(q))return end?.[2]?say(options,'education-end-month',MONTH_NAMES[Number(end[2])-1],String(Number(end[2])),end[2].padStart(2,'0')):null;
  return null;
+}
+/** @description The highest degree's start inside an Education block: its year, and its month only where the record holds one. */
+function educationStart(q,options,top){
+ const start=/^(\d{4})(?:-(\d{1,2}))?$/.exec(String(top.start??'').trim());if(!start)return null;
+ if(START_YEAR_Q.has(q))return say(options,'education-start-year',start[1]);
+ return start[2]?say(options,'education-start-month',MONTH_NAMES[Number(start[2])-1],String(Number(start[2])),start[2].padStart(2,'0')):null;
 }
 // ---- form mechanics: a signature line and today's date --------------------------------------------------------
 const SIGNATURE=/\b(signature|signatures|e ?signature|esignature|sign here|please sign|sign your name|sign by typing)\b/;
@@ -881,7 +902,18 @@ function contact(q,options,p){
  return null;
 }
 /** Past or present employment at the asking employer, in every wording a form uses. */
-const EMPLOYED_HERE=/(ever|previously|currently|formerly|before|in the past) (worked|been employed|employed|work)\b.*\b(for|by|at|with)\b|former employee|have you (ever )?worked (for|at)|previous(ly)? employ|been an employee of|current or former employee|\b(current|existing|former|previous|past) (employee|employees|contractor|contractors|worker|workers|team member|staff member|intern|temporary employee|temp)\b.*\b(at|of|with|for|by)\b/;
+const EMPLOYED_HERE=/(ever|previously|currently|formerly|before|in the past) (worked|been employed|employed|work)\b.*\b(for|by|at|with)\b|former employee|have you (ever )?worked (for|at)|previous(ly)? employ|been an employee of|current or former employee|\b(current|existing|former|previous|past) (employee|employees|contractor|contractors|worker|workers|team member|staff member|intern|temporary employee|temp)\b.*\b(at|of|with|for|by)\b|\b(currently|presently) (an? )?(employee|employees|contractor|contractors|worker|intern|consultant|temp|temporary employee)\b.*\b(at|of|with|for|by)\b|^are you (an? )?(employee|contractor)s?( or (an? )?(employee|contractor)s?)? (at|of|with|for)\b/;
+/**
+ * @description Whether a past-employment question asks about the asking employer: it names it, however the form spells it
+ * ("Form Energy" for Formenergy, "Abnormal" for Abnormal Security, its words or its words run together, a start of four
+ * letters or more covering at least half of them), or it names no employer at all ("us", "this company"). A question naming
+ * only other employers is not about this one. @param {object} p The person view. @param {string} raw @returns {boolean}
+ */
+function asksAboutEmployer(p,raw){
+ const named=namedOrgs(raw),own=orgWords(p.job?.company);if(!named.length)return true;if(!own.length)return false;
+ const ownJoined=own.join('');
+ return named.some(words=>{const joined=words.join('');return sameOrg(words,own)||joined===ownJoined||joined.length>=4&&ownJoined.startsWith(joined)&&joined.length*2>=ownJoined.length;});
+}
 function experience(q,options,p){
  if(/how many years of (relevant |total |professional |work |industry |overall )*(work )?experience( do you have)?$/.test(q)){
   const years=careerYears(p);if(years===null)return null;
@@ -889,7 +921,11 @@ function experience(q,options,p){
   const at=within(options,years);return at===null?null:{option:at,rule:'fact-years'};
  }
  // Government service is the government family's ("a current employee of the U.S. Federal Government"): never past employment here.
- if(EMPLOYED_HERE.test(q)&&!GOV_SELF.test(q)){const here=workedHere(p,p.question);return here===null?null:yesNo(options,here,'fact-worked-here');}
+ if(EMPLOYED_HERE.test(q)&&!GOV_SELF.test(q)){
+  // General once it asks about the asking employer: the person's roles answer it there; another employer's is the person's.
+  if(!asksAboutEmployer(p,p.question))return null;
+  const here=workedHere(p,p.question);return here===null?null:yesNo(options,here,'fact-worked-here');
+ }
  // Everything the question names, to its end ("ERP systems (e.g. NetSuite, Sage Intacct) and finance workflows"): the record must name all of it.
  const area=/(?:experience (?:with|in|using|working with)|worked with|familiar(?:ity)? with|proficien(?:t|cy) (?:in|with)|knowledge of)\s+(.{2,})$/.exec(q);
  if(area&&!/\b\d+\b/.test(q)&&recordNames(p,area[1]))return yesNo(options,true,'fact-area-in-record');
@@ -914,10 +950,24 @@ function heard(q,options,p){
  if(!HEARD.test(q))return null;
  const own=p.standing?.heard,mine=norm(own),found=own&&say(options,'heard-standing',own);if(found)return found;
  // A person whose answer is the employer's own site ("Company careers website") takes the list's words for it ("Example Fleet blog or website").
- if(options.length&&OWN_SITE.test(mine)&&!BOARDS.test(mine)){
-  const at=options.findIndex(option=>OWN_SITE.test(norm(option))&&!BOARDS.test(norm(option)));if(at>=0)return {option:at,rule:'heard-standing'};
- }
+ if(options.length&&OWN_SITE.test(mine)&&!BOARDS.test(mine)){const at=ownSiteOption(options,p.job?.company);if(at!==null)return {option:at,rule:'heard-standing'};}
  return {rule:'heard-not-given',none:true};
+}
+/** A list's words for the employer's own careers page beyond OWN_SITE: "Careers", "Career portal", "Company careers", "Applied directly". */
+const OWN_CAREERS=/\b(careers?|jobs?) (page|site|portal|website)\b|^(company |our |the )?careers?$|\bcareer (portal|site|page|center|centre)\b|\b(company|corporate|our|employer|employers) (careers?|jobs?)( page| site)?\b|\bapplied directly\b|\bdirectly (on|through|via|from) (the |our )?(company|website|site|careers)\b/;
+/**
+ * @description The option a list gives for the employer's own site, for a person whose answer is that site: one saying a
+ * website or careers page (OWN_SITE), else one naming a careers or jobs page or portal (OWN_CAREERS), else one naming the
+ * employer, its words or its words run together, with careers, jobs or its site ("Form Energy Careers"); never a job board.
+ * @param {string[]} options The form's options. @param {string} [company] The asking employer. @returns {number|null} Its place.
+ */
+function ownSiteOption(options,company){
+ const listed=(options||[]).map(norm),own=orgWords(company).join('');
+ const named=option=>own.length>=3&&option.replace(/ /g,'').includes(own)&&/\b(careers?|jobs?|site|website|page|portal)\b/.test(option);
+ for(const test of [option=>OWN_SITE.test(option),option=>OWN_CAREERS.test(option),named]){
+  const at=listed.findIndex(option=>test(option)&&!BOARDS.test(option));if(at>=0)return at;
+ }
+ return null;
 }
 /** The employer's own site, as an answer or a list says it: "Company careers website", "Example Fleet blog or website", "Careers page". */
 const OWN_SITE=/\b(website|web site|careers? (page|site)|company site)\b/;
@@ -946,12 +996,37 @@ const FAMILIES=[never,contactConsent,optionalConsent,whatsapp,relatives,sanction
  * @param {object} person The person view (career-apply-record-person.js). @returns {object|null}
  */
 function settle(question,options,person){
- // "(Required)", trailing stars and colons, and a list's letter or number ("B. Are you a current employee ...") are no part of the question.
- const raw=String(question??'').replace(/^\s*\(required\)\s*/i,'').replace(/^\s*(?:\(?[a-h]\)|[a-h]\.|\(?\d{1,2}\)|\d{1,2}\.)\s+(?=\S)/i,'').replace(/[*\s:]+$/,''),q=norm(raw);if(!q)return null;
- const opts=(Array.isArray(options)?options:[]).filter(option=>typeof option==='string'&&option.trim()),p={...(person||{}),question:raw};
- for(const family of FAMILIES){const result=family(q,opts,p);if(result)return result;}
+ const {raw,q,opts}=cleaned(question,options);if(!q)return null;
+ const p={...(person||{}),question:raw};
+ for(const family of FAMILIES){const result=family(q,opts,p);if(result&&fitsShape(raw,opts,result))return result;}
  return null;
+}
+/**
+ * @description Whether a family's result may stand: a refusal or one of the form's options always; words only when they fit the
+ * shape the question asks for (career-answers-shape.js), so "Is your current employer a customer of X?" never takes the
+ * employer's name and "U.S. Work Authorization Status" never a bare Yes. @param {string} raw The question's words.
+ * @param {string[]} opts The form's options. @param {object} result The family's result. @returns {boolean}
+ */
+function fitsShape(raw,opts,result){
+ return !!result.none||opts.length>0||typeof result.answer!=='string'||!shape.misfit(raw,result.answer);
+}
+/**
+ * @description A question's words as the rules read them: "(Required)", trailing stars and colons, and a list's letter or
+ * number ("B. Are you a current employee ...") are no part of it; the options that say something. @returns {{raw:string,q:string,opts:string[]}}
+ */
+function cleaned(question,options){
+ const raw=String(question??'').replace(/^\s*\(required\)\s*/i,'').replace(/^\s*(?:\(?[a-h]\)|[a-h]\.|\(?\d{1,2}\)|\d{1,2}\.)\s+(?=\S)/i,'').replace(/[*\s:]+$/,'');
+ return {raw,q:norm(raw),opts:(Array.isArray(options)?options:[]).filter(option=>typeof option==='string'&&option.trim())};
+}
+/**
+ * @description The education family alone, for a box of the first block of an Education section (career-apply-record-history.js),
+ * where an end date's words shared with Employment ("End date year") are education's. @param {string} question
+ * @param {string[]} [options] @param {object} person The person view. @returns {object|null} As settle() gives.
+ */
+function settleEducation(question,options,person){
+ const {raw,q,opts}=cleaned(question,options);if(!q)return null;
+ return education(q,opts,{...(person||{}),question:raw,educationEntry:true});
 }
 /** @description Whether a settle() result is an answer (not a refusal). @param {object|null} result @returns {boolean} */
 const answered=result=>!!result&&!result.none&&(Number.isInteger(result.option)||typeof result.answer==='string');
-module.exports={settle,answered,pick,polarity,within,span,careerYears,adult,workedHere,recordNames,norm,highest,todayFor,DECLINE_WORDS,PREFER_NOT};
+module.exports={settle,settleEducation,answered,pick,polarity,meaning,within,span,careerYears,adult,workedHere,recordNames,norm,highest,todayFor,ownSiteOption,orgWords,DECLINE_WORDS,PREFER_NOT,HEARD,YES_NO_ASKED};

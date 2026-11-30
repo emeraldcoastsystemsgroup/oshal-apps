@@ -1,5 +1,6 @@
 # CHANGE LOG
 # 1 | maintainer@emeraldcoastsystemsgroup.com | Career 1.79.0, Answers to review (the owner, 2026-11-27, about the written questions of job applications: "there should be an option to have that automated without review but i would like to review them for now"; design career-self-improving-applications-2026-11-27 part 4): Career's specialist drafts the person's answer to a written question an employer's form asked (What platform have you built from scratch?, Tell us about working remotely, Have you owned ... If so, what part?), for them to approve on Answers to review. Each draft is written from the person's own record (the recorded work letter_evidence ranks for the question and the job, with its titles, employers, dates, deliverables and skills, their skills and education) and the cover letter Career wrote for that job, gated as that job's documents were (the open-source work only when that job opted it in). Every model call is enrich.complete, which in multi-user mode is the Career worker rail on the Career bot with its cost on the person. A draft is kept only when it is two to five sentences, in the first person, draws on recorded work it was given and makes no claim claims_check finds the records do not support (a tool they never name, a level, a years count or a title they do not state, work outside the listed evidence); else the question says why and nothing is kept. A check that a person is human and a fact no record holds (start date, notice period, time off, a non-compete, pay) are never drafted. Drafts are written to answer-drafts.json in the person's store, which only this module writes.
+# 2 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (Lithic's "What did you get when you cracked the code?", drafted as a written question): a check that a person is applying is never drafted, with the words lib/career-answers-check.js reads: the kernel's words for a check that a person is human, and a challenge to find or crack a hidden code (a hidden or secret code, message, word, password, number or phrase; crack the code, unless the words go on as the idiom does), a puzzle to solve or one "to continue", or a question asking such a challenge's result.
 """Drafts of the written questions an employer's application asked, for the person to review before Career uses them."""
 from __future__ import annotations
 
@@ -23,10 +24,25 @@ KEY = re.compile(r"^k:[a-f0-9]{32}$")
 REQUEST = re.compile(r"^[A-Za-z0-9-]{8,80}$")
 # The same words lib/career-answers-kinds.js reads: a check that a person is human, and facts no record holds.
 _ARITHMETIC = re.compile(r"\b\d+\s*(\+|-|x|×|\*|/|÷|plus|minus|times|multiplied by|divided by)\s*\d+\b", re.I)
-_NEVER = ("captcha", "are you a robot", "not a robot", "are you human", "verify you are human", "prove you are human",
-          "security check", "start date", "date available", "available to start", "when can you start", "earliest start",
+_NEVER = ("captcha", "recaptcha", "hcaptcha", "are you a robot", "not a robot", "are you human", "are you a human",
+          "verify you are human", "verify that you are human", "prove you are human", "confirm you are human",
+          "human verification", "security check", "type the characters", "enter the characters", "characters you see",
+          "anti spam", "spam check", "start date", "date available", "available to start", "when can you start", "earliest start",
           "notice period", "weeks notice", "time off", "vacation", "planned leave", "non compete", "noncompete",
           "salary", "compensation", "desired pay", "expected pay", "hourly rate")
+# A challenge to find or crack a hidden code, a puzzle to solve or one "to continue": lib/career-answers-check.js challenge().
+_HIDDEN = ("hidden", "secret")
+_THINGS = ("code", "message", "word", "password", "number", "phrase")
+_CHALLENGE = ("encoded message", "encrypted message", "solve the puzzle", "solve this puzzle", "solved the puzzle",
+              "solved this puzzle", "solving the puzzle", "solve the riddle", "solve this riddle", "solved the riddle",
+              "solved this riddle", "answer to the puzzle", "answer to this puzzle", "answer to the riddle",
+              "answer to this riddle", "solution to the puzzle", "solution to this puzzle", "solution to the riddle",
+              "result of the puzzle")
+_CRACK = ("crack", "cracked", "cracking", "cracks")
+_THE = ("the", "this", "our", "that")
+_IDIOM = ("on", "of", "for", "to", "behind", "at", "with", "which", "around")
+_GO_ON = ("continue", "proceed")
+_PUZZLES = ("puzzle", "riddle", "cipher")
 WHY = {
     "no_record": "Your record holds nothing Career could use for this question. Write your own answer.",
     "unsupported": "Career’s draft said more than your record supports, so it was not kept.",
@@ -90,11 +106,37 @@ def _write(value: dict) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _cracks(words: list[str], at: int) -> bool:
+    """Whether "crack the code" at word `at` is a challenge: crack, the, an optional hidden or secret, code, then nothing,
+    or anything but the idiom's words ("to continue" and "to proceed" are the challenge's)."""
+    word = lambda n: words[n] if n < len(words) else ""
+    if word(at) not in _CRACK or word(at + 1) not in _THE:
+        return False
+    code = at + 3 if word(at + 2) in _HIDDEN else at + 2
+    if word(code) != "code":
+        return False
+    after = word(code + 1)
+    return not after or after not in _IDIOM or (after == "to" and word(code + 2) in _GO_ON)
+
+
+def challenge(question: str) -> bool:
+    """@description Whether a question is a challenge to find or crack a hidden code, a puzzle to solve or one "to
+    continue", or asks such a challenge's result (lib/career-answers-check.js). @param question - Its words. @returns bool"""
+    plain = re.sub(r"[^\w]+", " ", question.lower().replace("'", "").replace("\u2019", "")).strip()
+    words, padded = plain.split(), " " + plain + " "
+    if any(" " + phrase + " " in padded for phrase in _CHALLENGE):
+        return True
+    if any(word in _PUZZLES for word in words) and (" to continue " in padded or " to proceed " in padded):
+        return True
+    return any((word in _HIDDEN and at + 1 < len(words) and words[at + 1] in _THINGS) or _cracks(words, at)
+               for at, word in enumerate(words))
+
+
 def never(question: str) -> bool:
-    """@description Whether a question is one Career never drafts: a check that a person is human, or a fact no record
-    holds. @param question - Its words. @returns bool"""
+    """@description Whether a question is one Career never drafts: a check that a person is applying (human, a sum or a
+    hidden-code challenge), or a fact no record holds. @param question - Its words. @returns bool"""
     words = " " + re.sub(r"[^\w]+", " ", question.lower()).strip() + " "
-    return bool(_ARITHMETIC.search(question)) or any(" " + phrase + " " in words for phrase in _NEVER)
+    return bool(_ARITHMETIC.search(question)) or any(" " + phrase + " " in words for phrase in _NEVER) or challenge(question)
 
 
 def _packet(resume_path: str) -> dict:

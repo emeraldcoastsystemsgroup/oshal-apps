@@ -14,10 +14,11 @@
  * 12 | maintainer@emeraldcoastsystemsgroup.com | Career 1.78.0 (answers from the person's record before asking): the task's answers carry, after Saved answers and a site's letter box, the record's answers to questions the person's runs met (material.recordAnswers from career-apply-question-bank.js, each under its exact question id), under the approval digest; the review lists them as fromRecord with the rule that gave each. input() takes a shorter wait for one person's turn (waitMs, below the 30 minutes of a single run): Fill in several gives its runs five minutes, so a job waiting for something only the person can give pauses by itself and the queue goes on with no page open (the kernel's own bound; a package cannot cancel a person's ticket).
  * 14 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.0 (the owner, 2026-11-28: "please dont let old processes submit half-assed answers"): withAnswers() gives an approved task its answers as the person's Saved answers and record give them now, in the order build() puts them (Saved answers, then a site's letter box with the letter that was approved, then the record's answers), with everything else exactly as approved (documents, facts, roles, education, Attestations, How Career fills in a form, the site's rules, What Career does by itself), and its packet digest; a job approved before the person's latest change keeps its packet, and Fill in several approves it again with these answers before its first start when they differ.
  * 15 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.7: a site's rules carry no decline wordings (career-apply-sites.js), and withAnswers() leaves out the `decline` list an approval made before then carried, so a job approved into Fill in several before 1.80.7 is approved again without it before its first start (the kernel chose a site's decline option for every self-identification question the person had not answered). A task whose rules hold none is the task it was, with its digest. A standing self-identification answer of Prefer not to say is no fact, like a blank one.
+ * 16 | maintainer@emeraldcoastsystemsgroup.com | Career 1.80.12 (Lithic's "What did you get when you cracked the code?"): a check that a person is applying is never answered from Saved answers, so the task's answers leave out a saved or kept answer to one (career-answers-check.js: a check that a person is human, or a challenge to find or crack a hidden code or a puzzle "to continue"), wherever it was kept from (a card's Keep). The form's question then waits for the person, as every check does.
  */
 'use strict';
 const queue=require('./career-submission-queue'),roles=require('./career-resume-roles'),sites=require('./career-apply-sites'),flagsOf=require('./career-apply-flags'),helpOf=require('./career-apply-help');
-const answerIds=require('./career-apply-answers');
+const answerIds=require('./career-apply-answers'),check=require('./career-answers-check');
 
 const MIME={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf'};
 const MAGIC={docx:Buffer.from([0x50,0x4b,0x03,0x04]),pdf:Buffer.from('%PDF-')};
@@ -167,10 +168,12 @@ const QUESTION=/^question:[a-f0-9]{64}$/;
 /**
  * @description The saved answers the run may use, by Career's question id: each under its own id, then under every other
  * id it also answers (an answer from Answers to review: another field kind, or the same question at another employer),
- * each id once (the kernel refuses an id twice) and the first answer for an id kept. @param {object[]} saved @returns {object[]}
+ * each id once (the kernel refuses an id twice) and the first answer for an id kept. An answer to a check that a person is
+ * applying is never one (career-answers-check.js). @param {object[]} saved @returns {object[]}
  */
 function answers(saved){
- const valid=(Array.isArray(saved)?saved:[]).filter(item=>QUESTION.test(item?.id||'')&&text(item.text)&&typeof item.value==='string'&&item.value.trim());
+ const valid=(Array.isArray(saved)?saved:[]).filter(item=>QUESTION.test(item?.id||'')&&text(item.text)&&typeof item.value==='string'&&item.value.trim()
+  &&!check.human(item.text)&&!check.challenge(item.text));
  const out=[],seen=new Set(),add=(id,item)=>{if(seen.has(id)||out.length>=200)return;seen.add(id);out.push({id,text:text(item.text),value:item.value.trim().slice(0,MAX_ANSWER)});};
  for(const item of valid)add(item.id,item);
  for(const item of valid)for(const id of Array.isArray(item.also)?item.also:[])if(QUESTION.test(id))add(id,item);
