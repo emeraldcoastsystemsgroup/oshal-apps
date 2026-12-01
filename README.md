@@ -1,5 +1,17 @@
 # oshal-apps — the OSHAL app store
 
+> **Historical application catalog.** Existing commits and installer references
+> are preserved here. Start with [oswarm](https://github.com/emeraldcoastsystemsgroup/oswarm)
+> for the current product, installation and operating documentation, and the
+> [application product pages](https://github.com/emeraldcoastsystemsgroup/oswarm/blob/main/docs/applications/catalog/README.md)
+> for purpose, setup, access, data and version boundaries.
+>
+> This channel contains older and native-era exports; its main branch is not a
+> compatibility certification for a particular server. The separate native
+> catalog is staged privately for owner review. It does not replace existing
+> installer pins automatically. Read the
+> [Git and catalog strategy](https://github.com/emeraldcoastsystemsgroup/oswarm/blob/main/docs/git-and-catalog-strategy.md).
+
 Installable **app packages** for [OSHAL](https://github.com/emeraldcoastsystemsgroup/oshal).
 This repo is the *store*: each app folder (every top-level folder other than `audits/` and
 `scripts/`) is one self-contained app package that a swarm installs from git and hot-loads —
@@ -12,14 +24,15 @@ marketplace shape OSHAL already uses for connectors (ADR-067).
 
 ## Build an extension
 
-**[BUILDING-EXTENSIONS.md](BUILDING-EXTENSIONS.md)** is the full, self-contained authoring guide
-(readable by a human or an LLM) — every `oshal-app.yaml` feature, the routes rules, the
-dependency lifecycle, and the CLI. Start from the example, read the reference app.
+Use the current [native authoring walkthrough](https://github.com/emeraldcoastsystemsgroup/oswarm/blob/main/docs/applications/authoring.md)
+and its executable public acceptance test. [BUILDING-EXTENSIONS.md](BUILDING-EXTENSIONS.md)
+preserves historical core-CLI/in-process instructions and the engine reference;
+read those in their original runtime context.
 
 See [APP-HOME-EXTRACTION-PLAN.md](APP-HOME-EXTRACTION-PLAN.md) for the per-package configurable Home rollout and source assessment.
 
-**Turn the gate on, once per clone:** `git config core.hooksPath .githooks`. This repo is private,
-so Actions minutes are billed — `store-ci` is `workflow_dispatch`-only, and `.githooks/pre-push` is
+**Turn the gate on, once per clone:** `git config core.hooksPath .githooks`. This repository is public;
+the maintained development source is private. `store-ci` is `workflow_dispatch`-only, and `.githooks/pre-push` is
 the only automatic gate left. It runs `bash scripts/store-ci-local.sh`, which mirrors the workflow
 jobs against your working tree with no cloud and no secrets — scoped by default to changed packages
 and structural checks (typically 1–3 minutes), or the full suite via `--full` /
